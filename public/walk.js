@@ -1,3 +1,4 @@
+import { showFace } from './faces.js'
 import { clamp } from './game.js'
 import { animateScenery } from './weather.js'
 
@@ -152,6 +153,11 @@ function actor(role, p, partner = false) {
       phase += Math.min(step, dt * 380) / 28
     }
     p = next
+    if (step <= 0.1 && body.firstChild) {
+      direction = 0
+      flip = false
+    }
+    body.classList.toggle('express', direction === 0 && step <= 0.1 && !!body.firstChild)
     const frame = step > 0.1 ? [0, 1, 2, 1][Math.floor(phase) % 4] : 1
     const key = direction + ':' + frame + ':' + flip
     if (key !== last) {
@@ -400,6 +406,9 @@ export function walk(root, scene, role, night, trigger) {
   return {
     map,
     reset,
+    express(index) {
+      showFace(local.el, role, index)
+    },
     get position() {
       return { scene, p, facing: local.facing }
     },
@@ -412,6 +421,7 @@ export function walk(root, scene, role, night, trigger) {
         peer = actor(role === 'sender' ? 'receiver' : 'sender', data.p, true)
         map.append(peer.el)
       }
+      if (peer) showFace(peer.el, role === 'sender' ? 'receiver' : 'sender', data.emote)
     },
     destroy() {
       controller.abort()

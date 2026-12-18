@@ -136,8 +136,9 @@ export function beach({ dialog, state, button, chime, receiver, perform }) {
     last = now
     seconds += dt
     ctx.clearRect(0, 0, 360, 360)
-    if (!sky.night && !rain && ['clear', 'unknown'].includes(sky.weather)) {
-      const h = sky.phase === 'day' ? 45 : 139
+    const live = climate()
+    if (!live.night && !live.overcast) {
+      const h = live.phase === 'day' ? 45 : 139
       ctx.save()
       ctx.fillStyle = '#fffbd8'
       ctx.shadowColor = '#fff2a3'
@@ -148,7 +149,7 @@ export function beach({ dialog, state, button, chime, receiver, perform }) {
       ctx.restore()
     }
     const t = reduce ? 0 : seconds
-    precipitation(ctx, 360, 360, sky.weather, t)
+    precipitation(ctx, 360, 360, live.weather, t)
     for (let i = 0; i < 25; i++) {
       ctx.globalAlpha = 0.5 + 0.45 * Math.sin(t * 3 + i * 11)
       sparkle(ctx, 54 + ((i * 163.5) % 141), 199 + ((i * 18.3) % 61), 2.8)

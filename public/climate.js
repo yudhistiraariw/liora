@@ -35,7 +35,8 @@ export function climate(date = new Date()) {
     mist: 'Kabut',
     snow: 'Salju',
   }[weather]
-  return { phase, night: phase === 'night', rain, weather, label, place, data }
+  const overcast = rain || ['cloud', 'mist', 'snow'].includes(weather)
+  return { phase, night: phase === 'night', rain, overcast, weather, label, place, data }
 }
 
 export function condition(current) {

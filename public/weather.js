@@ -96,13 +96,14 @@ function water(ctx, view, night, t) {
     y = Math.min(...ys),
     w = Math.max(...xs) - x,
     h = Math.max(...ys) - y
+  const opacity = ctx.globalAlpha
   const period = w + 40
   for (let i = 0; i < 128; i++) {
     const z = (i * 37.2) % h
     const dx = x - 20 + ((i * 71.7 + t * (4 + z * 0.12)) % period)
     const dy = y + z + sin(t * 2 + i + dx * 0.02) * 1.8
     const wave = sin(t * 2.3 + i * 153)
-    ctx.globalAlpha = 0.1 + 0.55 * (wave + 1) * 0.5
+    ctx.globalAlpha = opacity * (0.1 + 0.55 * (wave + 1) * 0.5)
     ctx.fillStyle = i % 3 ? (night ? '#9eb6ff' : '#d7ffff') : night ? '#0f2771' : '#1d83b5'
     ctx.fillRect(dx, dy, 4 + (1 + wave) * 7, 2)
     if (wave > 0.88 && i % 6 === 0) {
@@ -282,16 +283,13 @@ export function animateScenery(parent, scene, night) {
     if (ms - previous > 48 && !document.hidden && !parent.closest('[inert]')) {
       const t = ms / 1000
       ctx.clearRect(0, 0, 1536, 512)
-      water(ctx, view, night, t)
-      if (view.boat) sailboat(ctx, view.boat, night, t)
-      if (
-        night &&
-        view.sky &&
-        !['rain', 'storm', 'snow', 'mist', 'cloud'].includes(
-          document.querySelector('#game').dataset.weather,
-        )
-      )
-        nightSky(ctx, view.sky, t)
+      const cloudy = document.querySelector('#game').dataset.overcast === 'yes'
+      ctx.save()
+      if (cloudy) ctx.globalAlpha = 0.24
+      water(ctx, view, night || cloudy, t)
+      ctx.restore()
+      if (view.boat) sailboat(ctx, view.boat, night || cloudy, t)
+      if (night && view.sky && !cloudy) nightSky(ctx, view.sky, t)
       view.vines.forEach((v, i) => vine(ctx, v, night, t, i))
       previous = ms
     }
@@ -304,34 +302,121 @@ export function animateScenery(parent, scene, night) {
   }
 }
 
-// A separate precipitation layer keeps raindrops in front of people outside
-// and behind the window frame indoors.
+// Work in the illustration's 1536 × 1024 coordinate system. The two sashes
+// are seen in perspective. Mask every pane separately to keep the wood dry.
 const windows = {
-  room: [
-    [259, 150],
-    [560, 45],
-    [560, 251],
-    [258, 349],
-  ],
-  desk: [
-    [554, 22],
-    [960, 22],
-    [965, 448],
-    [560, 470],
-  ],
+  desk: {
+    open: 'M547 32H1006V440L980 476L903 466L871 509H704L674 462L587 434L547 450Z',
+    panes: [
+      'M455 77L472 86V176L438 170Z M488 92L520 104V185L488 179Z M434 188L472 195V310H422V241Z M488 197L520 204V311H488Z M422 328H472V456L422 463Z M488 328H520V448L488 453Z',
+      'M1032 94L1062 80V178L1032 185Z M1078 78L1100 169L1078 174Z M1032 204L1062 195V310H1032Z M1078 192L1102 186L1117 249V310H1078Z M1032 328H1062V453L1032 448Z M1078 328H1117V463L1078 456Z',
+    ],
+    bounds: [
+      [420, 69, 102, 395],
+      [1031, 70, 86, 395],
+    ],
+    beacon: [957, 228],
+  },
+  room: {
+    open: 'M257 131L565 44V260L631 290L298 363L275 367L257 359Z',
+    panes: [
+      'M202 164L216 154V214L201 224Z M226 148L243 135V192L226 206Z M200 241L216 229V295L201 305Z M226 222L243 210V274L226 288Z M200 323L216 311V374L202 385Z M226 305L243 291V353L226 367Z',
+      'M582 49L613 39V106L582 96Z M624 49L650 118L624 110Z M582 108L613 117V177L582 167Z M624 120L653 130V188L624 180Z M582 179L613 188V258L582 248Z M624 191L654 200V271L624 261Z',
+    ],
+    bounds: [
+      [200, 132, 44, 253],
+      [582, 39, 71, 232],
+    ],
+    beacon: [505, 161],
+  },
 }
-export function precipitation(ctx, width, height, weather, t, street = false) {
+const rand = (i) => {
+  const x = Math.sin(i * 432.63 + 11) * 4756.234
+  return x - Math.floor(x)
+}
+function droplets(ctx, [x, y, w, h], t) {
+  ctx.save()
+  ctx.fillStyle = '#a0cbf41c'
+  ctx.fillRect(x, y, w, h)
+  // Stationary beads and coalescing drops that creep, accelerate, then trail off.
+  for (let i = 0; i < (w * h) / 283; i++) {
+    const u = i + x
+    const moving = i % 5 === 0
+    const age = (rand(u + 4) + t * (moving ? 0.15 : 0.069) * (1 + rand(u))) % 1
+    const f = age ** 2.1
+    const px = x + w * rand(u * 5) + (moving ? 1.6 * sin(f * 21 + i) : 0)
+    const py = y + h * ((rand(u * 7) + (moving ? f : 0.015 * age)) % 1)
+    const r = moving ? 2.5 + rand(u) * 1.8 : 1.1 + rand(u) * 1.7
+    ctx.globalAlpha = Math.min(1, age * 7, (1 - age) * 8) * (0.59 + rand(u + 1) * 0.41)
+    if (moving) {
+      ctx.strokeStyle = '#b9eaff75'
+      ctx.lineWidth = 1.7
+      ctx.beginPath()
+      ctx.moveTo(px, py)
+      ctx.quadraticCurveTo(px - 2, py - 9, px + 1, py - 12 - 64 * f)
+      ctx.stroke()
+    }
+    ctx.fillStyle = '#112944b0'
+    ctx.beginPath()
+    ctx.ellipse(px, py, r, r * 1.34, 0, 0, tau)
+    ctx.fill()
+    ctx.fillStyle = '#d6f6ff'
+    ctx.fillRect(px - r * 0.6, py - r, Math.max(1.6, r), r * 0.74)
+    ctx.fillStyle = '#abdfff'
+    ctx.fillRect(px - 0.5 * r, py + 0.66 * r, r * 1.3, r * 0.57)
+  }
+  ctx.restore()
+}
+
+export function windowWeather(ctx, scene, sky, t) {
+  const win = windows[scene]
+  if (!win || !sky.overcast) return
+  ctx.save()
+  ctx.clip(new Path2D([win.open, ...win.panes].join(' ')))
+  const grad = ctx.createLinearGradient(0, 0, 0, scene === 'desk' ? 500 : 334)
+  grad.addColorStop(0, sky.night ? '#040825cf' : '#17285648')
+  grad.addColorStop(1, sky.night ? '#10154273' : '#485c820f')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 1536, 525)
+  if (sky.weather === 'storm') {
+    ctx.fillStyle = '#12142f47'
+    ctx.fillRect(0, 0, 1536, 525)
+  }
+  const [x, y] = win.beacon
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, 22)
+  glow.addColorStop(0, '#ffefad')
+  glow.addColorStop(0.24, '#ffb44977')
+  glow.addColorStop(1, '#f19a3300')
+  ctx.fillStyle = glow
+  ctx.fillRect(x - 22, y - 22, 44, 44)
+  // Scale the rain to the exterior, not to the dimensions of the whole screen.
+  ctx.save()
+  ctx.translate(win.bounds[0][0] - 20, 0)
+  precipitation(ctx, scene === 'desk' ? 780 : 540, scene === 'desk' ? 530 : 400, sky.weather, t)
+  ctx.restore()
+  ctx.restore()
+  if (sky.rain)
+    win.panes.forEach((pane, i) => {
+      ctx.save()
+      ctx.clip(new Path2D(pane))
+      droplets(ctx, win.bounds[i], t)
+      ctx.restore()
+    })
+}
+
+export function precipitation(ctx, width, height, weather, t, street = '') {
   const snow = weather === 'snow'
   if (!snow && !['rain', 'storm'].includes(weather)) return
-  const count = weather === 'storm' ? 480 : snow ? 125 : 290
+  const road = street === 'road'
+  const count = weather === 'storm' ? 510 : snow ? 125 : 310
   ctx.save()
   ctx.scale(width / 1536, height / 1024)
-  ctx.lineWidth = 2
+  ctx.lineWidth = street ? 1.85 : 2.35
   for (let i = 0; i < count; i++) {
     const speed = 420 + ((i * 197) % 530)
-    let y = ((i * 546.31 + speed * t * (snow ? 0.11 : 1)) % 1074) - 20
-    let x = (i * 123.17 + 1580 - (snow ? 20 * sin(t + i) : y * 0.22)) % 1580
-    ctx.globalAlpha = 0.23 + (0.48 * ((i * 79) % 31)) / 31
+    const y = ((rand(i + 91) * 1074 + speed * t * (snow ? 0.11 : 1)) % 1074) - 20
+    const x = (rand(i + 825) * 1580 + 1580 - (snow ? 20 * sin(t + i) : y * (road ? 0.43 : 0.22))) % 1580
+    ctx.globalAlpha = 0.2 + (0.47 * ((i * 79) % 31)) / 31
     if (snow) {
       ctx.fillStyle = '#fff'
       ctx.fillRect(x, y, 6, 6)
@@ -340,7 +425,7 @@ export function precipitation(ctx, width, height, weather, t, street = false) {
       ctx.strokeStyle = i % 5 ? '#ddf8ff' : '#84c2f6'
       ctx.beginPath()
       ctx.moveTo(x, y)
-      ctx.lineTo(x - 0.22 * h, y + h)
+      ctx.lineTo(x - (road ? 0.43 : 0.22) * h, y + h)
       ctx.stroke()
     }
     if (street && !snow && i % 6 === 1) {
@@ -349,8 +434,8 @@ export function precipitation(ctx, width, height, weather, t, street = false) {
       ctx.strokeStyle = '#e2f6ff'
       ctx.beginPath()
       ctx.ellipse(
-        270 + ((i * 571) % 940),
-        538 + ((i * 353) % 234),
+        road ? (i * 571 + 1600 - ((t * 237) % 1600)) % 1600 : 270 + ((i * 571) % 940),
+        road ? 808 + ((i * 151) % 221) : 538 + ((i * 353) % 234),
         life * 17 + 1,
         life * 5 + 1,
         0,
@@ -366,8 +451,9 @@ export function precipitation(ctx, width, height, weather, t, street = false) {
 export function rainLayer(parent, scene) {
   const canvas = document.createElement('canvas')
   canvas.className = 'downpour'
-  canvas.width = 768
-  canvas.height = 512
+  const indoor = !!windows[scene]
+  canvas.width = indoor ? 1536 : 768
+  canvas.height = indoor ? 1024 : 512
   parent.append(canvas)
   const ctx = canvas.getContext('2d')
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
@@ -376,26 +462,30 @@ export function rainLayer(parent, scene) {
     old = '',
     id
   function draw(ms) {
-    const sky = game.dataset.weather
-    const wet = ['rain', 'storm', 'snow'].includes(sky)
+    const { weather, phase, overcast } = game.dataset
+    const sky = phase + weather
+    const wet = ['rain', 'storm', 'snow'].includes(weather)
     if (
       old !== sky ||
       (wet && ms - last > 40 && !reduce.matches && !document.hidden && !parent.closest('[inert]'))
     ) {
       old = sky
       last = ms
-      ctx.clearRect(0, 0, 768, 512)
-      if (wet) {
-        ctx.save()
-        ctx.scale(0.5, 0.5)
-        if (windows[scene]) {
-          area(ctx, windows[scene])
-          ctx.clip()
-          ctx.fillStyle = '#293b6466'
-          ctx.fillRect(0, 0, 1536, 512)
-        }
-        precipitation(ctx, 1536, 1024, sky, ms / 1000, scene === 'town')
-        ctx.restore()
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      if (indoor) {
+        windowWeather(
+          ctx,
+          scene,
+          {
+            weather,
+            overcast: overcast === 'yes',
+            night: phase === 'night',
+            rain: wet && weather !== 'snow',
+          },
+          ms / 1000,
+        )
+      } else if (wet) {
+        precipitation(ctx, canvas.width, canvas.height, weather, ms / 1000, scene)
       }
     }
     if (parent.isConnected) id = requestAnimationFrame(draw)

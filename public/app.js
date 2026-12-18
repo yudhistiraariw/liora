@@ -1,3 +1,5 @@
+import { face, moods } from './faces.js'
+import { Music, arrangement } from './music.js'
 import { visitor } from './visitor.js'
 import { walk } from './walk.js'
 import { climate, watchWeather, chooseWeather, renderWeatherStatus } from './climate.js'
@@ -7,7 +9,18 @@ import { tool, frameNames } from './art.js'
 import { animateScenery, rainLayer } from './weather.js'
 import { flowers, places, formats } from './flowers.js'
 import { emptyGame, apply, price, clamp, active, stage, grow, growthArt } from './game.js'
-import { images, sprite, blossom, money, icon, paint, headPoint, photo, plantReady } from './art.js'
+import {
+  loadPicture,
+  images,
+  sprite,
+  blossom,
+  money,
+  icon,
+  paint,
+  headPoint,
+  photo,
+  plantReady,
+} from './art.js'
 
 const $ = (sel) => document.querySelector(sel)
 const world = $('#world')
@@ -44,10 +57,10 @@ let state = paired ? emptyGame() : get('solo', emptyGame())
 let role = paired ? account.role : get('role', 'sender')
 let scene = role === 'sender' ? 'town' : 'room'
 let sound = get('sound', true)
+const audio = new Music(sound, get('levels', {}))
 let offset = 0
 let busy = false
 let toastTimer,
-  audio,
   ride,
   screen = '',
   current,
@@ -78,21 +91,91 @@ function toast(text) {
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => el.classList.remove('show'), 2800)
 }
-function chime(notes = [659, 880]) {
-  if (!sound || !window.AudioContext) return
-  audio ??= new AudioContext()
-  if (audio.state === 'suspended') audio.resume()
-  notes.forEach((freq, i) => {
-    const osc = audio.createOscillator(),
-      gain = audio.createGain()
-    const start = audio.currentTime + 0.085 * i
-    osc.frequency.value = freq
-    gain.gain.setValueAtTime(0.045, start)
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.36)
-    osc.connect(gain).connect(audio.destination)
-    osc.start(start)
-    osc.stop(start + 0.37)
+const chime = (notes = [659, 880]) => audio.chime(notes)
+const updateMusic = () => audio.update(arrangement(scene, screen, climate()))
+function mixer() {
+  const levels = [
+    ['music', 'Musik'],
+    ['rain', 'Hujan & percikan'],
+    ['effects', 'Efek permainan'],
+  ]
+  dialog(
+    'mixer',
+    'Musik dan suara',
+    '<div class="stack mixer">' +
+      textButton(
+        'sound',
+        icon(sound ? 'sound' : 'mute', 24) + (sound ? 'Suara aktif' : 'Suara mati'),
+        sound ? 'gold' : '',
+      ) +
+      levels
+        .map(
+          ([key, title]) =>
+            '<label>' +
+            title +
+            '<output>' +
+            audio.levels[key] +
+            '%</output><input type="range" aria-label="' +
+            title +
+            '" data-level="' +
+            key +
+            '" min="0" max="100" value="' +
+            audio.levels[key] +
+            '"></label>',
+        )
+        .join('') +
+      '<p class="small">Musik berubah mengikuti tempat, waktu, dan cuaca. Suara hujan terdengar lebih pelan di dalam ruangan.</p>' +
+      textButton('close', 'Selesai', 'gold') +
+      '</div>',
+    'menu',
+  )
+  overlay.querySelectorAll('[data-level]').forEach((input) => {
+    input.oninput = () => {
+      input.previousElementSibling.textContent = input.value + '%'
+      audio.levels[input.dataset.level] = input.valueAsNumber
+      set('levels', audio.levels)
+      audio.volume()
+    }
+    input.onchange = () => {
+      if (input.dataset.level === 'effects') chime()
+    }
   })
+}
+let expression = null,
+  expiry
+function express(index) {
+  clearTimeout(expiry)
+  expression = index
+  walking?.express(index)
+  if (index !== null) {
+    expiry = setTimeout(() => express(null), 4600)
+    chime(
+      [
+        [523, 659, 784],
+        [659, 988, 1319],
+        [880, 1175],
+        [494, 392, 330],
+        [784, 1175],
+        [392, 294],
+      ][index],
+    )
+  }
+  drawHUD()
+  if (paired) sharePosition()
+}
+function reactions() {
+  dialog(
+    'emotes',
+    'Ekspresi',
+    '<div class="stack textcenter"><div class="emote-grid">' +
+      moods
+        .map(
+          (label, i) =>
+            '<button class="inset" data-act="emote:' + i + '">' + face(role, i) + label + '</button>',
+        )
+        .join('') +
+      '</div><p class="small">Pasanganmu bisa melihat ekspresimu saat kalian berada di kamar atau kota yang sama.</p></div>',
+  )
 }
 async function api(body) {
   const response = await fetch('/api', {
@@ -131,6 +214,7 @@ function dialog(id, title, content, back = 'close', cls = '') {
   if (screen !== id) $('#toast').classList.remove('show')
   walking?.reset()
   screen = id
+  updateMusic()
   overlay.innerHTML =
     '<div class="veil"><section class="panel ' +
     cls +
@@ -166,6 +250,8 @@ function drawHUD() {
   const game = $('#game')
   game.dataset.phase = sky.phase
   game.dataset.weather = sky.weather
+  game.dataset.overcast = sky.overcast ? 'yes' : 'no'
+  updateMusic()
   const weatherButton =
     '<button class="tile forecast" data-act="weather" aria-label="Cuaca lokal · ' +
     sky.label +
@@ -189,7 +275,7 @@ function drawHUD() {
     square('menu', 'gear', 'Pengaturan')
   const profile =
     '<button class="tile profile" data-act="role">' +
-    sprite(sender() ? 3 : 5) +
+    (expression === null ? sprite(sender() ? 3 : 5) : face(role, expression)) +
     '<span class="name">' +
     roleName() +
     '<span class="clock">' +
@@ -225,6 +311,11 @@ function drawHUD() {
     tools +
     '</div></div>' +
     weatherButton +
+    (scene === 'desk'
+      ? ''
+      : '<button class="tile emotions" data-act="emotes" aria-label="Ekspresi" title="Ekspresi">' +
+        face(role, expression ?? 0) +
+        '</button>') +
     outside +
     '<div class="sign"><i></i><i></i>' +
     (town ? 'Kota Liora' : scene === 'desk' ? 'Meja Bunga' : sender() ? 'Kamar Dia' : 'Kamarku') +
@@ -251,6 +342,7 @@ function drawScene() {
       walking = walk(world, scene, role, night, (action) => {
         if (!busy && !screen) perform(action)
       })
+      if (expression !== null) walking.express(expression)
     }
     air.innerHTML =
       scene === 'town'
@@ -360,7 +452,7 @@ function menu() {
       (sender() && scene === 'town' ? textButton('coast', 'Tepi laut') : '') +
       textButton('role', 'Peran pemain') +
       textButton('pair', 'Main berdua') +
-      textButton('sound', 'Efek suara · ' + (sound ? 'Aktif' : 'Mati')) +
+      textButton('mixer', 'Musik dan suara') +
       textButton('guide', 'Cara bermain') +
       (localFile
         ? '<a href="Konsep.md">Catatan desain</a>'
@@ -378,6 +470,7 @@ function guide() {
       '<h3>4. Rawat dan kenang</h3><p>Ketuk vas lalu tangkai untuk membaca makna. Perhatikan air, tanah, dan cahaya. Waktu terus berjalan saat game ditutup. Cari kupu-kupu di pagi atau siang hari dan kunang-kunang saat senja atau malam. Ketuk Potret saat ia hinggap. Foto dan galeri menjadi milik penerima di browser ini.</p>' +
       '<h3>5. Jelajahi kota</h3><p>Ketuk Ke Kota atau pintu kamar untuk keluar. Sebagai penerima, main di Tepi Laut dan pilih bingkai foto di toko bunga. Pintu hati membawamu pulang.</p>' +
       '<h3>6. Cuaca dan embun</h3><p>Ketuk Cuaca dan pilih kotamu. Saat hujan, tangkap 6 tetes di tepi laut untuk bonus kelopak dan embun. Pakai embun di Rawat agar air berkurang lebih lambat selama 12 jam.</p>' +
+      '<h3>7. Ekspresi dan suara</h3><p>Ketuk wajah di kanan bawah saat berjalan di kota atau kamar. Pilih ekspresi untuk ditampilkan ke pasangan. Atur volume musik, hujan dan efek secara terpisah di Pengaturan.</p>' +
       textButton('close', 'Mengerti', 'gold') +
       '</div>',
     'menu',
@@ -439,6 +532,8 @@ async function connect(type) {
   if (account.code) pairDialog()
 }
 function changeRole() {
+  clearTimeout(expiry)
+  expression = null
   scene = sender() ? 'town' : 'room'
   page = 0
   current = null
@@ -470,13 +565,22 @@ function job(repeat = false) {
       textButton('start', 'Berangkat', 'gold') +
       '</div>',
   )
-  images.street.decode().catch(() => {})
+  routeArt()
+    .decode()
+    .catch(() => {})
+}
+function routeArt() {
+  const { night, overcast } = climate()
+  return loadPicture(
+    overcast ? (night ? 'street-storm' : 'street-rain') : night ? 'street-night' : 'street',
+  )
 }
 async function startRide() {
-  await Promise.all([images.street.decode(), images.bike.decode()])
+  await Promise.all([routeArt().decode(), images.bike.decode()])
   screen = 'ride'
+  drawHUD()
   overlay.innerHTML =
-    '<div class="road"><div class="street"></div><div class="lane"></div><img alt="" class="bike" src="img/bike.png"><div class="route-tag">Pagar ' +
+    '<div class="road"><div class="street"></div><div class="lane"></div><div class="headlamp"></div><img alt="" class="bike" src="img/bike.png"><div class="route-tag">Pagar ' +
     targets[target] +
     '<div class="progress"><i></i></div></div><button class="btn gold brake" data-act="brake">Rem</button></div>'
   rainLayer($('.road'), 'road')
@@ -1174,11 +1278,21 @@ async function act(key, value) {
       return toast('Bingkai untuk foto berikutnya disimpan.')
     case 'menu':
       return menu()
+    case 'emotes':
+      if (walking) return reactions()
+      return
+    case 'emote':
+      if (screen !== 'emotes' || !Number.isInteger(n) || !moods[n]) return
+      close()
+      return express(n)
+    case 'mixer':
+      return mixer()
     case 'sound':
       sound = !sound
+      audio.setSound(sound)
       set('sound', sound)
       drawHUD()
-      if (screen === 'menu') menu()
+      if (screen === 'mixer') mixer()
       if (sound) chime()
       return
     case 'job':
@@ -1313,7 +1427,7 @@ document.addEventListener('click', (e) => {
 })
 async function perform(command) {
   const [key, value] = command.split(':')
-  if (key !== 'sound') chime([620])
+  if (!['sound', 'emote'].includes(key)) chime([620])
   busy = true
   try {
     await act(key, value)
@@ -1405,7 +1519,11 @@ async function sharePosition() {
   const player = walking
   sharing = true
   try {
-    const data = await api({ type: 'presence', token, position: here ? player.position : null })
+    const data = await api({
+      type: 'presence',
+      token,
+      position: here ? { ...player.position, emote: expression } : null,
+    })
     visitingToken = here ? token : null
     if (here && player === walking) player.partner(data.partner)
   } catch {

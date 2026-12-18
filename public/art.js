@@ -1,23 +1,18 @@
 import { stage, active, growthArt } from './game.js'
 import { flowers } from './flowers.js'
 import { climate } from './climate.js'
-import { precipitation } from './weather.js'
+import { windowWeather } from './weather.js'
 
 export const images = {}
-for (const name of [
-  'flowers',
-  'buds',
-  'opening',
-  'goods',
-  'caretools',
-  'night',
-  'room',
-  'bike',
-  'street',
-]) {
-  const img = new Image()
-  img.src = 'img/' + name + '.png'
-  images[name] = img
+for (const name of ['flowers', 'buds', 'opening', 'goods', 'caretools', 'night', 'room', 'bike'])
+  loadPicture(name)
+export function loadPicture(name) {
+  if (!images[name]) {
+    const img = new Image()
+    img.src = 'img/' + name + '.png'
+    images[name] = img
+  }
+  return images[name]
 }
 
 export const sprite = (n, size, flower = false) =>
@@ -314,26 +309,24 @@ export async function photo(gift, night, wrap, frame = 0) {
   return canvas.toDataURL('image/jpeg', 0.9)
 }
 export async function photoCanvas(gift, night, wrap, frame = 0) {
-  const background = night ? images.night : images.room
+  const sky = climate()
+  const background = sky.overcast ? loadPicture('desk-overcast') : night ? images.night : images.room
   await Promise.all([background.decode(), plantReady])
   const canvas = document.createElement('canvas')
   const plant = document.createElement('canvas')
   plant.width = plant.height = canvas.width = canvas.height = 768
   const ctx = canvas.getContext('2d')
   ctx.drawImage(background, 341, 130, 854, 854, 0, 0, 768, 768)
-  const sky = climate()
   ctx.save()
-  ctx.beginPath()
-  ctx.rect(190, 0, 382, 306)
-  ctx.clip()
-  if (['cloud', 'rain', 'storm', 'snow', 'mist'].includes(sky.weather)) {
-    ctx.fillStyle = '#354b7266'
-    ctx.fillRect(0, 0, 768, 768)
-    precipitation(ctx, 768, 650, sky.weather, 1)
-  }
-  if (sky.phase === 'dawn' || sky.phase === 'dusk') {
-    ctx.fillStyle = sky.phase === 'dawn' ? '#ffbcaa65' : '#fc784673'
-    ctx.fillRect(0, 0, 768, 768)
+  ctx.scale(768 / 854, 768 / 854)
+  ctx.translate(-341, -130)
+  if (sky.overcast) {
+    ctx.fillStyle = night ? '#14103970' : '#2936691e'
+    ctx.fillRect(0, 0, 1536, 1024)
+    windowWeather(ctx, 'desk', sky, performance.now() / 1000)
+  } else if (sky.phase === 'dawn' || sky.phase === 'dusk') {
+    ctx.fillStyle = sky.phase === 'dawn' ? '#ffbcaa50' : '#fc784658'
+    ctx.fillRect(0, 0, 1536, 1024)
   }
   ctx.restore()
   paint(plant, gift, { wrap })

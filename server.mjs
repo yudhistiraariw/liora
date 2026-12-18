@@ -40,9 +40,10 @@ function sharePresence(pair, role, position) {
     visitors.set(pair.sender, room)
   }
   if (position) {
-    const { p, facing, scene = 'room' } = position
+    const { p, facing, scene = 'room', emote = null } = position
     if (
       !['room', 'town'].includes(scene) ||
+      (emote !== null && (!Number.isInteger(emote) || emote < 0 || emote >= 6)) ||
       !Array.isArray(p) ||
       p.length !== 2 ||
       !p.every(Number.isFinite) ||
@@ -55,7 +56,7 @@ function sharePresence(pair, role, position) {
       typeof facing[1] !== 'boolean'
     )
       throw new Error('Posisi tidak valid.')
-    room[role] = { scene, p, facing: [facing[0], facing[1]], time: now }
+    room[role] = { scene, p, emote, facing: [facing[0], facing[1]], time: now }
   } else delete room[role]
   const other = room[role === 'sender' ? 'receiver' : 'sender']
   return {
