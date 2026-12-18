@@ -30,6 +30,41 @@ const types = {
   '.txt': 'text/plain',
 }
 
+// Keep presence transient. Reading flower state must never move either player.
+const visitors = new Map()
+function roomPresence(pair, role, position) {
+  const now = Date.now()
+  let room = visitors.get(pair.sender)
+  if (!room) {
+    room = {}
+    visitors.set(pair.sender, room)
+  }
+  if (position) {
+    const { p, facing } = position
+    if (
+      !Array.isArray(p) ||
+      p.length !== 2 ||
+      !p.every(Number.isFinite) ||
+      p[0] < 0 ||
+      p[0] > 1536 ||
+      p[1] < 0 ||
+      p[1] > 1024 ||
+      !Array.isArray(facing) ||
+      ![0, 1, 2].includes(facing[0]) ||
+      typeof facing[1] !== 'boolean'
+    )
+      throw new Error('Posisi tidak valid.')
+    room[role] = { p, facing: [facing[0], facing[1]], time: now }
+  } else delete room[role]
+  const other = room[role === 'sender' ? 'receiver' : 'sender']
+  return { partner: other && now - other.time < 3200 ? other : null }
+}
+setInterval(() => {
+  for (const [id, room] of visitors) {
+    if (Object.values(room).every((entry) => Date.now() - entry.time > 5000)) visitors.delete(id)
+  }
+}, 30000).unref()
+
 function api(body) {
   const { type, token, action, code } = body
   let key = token
@@ -47,6 +82,7 @@ function api(body) {
     if (!pair) throw new Error('Sesi pasangan tidak ditemukan.')
   }
   const role = pair.sender === key ? 'sender' : 'receiver'
+  if (type === 'presence') return roomPresence(pair, role, body.position)
   const game = JSON.parse(pair.game)
   if (type === 'action') {
     apply(game, role, action)

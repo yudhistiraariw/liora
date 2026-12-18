@@ -155,9 +155,7 @@ strong {
   height: 100%;
   background: center/100% 100% no-repeat;
 }
-.town {
-  background-image: url(img/town.png);
-}
+
 .room {
   background-image: url(img/room.png);
   width: max(100vw, 129dvh);
@@ -430,34 +428,6 @@ input {
   width: clamp(61px, 6vw, 90px);
   margin-block: -4px;
 }
-.spot {
-  position: absolute;
-  display: block;
-}
-.door {
-  left: 48%;
-  top: 47%;
-  height: 21%;
-  width: 8%;
-}
-.rider {
-  left: 35%;
-  top: 57%;
-  width: 17%;
-  height: 24%;
-}
-.kitty {
-  left: 56%;
-  top: 69%;
-  width: 6%;
-  height: 9%;
-}
-.mail {
-  left: 77%;
-  top: 53%;
-  width: 6%;
-  height: 20%;
-}
 .bubble {
   filter: drop-shadow(0 3px #41201e65);
   position: absolute;
@@ -489,9 +459,7 @@ input {
   border-top-color: #ffd891;
   translate: 0 -5px;
 }
-.rider .bubble {
-  left: 44%;
-}
+
 .mark {
   width: 8px;
   height: 25px;
@@ -503,13 +471,6 @@ input {
     #ae4026 93%
   );
   margin-top: -3px;
-}
-.mail .bubble {
-  width: 56px;
-  height: 43px;
-}
-.mail .bubble .sprite {
-  margin-top: -5px;
 }
 @keyframes bob {
   50% {
@@ -747,9 +708,6 @@ input {
   .dock .tile.gold .sprite {
     width: min(15vw, 7dvh);
     margin: -7px 0 1px;
-  }
-  .mail {
-    display: none;
   }
   .bubble {
     scale: 0.87;
@@ -1019,8 +977,11 @@ hr {
 }
 .message {
   width: min(85%, 325px);
-  padding: 18px;
-  top: 48%;
+  padding: 12px 16px;
+  top: 66%;
+}
+.message h2 {
+  font-size: 20px;
 }
 .message .btn {
   font-size: 18px;
@@ -1225,11 +1186,8 @@ hr {
   }
   .message {
     gap: 7px;
-    top: 49%;
+    top: 61%;
     padding: 8px;
-  }
-  .message .sprite {
-    width: 50px;
   }
   .message .btn {
     min-height: 30px;
@@ -1247,5 +1205,358 @@ hr {
   }
   .pages {
     top: 20%;
+  }
+}
+
+/* Walkable map and characters */
+#world {
+  overflow: clip;
+  touch-action: none;
+}
+.map {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1536px;
+  height: 1024px;
+  background-size: 100% 100%;
+  transform-origin: 0 0;
+  will-change: transform;
+  cursor: crosshair;
+}
+.map.town {
+  background-image: url(img/plaza.png);
+}
+.map.room {
+  background-image: url(img/bedroom.png);
+}
+.map.room.night {
+  background-image: url(img/moonroom.png);
+}
+.weather {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 50%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.actor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.actor i {
+  position: absolute;
+  left: -48px;
+  top: -19px;
+  width: 96px;
+  height: 30px;
+  border-radius: 50%;
+  background: #411a3a52;
+  box-shadow: 0 0 0 4px #5735341a;
+}
+.avatar {
+  position: absolute;
+  bottom: -9px;
+  left: -84px;
+  width: 168px;
+  height: 168px;
+  background-size: 300% 300%;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 3px 1px #4a213423);
+}
+.sender .avatar {
+  background-image: url(img/boy.png);
+}
+.receiver .avatar {
+  background-image: url(img/girl.png);
+}
+.night .avatar {
+  filter: brightness(0.94) drop-shadow(0 0 8px #ffc07055);
+}
+.partner:before,
+.pixel-heart {
+  display: block;
+  width: 25px;
+  height: 22px;
+  background: linear-gradient(#ffabab 15%, #fa5868 15% 66%, #b8324d 66%);
+  clip-path: polygon(
+    14% 0,
+    40% 0,
+    40% 15%,
+    60% 15%,
+    60% 0,
+    86% 0,
+    86% 15%,
+    100% 15%,
+    100% 52%,
+    83% 52%,
+    83% 68%,
+    68% 68%,
+    68% 84%,
+    58% 84%,
+    58% 100%,
+    42% 100%,
+    42% 84%,
+    32% 84%,
+    32% 68%,
+    17% 68%,
+    17% 52%,
+    0 52%,
+    0 15%,
+    14% 15%
+  );
+}
+.partner:before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  bottom: 162px;
+  animation: bob 2s infinite;
+}
+.landmark {
+  position: absolute;
+  display: block;
+}
+.landmark.desk {
+  transform: rotate(-14deg);
+}
+.landmark.desk .bubble {
+  left: 52%;
+  bottom: 33%;
+  rotate: 14deg;
+}
+.landmark.desk.has-plants .bubble {
+  left: 53%;
+  bottom: -28%;
+}
+.landmark .bubble {
+  width: 52px;
+  height: 48px;
+  bottom: 93%;
+  transition: scale 0.18s;
+}
+.landmark.shop .bubble {
+  bottom: 84%;
+}
+.landmark.visit .bubble {
+  bottom: 98%;
+}
+.landmark:hover .bubble,
+.landmark.near .bubble {
+  background: #ffe393;
+  scale: 1.12;
+}
+.magnify {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 4px solid #583625;
+  background: #a5e0dc;
+  box-shadow: inset 3px 3px #fff9ea;
+  position: relative;
+  margin: -7px 0 0 -6px;
+}
+.magnify:after {
+  content: '';
+  background: #583625;
+  position: absolute;
+  width: 6px;
+  height: 14px;
+  right: -7px;
+  bottom: -11px;
+  rotate: -45deg;
+}
+.target {
+  position: absolute;
+  width: 49px;
+  height: 23px;
+  translate: -50% -50%;
+  border: 4px solid #ffffc6;
+  box-shadow:
+    0 0 0 3px #9952338c,
+    0 0 16px #ffffaa;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: ping 0.72s infinite alternate;
+}
+@keyframes ping {
+  to {
+    scale: 0.7;
+  }
+}
+.joystick {
+  position: absolute;
+  bottom: var(--bottom);
+  left: var(--space);
+  width: clamp(93px, 9.5vw, 150px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px solid #5f3028a6;
+  background: #633a324a;
+  box-shadow:
+    inset 0 0 0 3px #fff0bfac,
+    inset 0 6px 0 #52202f70,
+    0 2px 0 #fff2cb;
+  cursor: grab;
+  touch-action: none;
+}
+.joystick i,
+.joystick span {
+  position: absolute;
+  pointer-events: none;
+}
+.joystick i {
+  inset: 7%;
+  background: #fff4cd;
+  clip-path: polygon(
+    50% 50%,
+    50% 0,
+    60% 10%,
+    40% 10%,
+    50% 0,
+    50% 50%,
+    100% 50%,
+    90% 40%,
+    90% 60%,
+    100% 50%,
+    50% 50%,
+    50% 100%,
+    40% 90%,
+    60% 90%,
+    50% 100%,
+    50% 50%,
+    0 50%,
+    10% 60%,
+    10% 40%,
+    0 50%
+  );
+}
+.joystick span {
+  width: 50%;
+  aspect-ratio: 1;
+  border: 3px solid #713627;
+  border-radius: 50%;
+  background: radial-gradient(circle at 46% 43%, #fff4c9 0 48%, #fccf7e 50% 64%, #d67c44 67%);
+  box-shadow:
+    0 3px 0 #6c3525,
+    0 5px 6px #53272480;
+  transition: translate 0.14s ease-out;
+}
+.joystick.active {
+  cursor: grabbing;
+  background: #60301f94;
+}
+.joystick.active span {
+  transition: none;
+}
+#hud .dock {
+  pointer-events: none;
+}
+.on-desk {
+  position: absolute;
+  left: 306px;
+  top: 474px;
+  width: 431px;
+  height: 0;
+  pointer-events: none;
+}
+.on-desk .vase,
+.on-desk .vase:only-child {
+  pointer-events: auto;
+  width: 159px;
+  max-width: none;
+  min-width: 0;
+}
+.on-desk .vase:only-child {
+  width: 183px;
+}
+.on-desk .vase {
+  clip-path: inset(3% 10% 0 10%);
+}
+.map.room.night .on-desk {
+  filter: brightness(0.9) sepia(0.1);
+}
+#world[data-scene='room'] .waiting {
+  top: 23%;
+  left: auto;
+  right: var(--space);
+  translate: none;
+  scale: 0.86;
+  transform-origin: right center;
+}
+#world[data-scene='room'] .pages {
+  left: auto;
+  right: var(--space);
+  top: 37%;
+  translate: none;
+}
+.flower.buds {
+  background-image: url(img/buds.png);
+}
+.flower.opening {
+  background-image: url(img/opening.png);
+}
+.growth-strip {
+  display: flex;
+  gap: 6px;
+  justify-content: space-around;
+  background: #ffedc7;
+  padding: 5px 0 7px;
+  border-radius: 8px;
+  margin: 0 0 8px;
+}
+.growth-strip > span {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  font-size: 13px;
+}
+@media (max-width: 1110px) and (min-height: 601px), (max-width: 760px) {
+  .joystick {
+    bottom: calc(var(--bottom) + 112px);
+    width: 86px;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .joystick {
+    width: 78px;
+    left: 12px;
+    bottom: 14px;
+  }
+  #world[data-scene='room'] .waiting {
+    top: 28%;
+  }
+  #world[data-scene='room'] .pages {
+    top: 47%;
+  }
+}
+@media (max-width: 685px) and (orientation: landscape) {
+  .joystick {
+    bottom: 79px;
+    width: 65px;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .joystick {
+    bottom: calc(env(safe-area-inset-bottom) + 112px);
+    left: 12px;
+  }
+  #world[data-scene='room'] .waiting {
+    scale: 0.72;
+    top: 18%;
+  }
+  #world[data-scene='room'] .pages {
+    top: 30%;
+    scale: 0.77;
+    transform-origin: right center;
   }
 }

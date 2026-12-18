@@ -54,11 +54,15 @@ export function grow(gift, now) {
   return gift
 }
 
+export function growthArt(gift, s) {
+  if (!gift.kind || s.bloom >= 30) return 'flowers'
+  return s.bloom < 12 ? 'buds' : 'opening'
+}
+
 export function stage(gift, s) {
   if (s.wilt) return 'Layu'
   if (gift.water <= (gift.kind === 2 ? 19 : 7)) return 'Terkulai'
-  if (gift.kind && s.bloom < 30) return s.bloom < 12 ? 'Kuncup' : 'Mulai terbuka'
-  return 'Mekar'
+  return { buds: 'Kuncup', opening: 'Mulai terbuka', flowers: 'Mekar' }[growthArt(gift, s)]
 }
 
 export function apply(state, role, action, now = Date.now()) {

@@ -1,8 +1,16 @@
 # Liora · Bunga untukmu
 
-Catatan desain game HP untuk pasangan LDR · Tahap 1
+Catatan desain game HP untuk pasangan LDR · Tahap 2
 
 Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memilih bunga untuk menyampaikan perasaan. Penerima merawat hadiah dalam waktu nyata. Perawatan yang baik bisa memperpanjang kesegaran bunga. Bunga juga bisa menua secara alami. Kapan melepaskan atau menyimpan tangkai menjadi keputusan penerima.
+
+## Berkeliling dan berkunjung
+
+- **Kontrol** — Ketuk jalan atau lantai untuk memilih tujuan. Geser joystick untuk mengarahkan langkah secara langsung. Di komputer gunakan WASD atau tombol panah, lalu E untuk berinteraksi dengan benda yang sudah dekat.
+- **Kota Liora** — Pengirim bisa mendekati motor untuk mengambil pesanan, mengetuk pintu toko untuk membeli bunga, dan berjalan ke rumah beratap merah muda di sebelah kanan. Ketuk pintu biru bertanda hati untuk masuk ke kamar pasangan. Tombol di bawah layar juga bisa dipakai sebagai pintasan.
+- **Kamar** — Penerima bisa berkeliling kamar dan mendekati meja di jendela. Ketuk meja untuk melihat kumpulan bunga lebih dekat, lalu ketuk Kamar untuk kembali berjalan. Mengetuk pot atau vas langsung membuka perawatan. Pengirim dapat berkunjung dan kembali lewat pintu kanan. Di mode berdua saat keduanya sedang di kamar, karakter pasangan ditandai hati kecil. Posisi dibagikan sementara selama kunjungan dan hilang setelah pemain pergi.
+- **Latar** — Riak laut, pantulan, layar kapal, daun yang terayun angin, serta bintang jatuh di malam hari mengikuti tampilan jendela. Perangkat dengan pengaturan pengurangan gerakan menampilkan latar tenang.
+- **Bunga** — Pilih Kuncup vas atau Kuncup pot di toko untuk membandingkan tiga ilustrasi setiap bunga. Terdapat 27 gambar kepala bunga untuk sembilan pilihan. Dalam kondisi baik, kuncup mulai membuka setelah 12 jam pertumbuhan dan mekar penuh setelah 30 jam. Kualitas air, tanah dan cahaya bisa memperlambat pertumbuhan. Buket hadiah menggunakan bunga mekar dengan kertas berlapis dan pita. Vas kaca memperlihatkan ketinggian air, sedangkan tanah di dalam pot terakota berubah mengikuti kelembapannya.
 
 ## Cara mencoba
 
@@ -34,13 +42,23 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 - Ruang penerima adalah kamar pribadi dengan meja di tepi jendela. Kamar bisa menampung beberapa hadiah. Siang atau malam mengikuti jam lokal masing-masing pemain. Kondisi dan susunan bunga dibagikan. Di versi ini, paparan cahaya untuk simulasi memakai selisih zona waktu penerima ketika membuka hadiah.
 - Ketuk vas atau pot kapan saja untuk melihat rangkaian dari dekat. Tampilan awal bebas label bunga. Ketuk tangkai untuk melihat sorotan lembut, nama dan narasi di bawah rangkaian.
 
-## Parameter sementara dan batas tahap 1
+## Parameter sementara dan batas tahap 2
 
 - Upah 10 koin dan tip 0, 2 atau 5. Harga 8–15 koin. Sembilan pilihan bunga dan warna langsung tersedia. Satu buket memuat sampai tujuh tangkai. Tiga hadiah ditampilkan per halaman meja. Area penempatan meliputi sisi teduh, cahaya lembut dan dekat kaca.
 - Simulasi memperhitungkan usia, cahaya, kebutuhan air, air keruh, tanah kering dan genangan. Durasi tumbuh serta laju layu adalah parameter permainan awal. Simulasi tanaman pot saat ini mencakup satu siklus berbunga. Tahap lanjutan bisa memisahkan siklus hidup akar dan bunga untuk spesies yang bisa berbunga kembali.
 - Gambar dan angka koin disiapkan untuk uji permainan. Harga, kecepatan motor, jumlah tangkai, dan waktu biologis perlu diuji dengan pemain. Kamar beralih siang pukul 06.00 dan malam pukul 18.00.
 - Mode solo menyimpan progres di localStorage. Mode berdua menyimpan status pasangan di SQLite dan memperbarui tampilan sekitar dua detik sekali. Identitas sesi terikat pada penyimpanan browser. Galeri pribadi memakai IndexedDB lokal di browser penerima. Menghapus data situs dapat menghapus foto atau akses sesi. Pemulihan akun dan distribusi Android/iOS belum tersedia.
-- Kode sumber berada di public dan server.mjs. flowers.js memuat sumber makna, harga, dan parameter bunga. game.js menghitung waktu dan tindakan pemain. art.js menggambar vas, tangkai, pot dan foto. app.js menangani kontrol, tampilan dan koneksi. Ilustrasi dibuat khusus untuk prototipe. Font Nunito dan Pixelify Sans disertakan bersama lisensi OFL.
+- Kode sumber berada di public dan server.mjs. flowers.js memuat sumber makna, harga, dan parameter bunga. game.js menghitung waktu dan tindakan pemain. art.js menggambar vas, tangkai, pot dan foto. walk.js mengatur arah langkah, batas lantai, kamera dan interaksi. weather.js menggerakkan laut, perahu, daun dan bintang. app.js menangani kontrol, tampilan dan koneksi. Ilustrasi dibuat khusus untuk prototipe. Font Nunito dan Pixelify Sans disertakan bersama lisensi OFL.
+
+## Referensi visual kuncup
+
+Foto digunakan untuk mengamati bentuk kelopak, daun pelindung dan susunan kuntum. Gambar di dalam game dibuat khusus dalam gaya pixel art.
+
+- Mawar · https://commons.wikimedia.org/wiki/Category:Red_rose_buds
+- Mawar mulai membuka · https://commons.wikimedia.org/wiki/Category:Opening_rosebuds
+- Bunga matahari · https://commons.wikimedia.org/wiki/File:Bud_of_sunflower.jpg
+- Tulip · https://commons.wikimedia.org/wiki/File:Tulip_buds.jpg
+- Hortensia · https://commons.wikimedia.org/wiki/Category:Hydrangea_macrophylla
 
 ## Rujukan makna untuk koleksi pertama
 

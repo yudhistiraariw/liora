@@ -1,6 +1,8 @@
+import { walk } from './walk.js'
+import { animateScenery } from './weather.js'
 import { flowers, places, formats } from './flowers.js'
-import { emptyGame, apply, price, clamp, active, stage, grow } from './game.js'
-import { images, sprite, blossom, money, icon, paint, headPoint, photo } from './art.js'
+import { emptyGame, apply, price, clamp, active, stage, grow, growthArt } from './game.js'
+import { images, sprite, blossom, money, icon, paint, headPoint, photo, plantReady } from './art.js'
 
 const $ = (sel) => document.querySelector(sel)
 const world = $('#world')
@@ -120,6 +122,7 @@ async function mutate(action) {
 }
 
 function dialog(id, title, content, back = 'close', cls = '') {
+  walking?.reset()
   screen = id
   overlay.innerHTML =
     '<div class="veil"><section class="panel ' +
@@ -180,86 +183,86 @@ function drawHUD() {
       : box('list', 4, 'Hadiah' + (sealed().length ? ' (' + sealed().length + ')' : ''), 'gold') +
         box('flowers', 7, 'Bungaku') +
         box('gallery', 8, 'Galeri')
+  if (scene === 'desk')
+    actions =
+      box('back-room', 2, 'Kamar') +
+      (sender()
+        ? box('list', 7, 'Hadiahku')
+        : box('flowers', 7, 'Bungaku') + box('gallery', 8, 'Galeri'))
   hud.innerHTML =
     '<div class="head">' +
     profile +
     '<div class="tools">' +
     tools +
     '</div></div><div class="sign"><i></i><i></i>' +
-    (town ? 'Kota Liora' : sender() ? 'Kamar Dia' : 'Kamarku') +
+    (town ? 'Kota Liora' : scene === 'desk' ? 'Meja Bunga' : sender() ? 'Kamar Dia' : 'Kamarku') +
     '</div><nav class="dock">' +
     actions +
     '</nav>'
   lastMinute = clock()
 }
+let walking, sceneKey, stopDesk
 function drawScene() {
   drawHUD()
-  if (scene === 'town') {
-    world.innerHTML =
-      '<div class="scenery town">' +
-      '<button aria-label="Masuk toko" class="spot door" data-act="shop"></button>' +
-      '<button aria-label="Ambil pesanan" class="spot rider" data-act="job"><span class="bubble"><i class="mark"></i></span></button>' +
-      '<button aria-label="Sapa kucing" class="spot kitty" data-act="cat"></button>' +
-      '<button aria-label="Main berdua" class="spot mail" data-act="pair"><span class="bubble">' +
-      sprite(4, 44) +
-      '</span></button></div>'
-    air.innerHTML = Array.from(
-      { length: 19 },
-      (_, i) =>
-        '<i class="petal" style="--x:' +
-        (((i * 47) % 110) - 12) +
-        '%;--t:' +
-        (8 + (i % 6)) +
-        's;--d:-' +
-        i * 1.317 +
-        's"></i>',
-    ).join('')
-    return
+  const night = scene !== 'town' && isNight()
+  const key = role + scene + night
+  if (key !== sceneKey) {
+    walking?.destroy()
+    walking = null
+    stopDesk?.()
+    sceneKey = key
+    world.dataset.scene = scene
+    if (scene === 'desk') {
+      world.innerHTML = '<div class="scenery room ' + (night ? 'night' : '') + '"></div>'
+      stopDesk = animateScenery(world.firstElementChild, 'desk', night)
+    } else {
+      walking = walk(world, scene, role, night, (action) => {
+        if (!busy && !screen) perform(action)
+      })
+    }
+    air.innerHTML =
+      scene === 'town'
+        ? Array.from(
+            { length: 18 },
+            (_, i) =>
+              '<i class="petal" style="--x:' +
+              (((i * 47) % 110) - 12) +
+              '%;--t:' +
+              (8 + (i % 6)) +
+              's;--d:-' +
+              i * 1.317 +
+              's"></i>',
+          ).join('')
+        : ''
   }
-  air.innerHTML = ''
+  if (scene === 'town') return
   const gifts = received().sort((a, b) => a.place - b.place)
   page = clamp(page, 0, Math.max(0, Math.ceil(gifts.length / 3) - 1))
   const visible = gifts.slice(page * 3, page * 3 + 3)
   const pending = sealed().length && !sender()
-  world.innerHTML =
-    '<div class="scenery room ' + (isNight() ? 'night' : '') + '"></div><div class="table"></div>'
-  if (visible.length) {
-    $('.table').innerHTML = visible
-      .map((g, i) => {
-        const position =
-          visible.length === 1
-            ? [21, 50, 79][g.place]
-            : visible.length === 2
-              ? [28, 72][i]
-              : [17, 50, 83][i]
-        return (
-          '<button class="vase" data-act="see:' +
-          g.id +
-          '" aria-label="Lihat ' +
-          formats[g.kind] +
-          '" style="left:' +
-          position +
-          '%"><canvas width="360" height="360"></canvas></button>'
-        )
-      })
-      .join('')
-    document
-      .querySelectorAll('.vase canvas')
-      .forEach((el, i) => paint(el, grow(structuredClone(visible[i]), now())))
-    if (gifts.length > 3)
-      world.insertAdjacentHTML(
-        'beforeend',
-        '<div class="pages center">' +
-          chip('prev', '‹') +
-          '<b>' +
-          (page + 1) +
-          ' / ' +
-          Math.ceil(gifts.length / 3) +
-          '</b>' +
-          chip('next', '›') +
-          '</div>',
-      )
-  } else if (!pending) {
+  const desk = scene === 'desk'
+  world.querySelectorAll('.table,.pages,.waiting,.message,.on-desk').forEach((el) => el.remove())
+  const stand = document.createElement('div')
+  stand.className = desk ? 'table' : 'on-desk'
+  if (desk) world.append(stand)
+  else {
+    walking.map.append(stand)
+    $('.landmark.desk').classList.toggle('has-plants', !!visible.length)
+  }
+  visible.forEach((g, i) => {
+    const position =
+      visible.length === 1 ? [21, 50, 79][g.place] : visible.length === 2 ? [28, 72][i] : [17, 50, 83][i]
+    const el = document.createElement('button')
+    el.className = 'vase'
+    el.dataset.act = 'see:' + g.id
+    el.setAttribute('aria-label', 'Lihat ' + formats[g.kind])
+    el.style.left = position + '%'
+    if (!desk) el.style.bottom = position * 1.15 + 'px'
+    el.innerHTML = '<canvas width="360" height="360"></canvas>'
+    stand.append(el)
+    paint(el.firstElementChild, grow(structuredClone(g), now()))
+  })
+  if (!visible.length && !pending && desk) {
     const msg = sealed().length
       ? 'Hadiahmu menunggu dibuka.'
       : sender()
@@ -267,9 +270,7 @@ function drawScene() {
         : 'Bunga yang kamu terima akan tumbuh di sini.'
     world.insertAdjacentHTML(
       'beforeend',
-      '<div class="message stack textcenter"><div>' +
-        sprite(7, 75) +
-        '</div><h2>' +
+      '<div class="message stack textcenter"><h2>' +
         msg +
         '</h2>' +
         (sender()
@@ -280,6 +281,19 @@ function drawScene() {
         '</div>',
     )
   }
+  if (gifts.length > 3)
+    world.insertAdjacentHTML(
+      'beforeend',
+      '<div class="pages center">' +
+        chip('prev', '‹') +
+        '<b>' +
+        (page + 1) +
+        ' / ' +
+        Math.ceil(gifts.length / 3) +
+        '</b>' +
+        chip('next', '›') +
+        '</div>',
+    )
   if (pending)
     world.insertAdjacentHTML(
       'beforeend',
@@ -324,7 +338,7 @@ function guide() {
   dialog(
     'guide',
     'Cara bermain',
-    '<div class="stack"><h3>1. Antar pesanan</h3><p>Tekan rem sebelum motor sejajar dengan tanda tujuan. Upah dasarnya 10 koin. Semakin dekat, semakin besar tipnya.</p>' +
+    '<div class="stack"><h3>Jalan-jalan</h3><p>Ketuk jalan atau lantai untuk berjalan. Geser joystick kiri bawah, atau tekan WASD atau tombol panah. Ketuk toko, motor, atau pintu hati untuk menghampirinya. Di kamar, ketuk meja untuk melihat lebih dekat. Tombol E membuka interaksi di dekatmu.</p><h3>1. Antar pesanan</h3><p>Tekan rem sebelum motor sejajar dengan tanda tujuan. Upah dasarnya 10 koin. Semakin dekat, semakin besar tipnya.</p>' +
       '<h3>2. Kirim bunga</h3><p>Di toko, ketuk bunga untuk membaca maknanya. Tambahkan tangkai dan geser kelopak untuk merangkai buket. Koin terpakai saat dikirim.</p>' +
       '<h3>3. Buka hadiah</h3><p>Ketuk potret kiri atas untuk berganti peran saat main sendiri. Di kamar penerima, buka hadiah untuk memulai waktu bunga.</p>' +
       '<h3>4. Rawat dan kenang</h3><p>Ketuk vas lalu tangkai untuk membaca makna. Perhatikan air, tanah, dan cahaya. Waktu terus berjalan saat game ditutup. Foto dan galeri menjadi milik penerima di browser ini.</p>' +
@@ -564,7 +578,7 @@ function shop() {
         '" data-act="pick:' +
         i +
         '">' +
-        blossom(i, 44) +
+        blossom(i, 44, draftKind ? 'buds' : 'flowers') +
         money(f.price) +
         '</button>',
     )
@@ -585,6 +599,16 @@ function shop() {
     list +
     '</div>' +
     '<div class="flowerDetail">' +
+    (draftKind
+      ? '<div class="growth-strip">' +
+        ['buds', 'opening', 'flowers']
+          .map(
+            (atlas, i) =>
+              '<span>' + blossom(variety, 50, atlas) + ['Kuncup', 'Mulai mekar', 'Mekar'][i] + '</span>',
+          )
+          .join('') +
+        '</div>'
+      : '') +
     story(variety, true) +
     '</div>' +
     '<button class="btn gold" data-act="add" ' +
@@ -668,7 +692,9 @@ function inbox(all = false) {
         '<button data-act="' +
         action +
         '" class="inset split">' +
-        (g.opened ? blossom(first.f, 52) : sprite(4, 52)) +
+        (g.opened
+          ? blossom(first.f, 52, growthArt(g, grow(structuredClone(g), now()).stems.find(active)))
+          : sprite(4, 52)) +
         '<span class="grow">' +
         title +
         '<br><span class="subtle">' +
@@ -699,7 +725,20 @@ async function openGift(id) {
   chime([523, 784, 988, 1047])
   const g = currentGift()
   const cards = [...new Set(g.stems.map((s) => s.f))]
-    .map((i) => '<div class="row">' + blossom(i, 53) + story(i) + '</div>')
+    .map(
+      (i) =>
+        '<div class="row">' +
+        blossom(
+          i,
+          53,
+          growthArt(
+            g,
+            g.stems.find((s) => s.f === i),
+          ),
+        ) +
+        story(i) +
+        '</div>',
+    )
     .join('')
   dialog(
     'opening',
@@ -777,7 +816,7 @@ function inspect() {
                   '" data-act="stem:' +
                   i +
                   '">' +
-                  blossom(s.f, 34) +
+                  blossom(s.f, 34, growthArt(g, s)) +
                   '</button>'
                 : '',
             )
@@ -994,6 +1033,10 @@ async function act(key, value) {
       role = sender() ? 'receiver' : 'sender'
       set('role', role)
       return changeRole()
+    case 'desk':
+      scene = 'desk'
+      return close()
+    case 'back-room':
     case 'visit':
       scene = 'room'
       return close()
@@ -1137,10 +1180,13 @@ async function act(key, value) {
       return gallery(value)
   }
 }
-document.addEventListener('click', async (e) => {
+document.addEventListener('click', (e) => {
   const button = e.target.closest('[data-act]')
   if (!button || busy || dragging) return
-  const [key, value] = button.dataset.act.split(':')
+  perform(button.dataset.act)
+})
+async function perform(command) {
+  const [key, value] = command.split(':')
   if (key !== 'sound') chime([620])
   busy = true
   try {
@@ -1150,7 +1196,7 @@ document.addEventListener('click', async (e) => {
   } finally {
     busy = false
   }
-})
+}
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') $('.close')?.click()
   if (screen === 'ride' && e.code === 'Space') {
@@ -1196,7 +1242,7 @@ window.addEventListener('storage', (e) => {
 setInterval(() => {
   if (clock() !== lastMinute && !busy && !dragging) {
     drawHUD()
-    if (scene === 'room') {
+    if (scene !== 'town') {
       drawScene()
       if (screen === 'see') inspect()
     }
@@ -1210,9 +1256,35 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 drawScene()
-images.flowers.addEventListener('load', () => {
-  if (scene === 'room') drawScene()
-  if (screen === 'see') inspect()
-  if (screen === 'shop' && stems.length) paint($('.plant'), giftDraft(), { wrap: !draftKind })
-})
+plantReady
+  .then(() => {
+    if (scene !== 'town') drawScene()
+    if (screen === 'opening') paint($('.plant'), currentGift(), { wrap: currentGift().kind === 0 })
+    if (screen === 'see') inspect()
+    if (screen === 'shop' && stems.length) paint($('.plant'), giftDraft(), { wrap: !draftKind })
+  })
+  .catch(() => toast('Gambar bunga gagal dimuat. Muat ulang halaman.'))
 poll()
+
+// Send only transient coordinates, independently of saves and gallery data.
+let visitingToken,
+  sharing = false
+async function sharePosition() {
+  if (sharing) return
+  const here = paired && scene === 'room' && !document.hidden && !account.code
+  if (!here && !visitingToken) return
+  const token = here ? account.token : visitingToken
+  const player = walking
+  sharing = true
+  try {
+    const data = await api({ type: 'presence', token, position: here ? player.position : null })
+    visitingToken = here ? token : null
+    if (here && player === walking) player.partner(data.partner)
+  } catch {
+    player?.partner(null)
+  } finally {
+    sharing = false
+  }
+}
+setInterval(sharePosition, 330)
+document.addEventListener('visibilitychange', sharePosition)
