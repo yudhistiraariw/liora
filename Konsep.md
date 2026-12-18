@@ -1,14 +1,38 @@
 # Liora · Bunga untukmu
 
-Catatan desain game HP untuk pasangan LDR · Tahap 2
+Catatan desain game HP untuk pasangan LDR · Tahap 3
 
 Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memilih bunga untuk menyampaikan perasaan. Penerima merawat hadiah dalam waktu nyata. Perawatan yang baik bisa memperpanjang kesegaran bunga. Bunga juga bisa menua secara alami. Kapan melepaskan atau menyimpan tangkai menjadi keputusan penerima.
+
+## Versi 3 · Dari vas ke tepi laut
+
+### Merawat dengan sentuhan
+
+- Urutan buket mengacu pada video *Cara Merawat Buket Bunga* yang dikirim pemain. Saat hadiah pertama dibuka, baca maknanya dan ambil foto bila ingin menyimpan tampilan asli. Pilih **Mulai merawat → Buka buket**. Tarik bungkus ke bawah, usap ke kiri untuk menggunting sekitar 2 cm ujung batang, tahan untuk menuang air bersih, lalu turunkan tangkai ke dalam vas. Ujung batang terendam dan daun tetap di luar air. Tekan **Simpan perawatan**.
+- Bunga yang belum dipindah ke vas mendapat sedikit air sementara. Waktu tetap dihitung sejak hadiah dibuka. Buket versi lama yang sudah dipajang tetap di vas.
+- Untuk buket dan tangkai di vas, buka **Rawat → Cuci vas & ganti air**. Gosok vas dengan spons, rapikan ujung tangkai, tuangkan air baru dan masukkan kembali bunga. Air sebaiknya diganti setiap hari. Jauhkan vas dari panas matahari langsung.
+- Untuk tanaman dalam pot, periksa tanah dengan menyentuh permukaannya. Tahan di tanda kiri dan kanan untuk menyiram merata. Batal bila masih cukup lembap. Menyiram saat basah bisa menyebabkan genangan dan merusak akar. Miringkan pot dengan menggeser ke samping untuk meniriskan kelebihan air. Tombol di bawah gambar bisa menggantikan tiap gerakan. Menutup layar perawatan sebelum menyimpan membatalkan rangkaian tindakan.
+- Di sela perawatan, buka vas atau pot dan pilih **Potret kupu-kupu** pada pagi atau siang hari. Pada senja dan malam, temui kunang-kunang. Tekan **Potret sekarang** saat ia hinggap untuk menyimpan foto pribadi. Momen dapat diulang tanpa menyiram atau memengaruhi usia tanaman.
+
+### Jalan-jalan dan cuaca
+
+- Penerima bisa mengetuk **Ke Kota** atau berjalan ke pintu kanan. Jelajahi jalan, sapa kucing, lihat bingkai di toko, atau ke tangga dekat laut. Pintu biru bertanda hati atau **Pulang** membawa pemain ke kamar. Saat bermain berdua, posisi karakter tampil jika kedua pemain berada di peta yang sama. Kegiatan kurir dan pembelian bunga tetap milik pengirim.
+- **Cuaca** di bawah potret pemain membuka pencarian kota dan pilihan lokasi HP. GPS memerlukan izin dan biasanya HTTPS. Akses lokasi bersifat opsional. Pencarian mengirim nama kota ke Open-Meteo. Permintaan cuaca mengirim koordinat yang dibulatkan ke dua angka desimal. Browser menyimpan pilihan dan hasil terbaru secara lokal. Gunakan **Hapus lokasi** untuk menghapusnya. Server Liora dan pasangan tidak menerima nama kota atau koordinat.
+- Jam perangkat menentukan waktu di kota dan kamar masing-masing. Saat data tersedia, jam lokal terbit dan terbenam di kota pilihan menentukan pergantian suasana. Satu jam pertama setelah terbit dan satu jam terakhir menjelang terbenam memakai warna pagi dan senja. Malam menyalakan lampu kota. Kondisi mendung, kabut, salju, gerimis dan hujan mengubah tampilan. Hujan terlihat di jalan dan di balik jendela.
+- Sumber cuaca dan pencarian tempat menggunakan [Open-Meteo](https://open-meteo.com/) dengan atribusi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) dan data lokasi [GeoNames](https://www.geonames.org/). Game memeriksa data tiap 10 menit saat aktif. Perkiraan cuaca per wilayah dapat berbeda dari kondisi persis di rumah. Jika jaringan putus, hasil terakhir digunakan hingga 30 menit sejak diambil. Tanpa data, game memakai jam lokal tanpa mengaktifkan event hujan. Periksa ketentuan layanan dan lisensi sebelum rilis komersial.
+
+### Aktivitas penerima dan hadiah versi uji
+
+- Di **Tepi Laut**, geser keranjang atau ketuk enam kelopak yang jatuh. Putaran biasa menghasilkan enam kelopak. Tidak ada batas waktu. Di komputer, fokuskan area permainan dan gunakan panah kiri atau kanan, atau Enter untuk menangkap.
+- Selama hujan, tombol berubah menjadi **Embun**. Tangkap enam tetes untuk mendapat 12 kelopak dan satu embun. Maksimal lima embun disimpan. Di **Rawat**, satu embun mengurangi penguapan pada satu pot atau vas sebesar 50% selama 12 jam nyata, termasuk saat game ditutup. Durasi tidak dapat ditumpuk. Embun adalah bonus permainan. Ia tidak membalikkan penuaan, menghilangkan genangan, atau menghidupkan tangkai layu.
+- **Bingkai** membuka tiga motif foto pada koleksi 6, 18 dan 36 kelopak. Kelopak tidak habis ketika dipakai. Bingkai berlaku untuk foto baru. Foto lama tidak berubah.
+- Jumlah hadiah, efek dan durasi embun, serta target enam tangkapan merupakan pilihan awal prototipe. Cuaca saat putaran dimulai menentukan hadiah. Hasil putaran berasal dari perangkat pemain, serupa dengan perhitungan tip kurir. Server memeriksa peran, nomor putaran dan kepemilikan hadiah. Versi uji belum memverifikasi cuaca di server.
 
 ## Berkeliling dan berkunjung
 
 - **Kontrol** — Ketuk jalan atau lantai untuk memilih tujuan. Geser joystick untuk mengarahkan langkah secara langsung. Di komputer gunakan WASD atau tombol panah, lalu E untuk berinteraksi dengan benda yang sudah dekat.
 - **Kota Liora** — Pengirim bisa mendekati motor untuk mengambil pesanan, mengetuk pintu toko untuk membeli bunga, dan berjalan ke rumah beratap merah muda di sebelah kanan. Ketuk pintu biru bertanda hati untuk masuk ke kamar pasangan. Tombol di bawah layar juga bisa dipakai sebagai pintasan.
-- **Kamar** — Penerima bisa berkeliling kamar dan mendekati meja di jendela. Ketuk meja untuk melihat kumpulan bunga lebih dekat, lalu ketuk Kamar untuk kembali berjalan. Mengetuk pot atau vas langsung membuka perawatan. Pengirim dapat berkunjung dan kembali lewat pintu kanan. Di mode berdua saat keduanya sedang di kamar, karakter pasangan ditandai hati kecil. Posisi dibagikan sementara selama kunjungan dan hilang setelah pemain pergi.
+- **Kamar** — Penerima bisa berkeliling kamar dan mendekati meja di jendela. Ketuk meja untuk melihat kumpulan bunga lebih dekat, lalu ketuk Kamar untuk kembali berjalan. Mengetuk pot atau vas langsung membuka perawatan. Pengirim dapat berkunjung dan kembali lewat pintu kanan. Di mode berdua saat keduanya sedang di kamar atau sama-sama di kota, karakter pasangan ditandai hati kecil. Posisi dibagikan sementara selama kunjungan dan hilang setelah pemain pergi.
 - **Latar** — Riak laut, pantulan, layar kapal, daun yang terayun angin, serta bintang jatuh di malam hari mengikuti tampilan jendela. Perangkat dengan pengaturan pengurangan gerakan menampilkan latar tenang.
 - **Bunga** — Pilih Kuncup vas atau Kuncup pot di toko untuk membandingkan tiga ilustrasi setiap bunga. Terdapat 27 gambar kepala bunga untuk sembilan pilihan. Dalam kondisi baik, kuncup mulai membuka setelah 12 jam pertumbuhan dan mekar penuh setelah 30 jam. Kualitas air, tanah dan cahaya bisa memperlambat pertumbuhan. Buket hadiah menggunakan bunga mekar dengan kertas berlapis dan pita. Vas kaca memperlihatkan ketinggian air, sedangkan tanah di dalam pot terakota berubah mengikuti kelembapannya.
 
@@ -42,13 +66,18 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 - Ruang penerima adalah kamar pribadi dengan meja di tepi jendela. Kamar bisa menampung beberapa hadiah. Siang atau malam mengikuti jam lokal masing-masing pemain. Kondisi dan susunan bunga dibagikan. Di versi ini, paparan cahaya untuk simulasi memakai selisih zona waktu penerima ketika membuka hadiah.
 - Ketuk vas atau pot kapan saja untuk melihat rangkaian dari dekat. Tampilan awal bebas label bunga. Ketuk tangkai untuk melihat sorotan lembut, nama dan narasi di bawah rangkaian.
 
-## Parameter sementara dan batas tahap 2
+## Parameter sementara dan batas tahap 3
 
 - Upah 10 koin dan tip 0, 2 atau 5. Harga 8–15 koin. Sembilan pilihan bunga dan warna langsung tersedia. Satu buket memuat sampai tujuh tangkai. Tiga hadiah ditampilkan per halaman meja. Area penempatan meliputi sisi teduh, cahaya lembut dan dekat kaca.
 - Simulasi memperhitungkan usia, cahaya, kebutuhan air, air keruh, tanah kering dan genangan. Durasi tumbuh serta laju layu adalah parameter permainan awal. Simulasi tanaman pot saat ini mencakup satu siklus berbunga. Tahap lanjutan bisa memisahkan siklus hidup akar dan bunga untuk spesies yang bisa berbunga kembali.
-- Gambar dan angka koin disiapkan untuk uji permainan. Harga, kecepatan motor, jumlah tangkai, dan waktu biologis perlu diuji dengan pemain. Kamar beralih siang pukul 06.00 dan malam pukul 18.00.
+- Gambar dan angka koin disiapkan untuk uji permainan. Harga, kecepatan motor, jumlah tangkai, dan waktu biologis perlu diuji dengan pemain. Tanpa data matahari, kota dan kamar beralih ke siang pukul 06.00 dan malam pukul 18.00. Simulasi pertumbuhan tetap memakai rentang cahaya 06.00–18.00 di zona penerima. Hujan di luar tidak menyiram tanaman dalam kamar.
 - Mode solo menyimpan progres di localStorage. Mode berdua menyimpan status pasangan di SQLite dan memperbarui tampilan sekitar dua detik sekali. Identitas sesi terikat pada penyimpanan browser. Galeri pribadi memakai IndexedDB lokal di browser penerima. Menghapus data situs dapat menghapus foto atau akses sesi. Pemulihan akun dan distribusi Android/iOS belum tersedia.
-- Kode sumber berada di public dan server.mjs. flowers.js memuat sumber makna, harga, dan parameter bunga. game.js menghitung waktu dan tindakan pemain. art.js menggambar vas, tangkai, pot dan foto. walk.js mengatur arah langkah, batas lantai, kamera dan interaksi. weather.js menggerakkan laut, perahu, daun dan bintang. app.js menangani kontrol, tampilan dan koneksi. Ilustrasi dibuat khusus untuk prototipe. Font Nunito dan Pixelify Sans disertakan bersama lisensi OFL.
+- Kode sumber berada di public dan server.mjs. flowers.js memuat sumber makna, harga, dan parameter bunga. game.js menghitung waktu dan tindakan pemain. art.js menggambar vas, tangkai, pot dan foto. walk.js mengatur arah langkah, batas lantai, kamera dan interaksi. weather.js menggerakkan laut, perahu, daun, bintang dan hujan. climate.js mengambil cuaca. care.js mengatur sentuhan perawatan, coast.js mengatur permainan tepi laut dan visitor.js menangani momen di jendela. app.js menangani kontrol, tampilan dan koneksi. Ilustrasi dibuat khusus untuk prototipe. Font Nunito dan Pixelify Sans disertakan bersama lisensi OFL.
+
+## Riwayat dan pengujian
+
+- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0) dan [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v2 v2.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
+- Jalankan `node --test` di direktori utama dengan Node.js 24 untuk memeriksa aturan perawatan, kompatibilitas buket lama, hak akses, bonus hujan, dan waktu lokal.
 
 ## Referensi visual kuncup
 

@@ -32,7 +32,7 @@ const types = {
 
 // Keep presence transient. Reading flower state must never move either player.
 const visitors = new Map()
-function roomPresence(pair, role, position) {
+function sharePresence(pair, role, position) {
   const now = Date.now()
   let room = visitors.get(pair.sender)
   if (!room) {
@@ -40,8 +40,9 @@ function roomPresence(pair, role, position) {
     visitors.set(pair.sender, room)
   }
   if (position) {
-    const { p, facing } = position
+    const { p, facing, scene = 'room' } = position
     if (
+      !['room', 'town'].includes(scene) ||
       !Array.isArray(p) ||
       p.length !== 2 ||
       !p.every(Number.isFinite) ||
@@ -54,10 +55,12 @@ function roomPresence(pair, role, position) {
       typeof facing[1] !== 'boolean'
     )
       throw new Error('Posisi tidak valid.')
-    room[role] = { p, facing: [facing[0], facing[1]], time: now }
+    room[role] = { scene, p, facing: [facing[0], facing[1]], time: now }
   } else delete room[role]
   const other = room[role === 'sender' ? 'receiver' : 'sender']
-  return { partner: other && now - other.time < 3200 ? other : null }
+  return {
+    partner: other && other.scene === room[role]?.scene && now - other.time < 3200 ? other : null,
+  }
 }
 setInterval(() => {
   for (const [id, room] of visitors) {
@@ -82,13 +85,14 @@ function api(body) {
     if (!pair) throw new Error('Sesi pasangan tidak ditemukan.')
   }
   const role = pair.sender === key ? 'sender' : 'receiver'
-  if (type === 'presence') return roomPresence(pair, role, body.position)
+  if (type === 'presence') return sharePresence(pair, role, body.position)
   const game = JSON.parse(pair.game)
   if (type === 'action') {
     apply(game, role, action)
     save.run(JSON.stringify(game), pair.sender)
   }
   if (role === 'sender') {
+    for (const k of ['petals', 'dew', 'frame', 'rounds']) delete game[k]
     for (const g of game.gifts) g.stems = g.stems.filter((s) => !s.removed)
   }
   return { token: key, role, code: pair.code, game, now: Date.now() }

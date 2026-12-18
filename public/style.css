@@ -1560,3 +1560,383 @@ hr {
     transform-origin: right center;
   }
 }
+
+/* Local light and weather */
+.map.town.night {
+  background-image: url(img/plaza-night.png);
+}
+#game[data-phase='night'] .street {
+  filter: brightness(0.54) contrast(1.14) saturate(0.78);
+}
+#game[data-phase='night'] .road:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#30226291, #33245921);
+  pointer-events: none;
+}
+#game:is([data-phase='dusk'], [data-phase='dawn']) :is(.map, .scenery, .street, .shore):after,
+#game:is(
+    [data-weather='rain'],
+    [data-weather='storm'],
+    [data-weather='cloud'],
+    [data-weather='mist'],
+    [data-weather='snow']
+  )
+  :is(.map, .scenery, .street, .shore):before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#f7786673, #ffac4045 65%, #d77c3644);
+}
+#game[data-phase='dawn'] :is(.map, .scenery, .street, .shore):after {
+  background: linear-gradient(#ffaba881, #ffea8d36 70%);
+}
+#game:is(
+    [data-weather='rain'],
+    [data-weather='storm'],
+    [data-weather='cloud'],
+    [data-weather='mist'],
+    [data-weather='snow']
+  )
+  :is(.map, .scenery, .street, .shore):before {
+  background: linear-gradient(#2735568c, #34385859 59%, #41619d48);
+}
+#game[data-weather='cloud'] :is(.map, .scenery, .street, .shore):before {
+  opacity: 0.49;
+}
+#game:is([data-weather='snow'], [data-weather='mist']) :is(.map, .scenery, .street, .shore):before {
+  background: #d8edfb55;
+}
+#game:is([data-weather='storm'], [data-weather='rain'], [data-weather='snow']) #air {
+  display: none;
+}
+.downpour {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1050;
+  image-rendering: pixelated;
+}
+#game .room .downpour {
+  z-index: 0;
+}
+.tile.forecast,
+.tile.outside {
+  position: absolute;
+  top: calc(var(--top) + clamp(70px, 5vw + 24px, 92px));
+  min-height: 39px;
+  font-size: 17px;
+  padding: 3px 10px 6px 6px;
+  gap: 6px;
+  border-radius: 9px;
+}
+.forecast {
+  left: var(--space);
+}
+.outside {
+  right: var(--space);
+}
+.sky-icon {
+  width: 26px;
+  height: 24px;
+  position: relative;
+  border: 2px solid #7e4b39;
+  border-radius: 5px;
+  background: linear-gradient(#5ab8f2, #adf4f6);
+}
+.sky-icon:before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  width: 12px;
+  height: 12px;
+  background: #ffe675;
+  border-radius: 50%;
+  box-shadow: 0 0 4px #fff8c9;
+}
+.sky-icon:after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  width: 9px;
+  height: 5px;
+  background: #fff;
+  box-shadow:
+    -6px 0 white,
+    -3px -3px white;
+}
+[data-phase='night'] .sky-icon {
+  background: #404885;
+}
+[data-phase='night'] .sky-icon:before {
+  background: none;
+  box-shadow: -4px 2px #ffeb91;
+  left: 8px;
+  top: 1px;
+}
+#game:is(
+    [data-weather='cloud'],
+    [data-weather='storm'],
+    [data-weather='rain'],
+    [data-weather='mist'],
+    [data-weather='snow']
+  )
+  .sky-icon {
+  background: #7488ac;
+}
+#game:is([data-weather='rain'], [data-weather='storm']) .sky-icon:after {
+  bottom: 9px;
+  right: 3px;
+  box-shadow:
+    -6px 0 white,
+    -3px -3px white,
+    -4px 5px -3px #80edff;
+}
+#game:is([data-weather='rain'], [data-weather='storm']) .sky-icon:before {
+  background: #a5efff;
+  width: 3px;
+  height: 5px;
+  border-radius: 0;
+  top: 13px;
+  left: 4px;
+  box-shadow:
+    6px 0 #a5efff,
+    12px 0 #a5efff;
+}
+#weather-status [hidden] {
+  display: none;
+}
+#city {
+  min-width: 0;
+  font: 700 16px Nunito;
+  text-transform: none;
+  text-align: left;
+}
+#city-results:empty {
+  display: none;
+}
+#city-form .row {
+  align-items: flex-start;
+}
+.tool {
+  width: var(--size);
+  display: inline-block;
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  background: url(img/caretools.png) calc(var(--col) * 50%) calc(var(--row) * 100%) / 300% 200% no-repeat;
+  vertical-align: middle;
+  pointer-events: none;
+}
+.btn .tool {
+  margin-block: -6px;
+}
+.dock .tool {
+  width: clamp(52px, 5.1vw, 76px);
+}
+.landmark.frames .bubble {
+  animation-delay: -0.3s;
+}
+.ritual .scroll,
+.beach .scroll {
+  padding: 15px 17px 20px;
+}
+.ritual .stack,
+.beach .stack {
+  gap: 11px;
+}
+.step-line {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 6px;
+}
+.step-line i {
+  background: #e7c493;
+  height: 9px;
+  flex: 1;
+  border: 1.5px solid #b97845;
+  border-radius: 12px;
+}
+.step-line .done {
+  background: #97c374;
+  border-color: #528146;
+}
+.step-line .here {
+  background: linear-gradient(90deg, #ffae31 var(--progress, 0%), #ffe18f var(--progress, 0%));
+}
+.ritual .care-hint {
+  gap: 4px;
+}
+.step-controls {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.step-controls button {
+  font-size: 18px;
+  padding-inline: 12px;
+}
+.shore,
+.touch-care {
+  position: relative;
+  width: min(100%, 48dvh);
+  aspect-ratio: 1;
+  margin: auto;
+  overflow: hidden;
+  border-radius: 11px;
+  isolation: isolate;
+}
+.shore {
+  background: center/cover url(img/seaside.png);
+  border: 3px solid var(--rim);
+}
+.shore.night {
+  background-image: url(img/seaside-night.png);
+}
+.shore canvas,
+.touch-care canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  z-index: 2;
+}
+.shore canvas:active,
+.touch-care canvas:active {
+  cursor: grabbing;
+}
+.catch-score {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  padding: 5px 14px;
+  border: 2px solid var(--rim);
+  background: var(--paper);
+  border-radius: 9px;
+  box-shadow: 0 2px #643432;
+  font-size: 20px;
+  pointer-events: none;
+  z-index: 3;
+}
+.frame-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.frame-grid button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px;
+  font-size: 15px;
+}
+.frame-grid canvas {
+  width: 100%;
+  border-radius: 5px;
+}
+.frame-grid button.chosen {
+  background: #ffdd87;
+  border-color: #a25433;
+}
+.frame-grid button:disabled {
+  opacity: 0.78;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .tile.forecast,
+  .tile.outside {
+    top: calc(var(--top) + 65px);
+    font-size: 15px;
+    min-height: 36px;
+    padding: 3px 6px 6px 4px;
+    gap: 4px;
+  }
+  .outside .sprite {
+    width: 25px;
+  }
+  .dock .tool {
+    width: min(15vw, 7dvh);
+    margin: -7px 0 1px;
+  }
+  .forecast {
+    max-width: calc(50vw - 84px);
+  }
+  .sign {
+    gap: 6px;
+    padding: 5px 8px 7px;
+    font-size: 17px;
+  }
+  #world[data-scene='room'] .waiting {
+    top: max(135px, 18%);
+  }
+}
+@media (max-width: 370px) and (orientation: portrait) {
+  .tile.forecast,
+  .tile.outside {
+    font-size: 14px;
+  }
+  .forecast {
+    max-width: calc(50vw - 70px);
+  }
+  .sign:before,
+  .sign:after {
+    display: none;
+  }
+  .sky-icon {
+    scale: 0.88;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .tile.forecast,
+  .tile.outside {
+    top: 68px;
+    font-size: 15px;
+  }
+  #world[data-scene='room'] .waiting {
+    top: 33%;
+    scale: 0.75;
+  }
+  .beach,
+  .ritual {
+    width: min(100%, 640px);
+  }
+  .ritual .scroll > .stack,
+  .beach .scroll > .stack {
+    display: grid;
+    grid-template-columns: minmax(0, 45%) 1fr;
+    align-items: center;
+  }
+  .touch-care,
+  .shore {
+    grid-row: 1 / 4;
+    grid-column: 1;
+    width: min(100%, 55dvh);
+  }
+  .ritual .scroll,
+  .beach .scroll {
+    padding: 9px 14px 12px;
+  }
+  .ritual .care-hint p,
+  .beach p {
+    font-size: 14px;
+  }
+  .step-controls button {
+    font-size: 16px;
+  }
+}
+#moment {
+  width: min(100%, 52dvh);
+  border-radius: 10px;
+  border: 3px solid var(--rim);
+  margin: auto;
+}
+#shutter {
+  min-height: 50px;
+}

@@ -46,6 +46,7 @@ const floors = {
 }
 const spots = {
   town: [
+    ['coast', 'Tepi laut', 241, 319, 304, 434, 155, 109, 'coast'],
     ['shop', 'Toko bunga', 765, 378, 761, 517, 139, 131, 'shop'],
     ['job', 'Antar pesanan', 429, 420, 430, 525, 162, 123, 'job'],
     ['visit', 'Kunjungi kamar', 1394, 462, 1354, 641, 147, 148, 'home'],
@@ -222,7 +223,14 @@ function stickControl(root, onMove, signal) {
 export function walk(root, scene, role, night, trigger) {
   const floor = floors[scene]
   const key = role + scene
-  const spawn = scene === 'town' ? [760, 670] : role === 'sender' ? [807, 685] : [599, 700]
+  const spawn =
+    scene === 'town'
+      ? role === 'sender'
+        ? [760, 670]
+        : [865, 682]
+      : role === 'sender'
+        ? [807, 685]
+        : [599, 700]
   let p = positions.get(key) || spawn
   const controller = new AbortController(),
     signal = controller.signal
@@ -235,8 +243,13 @@ export function walk(root, scene, role, night, trigger) {
   const endWeather = animateScenery(map, scene, night)
   let peer, remote
   const buttons = spots[scene]
-    .filter((s) => !(s[0] === 'town' && role === 'receiver'))
+    .filter((s) => role !== 'receiver' || s[0] !== 'job')
     .map(([action, label, x, y, tx, ty, w, h, marker]) => {
+      if (role === 'receiver' && action === 'shop') {
+        action = 'frames'
+        label = 'Bingkai bunga'
+      }
+      if (role === 'receiver' && action === 'visit') label = 'Pulang ke kamar'
       const el = document.createElement('button')
       el.className = 'landmark ' + action
       el.setAttribute('aria-label', label)
@@ -245,6 +258,7 @@ export function walk(root, scene, role, night, trigger) {
         'left:' + (x - w / 2) + 'px;top:' + (y - h / 2) + 'px;width:' + w + 'px;height:' + h + 'px'
       if (marker) {
         const symbols = {
+          coast: '<i class="tool" style="--col:1;--row:1;--size:35px"></i>',
           job: '<i class="mark"></i>',
           shop: '<i class="flower" style="--col:1;--row:1;--size:34px"></i>',
           home: '<i class="pixel-heart"></i>',
@@ -387,7 +401,7 @@ export function walk(root, scene, role, night, trigger) {
     map,
     reset,
     get position() {
-      return { p, facing: local.facing }
+      return { scene, p, facing: local.facing }
     },
     partner(data) {
       remote = data

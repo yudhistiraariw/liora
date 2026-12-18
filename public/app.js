@@ -1,5 +1,10 @@
+import { visitor } from './visitor.js'
 import { walk } from './walk.js'
-import { animateScenery } from './weather.js'
+import { climate, watchWeather, chooseWeather, renderWeatherStatus } from './climate.js'
+import { startCare } from './care.js'
+import { beach, frames, beachReward } from './coast.js'
+import { tool, frameNames } from './art.js'
+import { animateScenery, rainLayer } from './weather.js'
 import { flowers, places, formats } from './flowers.js'
 import { emptyGame, apply, price, clamp, active, stage, grow, growthArt } from './game.js'
 import { images, sprite, blossom, money, icon, paint, headPoint, photo, plantReady } from './art.js'
@@ -55,7 +60,8 @@ let draftKind = 0,
   variety = 0,
   stems = []
 const now = () => Date.now() + offset
-const isNight = () => new Date().getHours() >= 18 || new Date().getHours() < 6
+const isNight = () => climate().night
+const activity = () => ({ state, dialog, button: textButton, chime, receiver: !sender(), perform })
 const giftById = (id) => state.gifts.find((g) => g.id === id)
 const currentGift = () => grow(structuredClone(giftById(current)), now())
 const received = () => state.gifts.filter((g) => g.opened && g.stems.some(active))
@@ -122,6 +128,7 @@ async function mutate(action) {
 }
 
 function dialog(id, title, content, back = 'close', cls = '') {
+  if (screen !== id) $('#toast').classList.remove('show')
   walking?.reset()
   screen = id
   overlay.innerHTML =
@@ -139,6 +146,7 @@ function dialog(id, title, content, back = 'close', cls = '') {
   world.inert = hud.inert = true
 }
 function close() {
+  $('#toast').classList.remove('show')
   if (ride) cancelAnimationFrame(ride.frame)
   ride = null
   screen = ''
@@ -154,6 +162,20 @@ function clock() {
 }
 function drawHUD() {
   const town = scene === 'town'
+  const sky = climate()
+  const game = $('#game')
+  game.dataset.phase = sky.phase
+  game.dataset.weather = sky.weather
+  const weatherButton =
+    '<button class="tile forecast" data-act="weather" aria-label="Cuaca lokal · ' +
+    sky.label +
+    '"><span class="sky-icon"></span>' +
+    sky.label +
+    '</button>'
+  const outside =
+    !sender() && scene === 'room'
+      ? '<button class="tile outside" data-act="town">' + sprite(1, 32) + 'Ke Kota</button>'
+      : ''
   const tools =
     (sender()
       ? '<button aria-label="Koin ' +
@@ -175,9 +197,16 @@ function drawHUD() {
     clock() +
     '</span></span><i class="arrow"></i></button>'
   let actions = town
-    ? box('job', 0, '<span>Antar<span class="long"> Pesanan</span></span>', 'gold') +
-      box('shop', 1, 'Toko Bunga') +
-      box('visit', 2, 'Kamar')
+    ? !sender()
+      ? '<button class="tile gold" data-act="coast">' +
+        tool(sky.rain ? 5 : 4, 61) +
+        (sky.rain ? 'Embun' : 'Tepi Laut') +
+        '</button>' +
+        box('frames', 7, 'Bingkai') +
+        box('visit', 2, 'Pulang')
+      : box('job', 0, '<span>Antar<span class="long"> Pesanan</span></span>', 'gold') +
+        box('shop', 1, 'Toko Bunga') +
+        box('visit', 2, 'Kamar')
     : sender()
       ? box('town', 1, 'Ke Kota') + box('list', 7, 'Hadiahku')
       : box('list', 4, 'Hadiah' + (sealed().length ? ' (' + sealed().length + ')' : ''), 'gold') +
@@ -194,7 +223,10 @@ function drawHUD() {
     profile +
     '<div class="tools">' +
     tools +
-    '</div></div><div class="sign"><i></i><i></i>' +
+    '</div></div>' +
+    weatherButton +
+    outside +
+    '<div class="sign"><i></i><i></i>' +
     (town ? 'Kota Liora' : scene === 'desk' ? 'Meja Bunga' : sender() ? 'Kamar Dia' : 'Kamarku') +
     '</div><nav class="dock">' +
     actions +
@@ -204,7 +236,7 @@ function drawHUD() {
 let walking, sceneKey, stopDesk
 function drawScene() {
   drawHUD()
-  const night = scene !== 'town' && isNight()
+  const night = isNight()
   const key = role + scene + night
   if (key !== sceneKey) {
     walking?.destroy()
@@ -324,6 +356,8 @@ function menu() {
     'menu',
     'Pengaturan',
     '<div class="stack">' +
+      textButton('weather', 'Cuaca lokal') +
+      (sender() && scene === 'town' ? textButton('coast', 'Tepi laut') : '') +
       textButton('role', 'Peran pemain') +
       textButton('pair', 'Main berdua') +
       textButton('sound', 'Efek suara · ' + (sound ? 'Aktif' : 'Mati')) +
@@ -341,7 +375,9 @@ function guide() {
     '<div class="stack"><h3>Jalan-jalan</h3><p>Ketuk jalan atau lantai untuk berjalan. Geser joystick kiri bawah, atau tekan WASD atau tombol panah. Ketuk toko, motor, atau pintu hati untuk menghampirinya. Di kamar, ketuk meja untuk melihat lebih dekat. Tombol E membuka interaksi di dekatmu.</p><h3>1. Antar pesanan</h3><p>Tekan rem sebelum motor sejajar dengan tanda tujuan. Upah dasarnya 10 koin. Semakin dekat, semakin besar tipnya.</p>' +
       '<h3>2. Kirim bunga</h3><p>Di toko, ketuk bunga untuk membaca maknanya. Tambahkan tangkai dan geser kelopak untuk merangkai buket. Koin terpakai saat dikirim.</p>' +
       '<h3>3. Buka hadiah</h3><p>Ketuk potret kiri atas untuk berganti peran saat main sendiri. Di kamar penerima, buka hadiah untuk memulai waktu bunga.</p>' +
-      '<h3>4. Rawat dan kenang</h3><p>Ketuk vas lalu tangkai untuk membaca makna. Perhatikan air, tanah, dan cahaya. Waktu terus berjalan saat game ditutup. Foto dan galeri menjadi milik penerima di browser ini.</p>' +
+      '<h3>4. Rawat dan kenang</h3><p>Ketuk vas lalu tangkai untuk membaca makna. Perhatikan air, tanah, dan cahaya. Waktu terus berjalan saat game ditutup. Cari kupu-kupu di pagi atau siang hari dan kunang-kunang saat senja atau malam. Ketuk Potret saat ia hinggap. Foto dan galeri menjadi milik penerima di browser ini.</p>' +
+      '<h3>5. Jelajahi kota</h3><p>Ketuk Ke Kota atau pintu kamar untuk keluar. Sebagai penerima, main di Tepi Laut dan pilih bingkai foto di toko bunga. Pintu hati membawamu pulang.</p>' +
+      '<h3>6. Cuaca dan embun</h3><p>Ketuk Cuaca dan pilih kotamu. Saat hujan, tangkap 6 tetes di tepi laut untuk bonus kelopak dan embun. Pakai embun di Rawat agar air berkurang lebih lambat selama 12 jam.</p>' +
       textButton('close', 'Mengerti', 'gold') +
       '</div>',
     'menu',
@@ -443,6 +479,7 @@ async function startRide() {
     '<div class="road"><div class="street"></div><div class="lane"></div><img alt="" class="bike" src="img/bike.png"><div class="route-tag">Pagar ' +
     targets[target] +
     '<div class="progress"><i></i></div></div><button class="btn gold brake" data-act="brake">Rem</button></div>'
+  rainLayer($('.road'), 'road')
   const speed = 0.37 + Math.random() * 0.07
   ride = {
     speed,
@@ -753,6 +790,8 @@ async function openGift(id) {
   paint($('.plant'), g, { wrap: g.kind === 0 })
 }
 function condition(g) {
+  if (g.packed)
+    return 'Masih terbungkus · ' + (g.water < 12 ? 'Segera masukkan ke vas' : 'Ada air sementara')
   if (g.kind === 2) {
     const wet = g.water > 90 ? 'Tanah tergenang' : g.water < 25 ? 'Tanah kering' : 'Tanah lembap'
     return wet + ' · ' + places[g.place]
@@ -791,7 +830,7 @@ function inspect() {
   const buttons = sender()
     ? ''
     : '<div class="wrap">' +
-      textButton('caremenu', 'Rawat', 'gold') +
+      textButton('caremenu', g.packed ? 'Buka buket' : 'Rawat', 'gold') +
       textButton('position', 'Pindah') +
       textButton('photo', sprite(8, 30) + ' Foto') +
       '</div>'
@@ -801,8 +840,15 @@ function inspect() {
     '<div class="stack inspect"><div class="worktop"><canvas class="plant" width="540" height="540"></canvas></div>' +
       '<div class="small textcenter">' +
       condition(g) +
+      dewStatus(g) +
       '</div>' +
       buttons +
+      (!sender() && !g.packed && g.stems.some((s) => active(s) && !s.wilt)
+        ? chip(
+            'moment',
+            '✦ Potret ' + (['night', 'dusk'].includes(climate().phase) ? 'kunang-kunang' : 'kupu-kupu'),
+          )
+        : '') +
       info +
       (g.stems.filter(active).length > 1
         ? '<div class="wrap">' +
@@ -865,7 +911,7 @@ function dragPlant(g, edit) {
     const s = g.stems[index]
     s.x = clamp(x / 3.6, 15, 85)
     s.y = clamp(y / 3.6, 15, 52)
-    paint(canvas, g, { wrap: edit, selected: index })
+    paint(canvas, g, { wrap: edit || g.packed, selected: index })
   }
   canvas.onpointercancel = () => {
     dragging = false
@@ -893,24 +939,46 @@ function dragPlant(g, edit) {
     inspect()
   }
 }
+function dewStatus(g) {
+  return g.dewUntil > now()
+    ? '<br>Embun aktif · ' + Math.ceil((g.dewUntil - now()) / 3600000) + ' jam tersisa'
+    : ''
+}
 function careMenu() {
   const g = currentGift()
   const pot = g.kind === 2
   const spec = flowers[g.stems.find(active).f]
+  if (!g.stems.some((s) => active(s) && !s.wilt))
+    return toast('Ketuk tangkai layu untuk menyimpan atau melepasnya.')
+  if (g.packed) return startCare(g, false, activity())
   dialog(
     'care',
     'Perawatan',
     '<div class="stack"><div class="inset textcenter">' +
       condition(g) +
+      dewStatus(g) +
       '</div><p>' +
       (pot
         ? 'Periksa tanah sebelum menyiram. Biarkan kelebihan air keluar lewat lubang pot. Tanaman ini menyukai posisi ' +
           places[spec.light].toLowerCase() +
           '.'
-        : 'Ganti air dan bilas vas saat air mulai keruh. Panas dekat kaca mempercepat penguapan dan membuat bunga potong lebih cepat layu.') +
+        : (now() - (g.tended || g.opened) >= 86400000
+            ? 'Sudah sehari, yuk ganti air. '
+            : 'Air sebaiknya diganti setiap hari. ') +
+          'Cuci vas dan potong sedikit ujung batang. Jauhkan dari panas langsung.') +
       '</p>' +
-      textButton('care', pot ? 'Siram tanah' : 'Cuci vas & ganti air', 'gold') +
-      (pot ? textButton('drain', 'Tiriskan air berlebih') : '') +
+      textButton(
+        'care',
+        pot ? tool(3) + 'Cek & siram tanah' : tool(2) + 'Cuci vas & ganti air',
+        'gold',
+      ) +
+      (pot && g.water > 74 ? textButton('drain', 'Tiriskan air berlebih') : '') +
+      (state.dew && !(g.dewUntil > now())
+        ? textButton('dew', tool(5, 30) + 'Gunakan embun (' + state.dew + ')') +
+          '<p class="small">Penguapan berkurang separuh selama 12 jam.</p>'
+        : !(g.dewUntil > now())
+          ? '<p class="small">Saat hujan, kumpulkan embun di tepi laut untuk memperlambat penguapan.</p>'
+          : '') +
       '</div>',
     'inspect',
   )
@@ -972,7 +1040,12 @@ function galleryStore(record) {
 async function takePhoto() {
   if (sender()) return
   const g = currentGift()
-  const image = await photo(g, isNight(), screen === 'opening' && g.kind === 0)
+  const image = await photo(
+    g,
+    isNight(),
+    !!g.packed || (screen === 'opening' && g.kind === 0),
+    state.frame || 0,
+  )
   await galleryStore({ owner: galleryId(), time: Date.now(), image })
   chime([880, 1245])
   toast('Foto tersimpan di galeri pribadi.')
@@ -1016,6 +1089,7 @@ async function gallery(id) {
             .join('') +
           '</div>'
         : '<p>Ketuk Foto saat membuka atau merawat bunga. Foto tersimpan di browser ini.</p>') +
+      textButton('frames', 'Bingkai · ' + frameNames[state.frame || 0]) +
       textButton('keeps', 'Bunga kenangan') +
       '</div>',
   )
@@ -1069,6 +1143,35 @@ async function act(key, value) {
     case 'join':
     case 'resume':
       return connect(key)
+    case 'weather':
+      return chooseWeather(dialog)
+    case 'coast':
+      scene = 'town'
+      drawScene()
+      return beach(activity())
+    case 'collect': {
+      if (screen !== 'coast' || sender()) return
+      const [kind, round] = value.split('-')
+      const rain = kind === 'rain'
+      if ((state.rounds || 0) > Number(round)) return beachReward(activity(), rain, false)
+      const oldDew = state.dew || 0
+      try {
+        await mutate({ type: 'collect', rain, round: Number(round) })
+      } catch (err) {
+        const guide = $('#catch-guide')
+        if (guide) guide.innerHTML = textButton('collect:' + value, 'Coba simpan lagi', 'gold')
+        throw err
+      }
+      chime([659, 784, 988, 1319])
+      return beachReward(activity(), rain, state.dew > oldDew)
+    }
+    case 'frames':
+      if (!sender()) return frames(activity())
+      return
+    case 'frame':
+      await mutate({ type: 'frame', index: n })
+      frames(activity())
+      return toast('Bingkai untuk foto berikutnya disimpan.')
     case 'menu':
       return menu()
     case 'sound':
@@ -1154,9 +1257,27 @@ async function act(key, value) {
           '</div>',
         'inspect',
       )
-    case 'place':
     case 'care':
     case 'drain':
+      if (!sender()) return startCare(currentGift(), key === 'drain', activity())
+      return
+    case 'savecare':
+      if (screen !== 'ritual' || !['care', 'drain'].includes(value)) return
+      await mutate({ type: value, id: current })
+      drawScene()
+      inspect()
+      chime([523, 659, 784, 1047])
+      return toast(
+        value === 'drain'
+          ? 'Air berlebih ditiriskan.'
+          : currentGift().kind === 2
+            ? currentGift().water > 90
+              ? 'Tanah tergenang. Buka Rawat untuk meniriskan.'
+              : 'Tanah disiram.'
+            : 'Bunga sudah di vas dengan air bersih.',
+      )
+    case 'dew':
+    case 'place':
     case 'keep':
     case 'release':
       await mutate({ type: key === 'release' ? 'discard' : key, id: current, place: n, i: chosen })
@@ -1165,14 +1286,19 @@ async function act(key, value) {
       return toast(
         {
           place: 'Bunga dipindahkan.',
-          care: currentGift().kind === 2 ? 'Tanah disiram.' : 'Air vas sudah bersih.',
-          drain: 'Air berlebih ditiriskan.',
+          dew: 'Embun aktif selama 12 jam.',
           keep: 'Disimpan sebagai kenangan.',
           release: 'Tangkai sudah dilepaskan.',
         }[key],
       )
     case 'keeps':
       return keeps()
+    case 'moment':
+      if (!sender())
+        return visitor(currentGift(), activity(), (image) =>
+          galleryStore({ owner: galleryId(), time: Date.now(), image }),
+        )
+      return
     case 'photo':
       return takePhoto()
     case 'gallery':
@@ -1241,11 +1367,9 @@ window.addEventListener('storage', (e) => {
 })
 setInterval(() => {
   if (clock() !== lastMinute && !busy && !dragging) {
-    drawHUD()
-    if (scene !== 'town') {
-      drawScene()
-      if (screen === 'see') inspect()
-    }
+    drawScene()
+    if (screen === 'see') inspect()
+    if (screen === 'weather') renderWeatherStatus()
   }
   poll()
 }, 1800)
@@ -1256,6 +1380,10 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 drawScene()
+watchWeather(() => {
+  drawScene()
+  if (screen === 'weather') renderWeatherStatus()
+})
 plantReady
   .then(() => {
     if (scene !== 'town') drawScene()
@@ -1271,7 +1399,7 @@ let visitingToken,
   sharing = false
 async function sharePosition() {
   if (sharing) return
-  const here = paired && scene === 'room' && !document.hidden && !account.code
+  const here = paired && scene !== 'desk' && !document.hidden && !account.code
   if (!here && !visitingToken) return
   const token = here ? account.token : visitingToken
   const player = walking

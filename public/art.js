@@ -1,8 +1,20 @@
 import { stage, active, growthArt } from './game.js'
 import { flowers } from './flowers.js'
+import { climate } from './climate.js'
+import { precipitation } from './weather.js'
 
 export const images = {}
-for (const name of ['flowers', 'buds', 'opening', 'goods', 'night', 'room', 'bike', 'street']) {
+for (const name of [
+  'flowers',
+  'buds',
+  'opening',
+  'goods',
+  'caretools',
+  'night',
+  'room',
+  'bike',
+  'street',
+]) {
   const img = new Image()
   img.src = 'img/' + name + '.png'
   images[name] = img
@@ -168,7 +180,7 @@ function terracotta(ctx, gift) {
   }
   ctx.restore()
 }
-function glass(ctx, gift) {
+export function glass(ctx, gift, depth = 1) {
   asset(ctx, [100, 7, 459, 596], [97, 149, 163, 201])
   ctx.save()
   // Match the cut-glass bulb. Keep the rim, ribbon and base clear of the water.
@@ -189,14 +201,16 @@ function glass(ctx, gift) {
   ctx.lineWidth = 3
   ctx.globalAlpha = 0.36
   ctx.strokeStyle = cloudy ? '#73672c' : '#306445'
-  gift.stems.filter(active).forEach((s) => {
-    ctx.beginPath()
-    ctx.moveTo(179, 205)
-    const shift = (50 - s.x) * 0.83
-    ctx.lineTo(179 + (shift * (y - 205)) / 110, y)
-    ctx.lineTo(176 + shift, 314)
-    ctx.stroke()
-  })
+  if (depth > 0)
+    gift.stems.filter(active).forEach((s) => {
+      ctx.beginPath()
+      ctx.moveTo(179, 205)
+      const shift = (50 - s.x) * 0.83
+      const tip = 205 + 109 * depth
+      if (tip > y) ctx.lineTo(179 + (shift * (y - 205)) / 110, y)
+      ctx.lineTo(176 + shift * depth, tip)
+      ctx.stroke()
+    })
   ctx.restore()
   ctx.save()
   ctx.clip(
@@ -233,7 +247,7 @@ function tulipLeaves(ctx, base) {
     ctx.restore()
   }
 }
-function wrapping(ctx, front) {
+export function wrapping(ctx, front) {
   ctx.save()
   if (front) {
     ctx.beginPath()
@@ -250,16 +264,16 @@ function wrapping(ctx, front) {
   ctx.restore()
 }
 
-export function paint(canvas, gift, { wrap = false, selected = -1 } = {}) {
+export function paint(canvas, gift, { wrap = !!gift.packed, selected = -1, bare = false } = {}) {
   if (!canvas) return
   const ctx = canvas.getContext('2d')
   ctx.setTransform(canvas.width / 360, 0, 0, canvas.height / 360, 0, 0)
   ctx.clearRect(0, 0, 360, 360)
-  oval(ctx, 180, 339, wrap ? 81 : 93, 13, '#672e2359')
+  if (!bare) oval(ctx, 180, 339, wrap ? 81 : 93, 13, '#672e2359')
   const pot = gift.kind === 2
   if (wrap) wrapping(ctx, false)
   if (pot) terracotta(ctx, gift)
-  const base = wrap ? 225 : pot ? 196 : 168
+  const base = wrap || bare ? 225 : pot ? 196 : 168
   const living = gift.stems.filter(active)
   const count = living.length
   const order = gift.stems.map((s, i) => i).sort((a, b) => gift.stems[a].y - gift.stems[b].y)
@@ -272,7 +286,7 @@ export function paint(canvas, gift, { wrap = false, selected = -1 } = {}) {
   else asset(ctx, [622, 607, 621, 639], [180 - width / 2, base - height, width, height])
   ctx.restore()
   if (wrap) wrapping(ctx, true)
-  else if (!pot) {
+  else if (!pot && !bare) {
     glass(ctx, gift)
     atRim(ctx, gift)
   }
@@ -295,7 +309,11 @@ function stemLine(ctx, gift, s, base) {
   ctx.strokeStyle = s.wilt ? '#977147' : '#7da346'
   ctx.stroke()
 }
-export async function photo(gift, night, wrap) {
+export async function photo(gift, night, wrap, frame = 0) {
+  const canvas = await photoCanvas(gift, night, wrap, frame)
+  return canvas.toDataURL('image/jpeg', 0.9)
+}
+export async function photoCanvas(gift, night, wrap, frame = 0) {
   const background = night ? images.night : images.room
   await Promise.all([background.decode(), plantReady])
   const canvas = document.createElement('canvas')
@@ -303,7 +321,93 @@ export async function photo(gift, night, wrap) {
   plant.width = plant.height = canvas.width = canvas.height = 768
   const ctx = canvas.getContext('2d')
   ctx.drawImage(background, 341, 130, 854, 854, 0, 0, 768, 768)
+  const sky = climate()
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(190, 0, 382, 306)
+  ctx.clip()
+  if (['cloud', 'rain', 'storm', 'snow', 'mist'].includes(sky.weather)) {
+    ctx.fillStyle = '#354b7266'
+    ctx.fillRect(0, 0, 768, 768)
+    precipitation(ctx, 768, 650, sky.weather, 1)
+  }
+  if (sky.phase === 'dawn' || sky.phase === 'dusk') {
+    ctx.fillStyle = sky.phase === 'dawn' ? '#ffbcaa65' : '#fc784673'
+    ctx.fillRect(0, 0, 768, 768)
+  }
+  ctx.restore()
   paint(plant, gift, { wrap })
   ctx.drawImage(plant, 42, -5, 684, 684)
-  return canvas.toDataURL('image/jpeg', 0.9)
+  if (frame) framePhoto(ctx, frame)
+  return canvas
+}
+export function tool(index, size = 36) {
+  return (
+    '<span aria-hidden="true" class="tool" style="--size:' +
+    size +
+    'px;--col:' +
+    (index % 3) +
+    ';--row:' +
+    Math.floor(index / 3) +
+    '"></span>'
+  )
+}
+export function drawTool(ctx, index, x, y, size, rotation = 0) {
+  const img = images.caretools
+  if (!img.naturalWidth) return
+  const w = img.naturalWidth / 3
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(rotation)
+  ctx.drawImage(img, (index % 3) * w, Math.floor(index / 3) * w, w, w, -size / 2, -size / 2, size, size)
+  ctx.restore()
+}
+export const frameNames = ['Tanpa bingkai', 'Rona persik', 'Pagi di pesisir', 'Rasi bunga']
+export function framePhoto(ctx, index) {
+  const c = ctx.canvas
+  const [color, accent, f] = [
+    [],
+    ['#ffeac5', '#db7380', 7],
+    ['#d1ffff', '#5492c6', 6],
+    ['#302963', '#ffe893', 5],
+  ][index]
+  ctx.save()
+  ctx.scale(c.width / 768, c.height / 768)
+  ctx.strokeStyle = color
+  ctx.lineWidth = 42
+  ctx.strokeRect(0, 0, 768, 768)
+  ctx.lineWidth = 6
+  ctx.strokeStyle = accent
+  ctx.strokeRect(9, 9, 750, 750)
+  ctx.strokeRect(23, 23, 722, 722)
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = accent
+    for (let j = 0; j < 10; j++) {
+      const x = 132 + 56 * j
+      ctx.fillRect(x - 3, 8, 6, 15)
+      ctx.fillRect(x - 7, 13, 14, 5)
+    }
+    const cell = images.flowers.naturalWidth / 3
+    for (const [x, y, r] of [
+      [100, 28, 32],
+      [28, 100, 32],
+      [45, 45, 54],
+    ]) {
+      if (cell)
+        ctx.drawImage(
+          images.flowers,
+          (f % 3) * cell,
+          Math.floor(f / 3) * cell,
+          cell,
+          cell,
+          x - r,
+          y - r,
+          r * 2,
+          r * 2,
+        )
+    }
+    ctx.translate(768, 0)
+    ctx.rotate(Math.PI / 2)
+  }
+  ctx.restore()
 }

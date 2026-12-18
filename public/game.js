@@ -5,6 +5,7 @@ export const clamp = (n, low, high) => Math.min(high, Math.max(low, n))
 export const price = (stems) => stems.reduce((sum, stem) => sum + flowers[stem.f].price, 0)
 export const active = (stem) => !stem.removed
 export const hour = 3600000
+export const frameCosts = [0, 6, 18, 36]
 
 function check(ok, message = 'Pilihan tidak tersedia.') {
   if (!ok) throw new Error(message)
@@ -23,13 +24,14 @@ export function grow(gift, now) {
   const thirst = stems.reduce((sum, s) => sum + flowers[s.f].thirst, 0)
   const end = Math.min(now, gift.last + 90 * 24 * hour)
   while (gift.last < end && stems.length) {
-    const dt = Math.min(1, (end - gift.last) / hour)
+    const cooling = gift.dewUntil > gift.last
+    const dt = Math.min(1, ((cooling ? Math.min(end, gift.dewUntil) : end) - gift.last) / hour)
     const time = (gift.last / hour + gift.zone / 60) % 24
     const daylight = time >= 6 && time < 18
     const bright = daylight && gift.place === 2
     const heat = daylight ? [0.8, 1, 1.9][gift.place] : 0.62
     const use = pot ? 0.83 * thirst : 0.8 + 0.15 * thirst
-    gift.water = Math.max(0, gift.water - dt * heat * use)
+    gift.water = Math.max(0, gift.water - dt * heat * use * (cooling ? 0.5 : 1))
     gift.stale += dt * heat
     for (const s of stems) {
       const spec = flowers[s.f]
@@ -73,6 +75,18 @@ export function apply(state, role, action, now = Date.now()) {
     check(action.trip === state.trips, 'Upah sudah diterima.')
     state.coins += 10 + action.tip
     state.trips++
+  } else if (type === 'collect') {
+    // Like courier tips, the mini-game result is determined on the player's device.
+    check(
+      action.round === (state.rounds ?? 0) && typeof action.rain === 'boolean',
+      'Putaran sudah selesai.',
+    )
+    state.rounds = action.round + 1
+    state.petals = (state.petals ?? 0) + (action.rain ? 12 : 6)
+    if (action.rain) state.dew = Math.min(5, (state.dew ?? 0) + 1)
+  } else if (type === 'frame') {
+    check(Number.isInteger(action.index) && (state.petals ?? 0) >= frameCosts[action.index])
+    state.frame = action.index
   } else if (type === 'send') {
     const { kind, stems } = action
     check([0, 1, 2].includes(kind))
@@ -93,7 +107,8 @@ export function apply(state, role, action, now = Date.now()) {
       stems: clean,
       opened: 0,
       place: 1,
-      water: kind === 2 ? 66 : 96,
+      packed: kind === 0,
+      water: kind === 2 ? 66 : kind === 0 ? 35 : 96,
       stale: 0,
     })
   } else {
@@ -102,6 +117,11 @@ export function apply(state, role, action, now = Date.now()) {
     if (type === 'open') {
       if (gift.opened) return
       check(Number.isInteger(action.zone) && Math.abs(action.zone) <= 840)
+      // Unopened bouquets from v2 still get the new unwrapping sequence.
+      if (gift.kind === 0 && gift.packed === undefined) {
+        gift.packed = true
+        gift.water = 35
+      }
       gift.opened = gift.last = now
       gift.zone = action.zone
     } else {
@@ -110,7 +130,19 @@ export function apply(state, role, action, now = Date.now()) {
       const pot = gift.kind === 2
       const stem = gift.stems[action.i]
       switch (type) {
+        case 'dew':
+          check(state.dew > 0 && !gift.packed && gift.stems.some((s) => active(s) && !s.wilt))
+          check(!(gift.dewUntil > now), 'Embun masih aktif.')
+          gift.dewUntil = now + 12 * hour
+          state.dew--
+          break
         case 'care':
+          check(
+            gift.stems.some((s) => active(s) && !s.wilt),
+            'Bunga sudah layu.',
+          )
+          gift.packed = false
+          gift.tended = now
           gift.stale = 0
           gift.water = pot ? Math.min(gift.water + 32, 100) : 96
           break
