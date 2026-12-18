@@ -1,0 +1,1218 @@
+import { flowers, places, formats } from './flowers.js'
+import { emptyGame, apply, price, clamp, active, stage, grow } from './game.js'
+import { images, sprite, blossom, money, icon, paint, headPoint, photo } from './art.js'
+
+const $ = (sel) => document.querySelector(sel)
+const world = $('#world')
+const hud = $('#hud')
+const overlay = $('#overlay')
+const air = $('#air')
+const textButton = (act, label, style = '') =>
+  '<button class="btn ' + style + '" data-act="' + act + '">' + label + '</button>'
+const box = (act, id, label = '', style = '') =>
+  '<button class="tile ' + style + '" data-act="' + act + '">' + sprite(id) + label + '</button>'
+const square = (act, name, title) =>
+  '<button class="tile square" aria-label="' +
+  title +
+  '" data-act="' +
+  act +
+  '">' +
+  icon(name) +
+  '</button>'
+const chip = (act, label, selected = false) =>
+  '<button class="chip ' +
+  (selected ? 'selected' : '') +
+  '" data-act="' +
+  act +
+  '">' +
+  label +
+  '</button>'
+const get = (k, fallback) => JSON.parse(localStorage.getItem('liora.' + k) || 'null') ?? fallback
+const set = (k, v) => localStorage.setItem('liora.' + k, JSON.stringify(v))
+const randomId = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => n.toString(16).padStart(2, '0')).join('')
+let account = get('account', null)
+let paired = !!account && get('online', false)
+let state = paired ? emptyGame() : get('solo', emptyGame())
+let role = paired ? account.role : get('role', 'sender')
+let scene = role === 'sender' ? 'town' : 'room'
+let sound = get('sound', true)
+let offset = 0
+let busy = false
+let toastTimer,
+  audio,
+  ride,
+  screen = '',
+  current,
+  chosen = -1,
+  page = 0,
+  draft,
+  lastMinute
+const localFile = location.protocol === 'file:'
+let draftKind = 0,
+  variety = 0,
+  stems = []
+const now = () => Date.now() + offset
+const isNight = () => new Date().getHours() >= 18 || new Date().getHours() < 6
+const giftById = (id) => state.gifts.find((g) => g.id === id)
+const currentGift = () => grow(structuredClone(giftById(current)), now())
+const received = () => state.gifts.filter((g) => g.opened && g.stems.some(active))
+const sealed = () => state.gifts.filter((g) => !g.opened)
+const sender = () => role === 'sender'
+const roleName = () => (sender() ? 'Pengirim' : 'Penerima')
+const solo = () => !paired
+const galleryId = () => (paired ? account.token : 'solo')
+
+function toast(text) {
+  const el = $('#toast')
+  el.textContent = text
+  el.classList.add('show')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800)
+}
+function chime(notes = [659, 880]) {
+  if (!sound || !window.AudioContext) return
+  audio ??= new AudioContext()
+  if (audio.state === 'suspended') audio.resume()
+  notes.forEach((freq, i) => {
+    const osc = audio.createOscillator(),
+      gain = audio.createGain()
+    const start = audio.currentTime + 0.085 * i
+    osc.frequency.value = freq
+    gain.gain.setValueAtTime(0.045, start)
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.36)
+    osc.connect(gain).connect(audio.destination)
+    osc.start(start)
+    osc.stop(start + 0.37)
+  })
+}
+async function api(body) {
+  const response = await fetch('/api', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.headers.get('content-type')?.includes('application/json'))
+    throw new Error('Server pasangan belum tersedia.')
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.error)
+  return data
+}
+function sync(data) {
+  if (!paired || account.token !== data.token || data.game.version < state.version) return
+  if (account.code !== data.code) {
+    account.code = data.code
+    set('account', account)
+  }
+  offset = data.now - Date.now()
+  state = data.game
+}
+async function mutate(action) {
+  if (paired) {
+    sync(await api({ type: 'action', token: account.token, action }))
+  } else {
+    const next = get('solo', emptyGame())
+    apply(next, role, action)
+    set('solo', next)
+    state = next
+  }
+  drawHUD()
+}
+
+function dialog(id, title, content, back = 'close', cls = '') {
+  screen = id
+  overlay.innerHTML =
+    '<div class="veil"><section class="panel ' +
+    cls +
+    '" role="dialog" aria-modal="true" aria-labelledby="title">' +
+    '<header><h1 id="title">' +
+    title +
+    '</h1><button aria-label="Tutup" class="close" data-act="' +
+    back +
+    '">×</button></header>' +
+    '<div class="scroll">' +
+    content +
+    '</div></section></div>'
+  world.inert = hud.inert = true
+}
+function close() {
+  if (ride) cancelAnimationFrame(ride.frame)
+  ride = null
+  screen = ''
+  overlay.innerHTML = ''
+  world.inert = hud.inert = false
+  drawScene()
+}
+
+function clock() {
+  return new Date()
+    .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .replace('.', ':')
+}
+function drawHUD() {
+  const town = scene === 'town'
+  const tools =
+    (sender()
+      ? '<button aria-label="Koin ' +
+        state.coins +
+        '" class="tile cash" data-act="job">' +
+        sprite(6) +
+        state.coins +
+        '</button>'
+      : '') +
+    square('sound', sound ? 'sound' : 'mute', sound ? 'Matikan suara' : 'Aktifkan suara') +
+    square('menu', 'gear', 'Pengaturan')
+  const profile =
+    '<button class="tile profile" data-act="role">' +
+    sprite(sender() ? 3 : 5) +
+    '<span class="name">' +
+    roleName() +
+    '<span class="clock">' +
+    icon('clock', 16) +
+    clock() +
+    '</span></span><i class="arrow"></i></button>'
+  let actions = town
+    ? box('job', 0, '<span>Antar<span class="long"> Pesanan</span></span>', 'gold') +
+      box('shop', 1, 'Toko Bunga') +
+      box('visit', 2, 'Kamar')
+    : sender()
+      ? box('town', 1, 'Ke Kota') + box('list', 7, 'Hadiahku')
+      : box('list', 4, 'Hadiah' + (sealed().length ? ' (' + sealed().length + ')' : ''), 'gold') +
+        box('flowers', 7, 'Bungaku') +
+        box('gallery', 8, 'Galeri')
+  hud.innerHTML =
+    '<div class="head">' +
+    profile +
+    '<div class="tools">' +
+    tools +
+    '</div></div><div class="sign"><i></i><i></i>' +
+    (town ? 'Kota Liora' : sender() ? 'Kamar Dia' : 'Kamarku') +
+    '</div><nav class="dock">' +
+    actions +
+    '</nav>'
+  lastMinute = clock()
+}
+function drawScene() {
+  drawHUD()
+  if (scene === 'town') {
+    world.innerHTML =
+      '<div class="scenery town">' +
+      '<button aria-label="Masuk toko" class="spot door" data-act="shop"></button>' +
+      '<button aria-label="Ambil pesanan" class="spot rider" data-act="job"><span class="bubble"><i class="mark"></i></span></button>' +
+      '<button aria-label="Sapa kucing" class="spot kitty" data-act="cat"></button>' +
+      '<button aria-label="Main berdua" class="spot mail" data-act="pair"><span class="bubble">' +
+      sprite(4, 44) +
+      '</span></button></div>'
+    air.innerHTML = Array.from(
+      { length: 19 },
+      (_, i) =>
+        '<i class="petal" style="--x:' +
+        (((i * 47) % 110) - 12) +
+        '%;--t:' +
+        (8 + (i % 6)) +
+        's;--d:-' +
+        i * 1.317 +
+        's"></i>',
+    ).join('')
+    return
+  }
+  air.innerHTML = ''
+  const gifts = received().sort((a, b) => a.place - b.place)
+  page = clamp(page, 0, Math.max(0, Math.ceil(gifts.length / 3) - 1))
+  const visible = gifts.slice(page * 3, page * 3 + 3)
+  const pending = sealed().length && !sender()
+  world.innerHTML =
+    '<div class="scenery room ' + (isNight() ? 'night' : '') + '"></div><div class="table"></div>'
+  if (visible.length) {
+    $('.table').innerHTML = visible
+      .map((g, i) => {
+        const position =
+          visible.length === 1
+            ? [21, 50, 79][g.place]
+            : visible.length === 2
+              ? [28, 72][i]
+              : [17, 50, 83][i]
+        return (
+          '<button class="vase" data-act="see:' +
+          g.id +
+          '" aria-label="Lihat ' +
+          formats[g.kind] +
+          '" style="left:' +
+          position +
+          '%"><canvas width="360" height="360"></canvas></button>'
+        )
+      })
+      .join('')
+    document
+      .querySelectorAll('.vase canvas')
+      .forEach((el, i) => paint(el, grow(structuredClone(visible[i]), now())))
+    if (gifts.length > 3)
+      world.insertAdjacentHTML(
+        'beforeend',
+        '<div class="pages center">' +
+          chip('prev', '‹') +
+          '<b>' +
+          (page + 1) +
+          ' / ' +
+          Math.ceil(gifts.length / 3) +
+          '</b>' +
+          chip('next', '›') +
+          '</div>',
+      )
+  } else if (!pending) {
+    const msg = sealed().length
+      ? 'Hadiahmu menunggu dibuka.'
+      : sender()
+        ? 'Kirim bunga pertama untuknya.'
+        : 'Bunga yang kamu terima akan tumbuh di sini.'
+    world.insertAdjacentHTML(
+      'beforeend',
+      '<div class="message stack textcenter"><div>' +
+        sprite(7, 75) +
+        '</div><h2>' +
+        msg +
+        '</h2>' +
+        (sender()
+          ? textButton('shop', 'Pilih bunga', 'gold')
+          : solo()
+            ? textButton('switch', 'Jadi pengirim', 'gold')
+            : textButton('pair', 'Pasangan')) +
+        '</div>',
+    )
+  }
+  if (pending)
+    world.insertAdjacentHTML(
+      'beforeend',
+      '<button class="waiting tile gold" data-act="list">' + sprite(4, 50) + ' Hadiah baru</button>',
+    )
+}
+
+function roleDialog() {
+  dialog(
+    'role',
+    'Pemain',
+    '<div class="stack textcenter"><div>' +
+      sprite(sender() ? 3 : 5, 94) +
+      '</div><h2>' +
+      roleName() +
+      '</h2><p>' +
+      (paired
+        ? 'Kamu bermain dalam sesi pasangan.'
+        : 'Coba dua peran di perangkat ini. Kirim bunga, lalu ganti peran untuk membuka hadiahnya.') +
+      '</p>' +
+      (solo() ? textButton('switch', 'Jadi ' + (sender() ? 'penerima' : 'pengirim'), 'gold') : '') +
+      textButton('pair', sprite(4, 35) + ' Main berdua') +
+      '</div>',
+  )
+}
+function menu() {
+  dialog(
+    'menu',
+    'Pengaturan',
+    '<div class="stack">' +
+      textButton('role', 'Peran pemain') +
+      textButton('pair', 'Main berdua') +
+      textButton('sound', 'Efek suara · ' + (sound ? 'Aktif' : 'Mati')) +
+      textButton('guide', 'Cara bermain') +
+      (localFile
+        ? '<a href="Konsep.md">Catatan desain</a>'
+        : '<div class="center small"><a href="/konsep" target="_blank">Catatan desain</a> · <a href="/unduh" download>Unduh proyek</a></div>') +
+      '</div>',
+  )
+}
+function guide() {
+  dialog(
+    'guide',
+    'Cara bermain',
+    '<div class="stack"><h3>1. Antar pesanan</h3><p>Tekan rem sebelum motor sejajar dengan tanda tujuan. Upah dasarnya 10 koin. Semakin dekat, semakin besar tipnya.</p>' +
+      '<h3>2. Kirim bunga</h3><p>Di toko, ketuk bunga untuk membaca maknanya. Tambahkan tangkai dan geser kelopak untuk merangkai buket. Koin terpakai saat dikirim.</p>' +
+      '<h3>3. Buka hadiah</h3><p>Ketuk potret kiri atas untuk berganti peran saat main sendiri. Di kamar penerima, buka hadiah untuk memulai waktu bunga.</p>' +
+      '<h3>4. Rawat dan kenang</h3><p>Ketuk vas lalu tangkai untuk membaca makna. Perhatikan air, tanah, dan cahaya. Waktu terus berjalan saat game ditutup. Foto dan galeri menjadi milik penerima di browser ini.</p>' +
+      textButton('close', 'Mengerti', 'gold') +
+      '</div>',
+    'menu',
+  )
+}
+function pairDialog() {
+  if (localFile)
+    return dialog(
+      'pair',
+      'Main berdua',
+      '<p>Mode ini perlu server bersama. Jalankan server sesuai petunjuk dalam Konsep.md, lalu buka alamat yang sama dari dua browser.</p>',
+    )
+  let text
+  if (paired) {
+    text = account.code
+      ? '<p>Buka game di perangkat kedua, pilih <b>Main berdua</b> lalu masukkan kode satu kali ini sebagai penerima.</p><div class="inset code pixel">' +
+        account.code +
+        '</div>' +
+        textButton('copy', 'Salin kode', 'gold')
+      : '<h2>Sudah terhubung</h2><p>Peranmu sebagai ' +
+        roleName().toLowerCase() +
+        '. Hadiah dan kondisi bunga tersimpan di server ini.</p>'
+    text += textButton('leave', 'Buka permainan solo')
+  } else if (account)
+    text =
+      '<p>Sesi pasanganmu tersimpan di browser ini.</p>' +
+      textButton('resume', 'Lanjut main berdua', 'gold')
+  else
+    text =
+      '<p>Gunakan dua browser yang bisa membuka server game yang sama. Progres solo tersimpan terpisah.</p>' +
+      textButton('create', 'Buat kode sebagai pengirim', 'gold') +
+      '<hr><label for="invite">Sudah punya kode dari pasangan?</label><input id="invite" maxlength="10" autocomplete="off" placeholder="Kode pasangan">' +
+      textButton('join', 'Gabung sebagai penerima')
+  dialog(
+    'pair',
+    'Main berdua',
+    '<div class="stack textcenter"><div>' +
+      sprite(4, 82) +
+      '</div>' +
+      text +
+      '<p class="subtle">Akses permainan tersimpan di browser masing-masing.</p></div>',
+  )
+}
+
+async function connect(type) {
+  const data = await api({
+    type: type === 'resume' ? 'read' : type,
+    token: account?.token,
+    code: $('#invite')?.value.trim().toUpperCase(),
+  })
+  account = { token: data.token, role: data.role, code: data.code }
+  set('account', account)
+  role = data.role
+  paired = true
+  state = emptyGame()
+  sync(data)
+  set('online', true)
+  changeRole()
+  if (account.code) pairDialog()
+}
+function changeRole() {
+  scene = sender() ? 'town' : 'room'
+  page = 0
+  current = null
+  stems = []
+  draft = null
+  close()
+}
+
+const targets = ['biru', 'merah', 'kuning']
+let target = 0
+function job(repeat = false) {
+  if (!repeat) target = Math.floor(Math.random() * 3)
+  dialog(
+    'job',
+    'Antar Pesanan',
+    '<div class="stack textcenter"><div>' +
+      sprite(0, 102) +
+      '</div><h2>Rumah berpagar ' +
+      targets[target] +
+      '</h2>' +
+      '<p>Motor melaju otomatis. Ketuk <b>Rem</b> sedikit sebelum mencapai tanda panah di depan pagar ' +
+      targets[target] +
+      '.</p>' +
+      '<div class="center inset">Upah ' +
+      money(10) +
+      ' + tip hingga ' +
+      money(5) +
+      '</div>' +
+      textButton('start', 'Berangkat', 'gold') +
+      '</div>',
+  )
+  images.street.decode().catch(() => {})
+}
+async function startRide() {
+  await Promise.all([images.street.decode(), images.bike.decode()])
+  screen = 'ride'
+  overlay.innerHTML =
+    '<div class="road"><div class="street"></div><div class="lane"></div><img alt="" class="bike" src="img/bike.png"><div class="route-tag">Pagar ' +
+    targets[target] +
+    '<div class="progress"><i></i></div></div><button class="btn gold brake" data-act="brake">Rem</button></div>'
+  const speed = 0.37 + Math.random() * 0.07
+  ride = {
+    speed,
+    trip: state.trips,
+    start: performance.now(),
+    duration: 12 + Math.random() * 4,
+    elapsed: 0,
+  }
+  const lane = $('.lane')
+  for (let i = 0; i < 3; i++) {
+    const key = (target + i + 1) % 3
+    lane.insertAdjacentHTML(
+      'beforeend',
+      '<div class="gate gate' +
+        key +
+        '">' +
+        '<i></i>'.repeat(7) +
+        (key === target ? '<b></b>' : '') +
+        '</div>',
+    )
+  }
+  drive(performance.now())
+}
+function drive(t) {
+  const stop = ride.stop
+  let elapsed = Math.max(0, (t - ride.start) / 1000)
+  if (stop != null) {
+    const dt = Math.min(elapsed - stop, 1.4)
+    elapsed = stop + dt - (dt * dt) / 2.8
+  }
+  ride.elapsed = elapsed
+  const unit = Math.min(innerHeight, innerWidth * 1.3)
+  const targetX = innerWidth * 0.29 + (ride.duration - elapsed) * unit * ride.speed
+  $('.street').style.backgroundPositionX = targetX - innerHeight * 1.41 + 'px'
+  $('.progress i').style.width = 100 * Math.min(elapsed / ride.duration, 1) + '%'
+  document.querySelectorAll('.gate').forEach((gate, i) => {
+    gate.style.left = targetX - (2 - i) * innerHeight * 1.048 + 'px'
+  })
+  if ((stop != null && t - ride.start >= (stop + 1.4) * 1000) || elapsed >= ride.duration + 1) {
+    const difference = Math.abs(ride.duration - elapsed)
+    ride.tip = difference < 0.21 ? 5 : difference < 0.55 ? 2 : 0
+    ride.finished = true
+    finishRide()
+    return
+  }
+  ride.frame = requestAnimationFrame(drive)
+}
+async function finishRide() {
+  const { tip, trip } = ride
+  try {
+    await mutate({ type: 'pay', tip, trip })
+  } catch (e) {
+    toast(e.message)
+    dialog(
+      'pay',
+      'Ambil upah',
+      '<div class="center">' + textButton('pay', 'Coba lagi', 'gold') + '</div>',
+    )
+    return
+  }
+  ride = null
+  chime([523, 659, 784, 1047])
+  dialog(
+    'result',
+    'Pesanan sampai!',
+    '<div class="stack textcenter"><div>' +
+      sprite(6, 82) +
+      '</div><h2>' +
+      (tip === 5 ? 'Pas di depan rumah!' : tip ? 'Hampir tepat!' : 'Pelanggan sudah menerima bunga.') +
+      '</h2><div class="inset stack"><div class="split">Upah dasar ' +
+      money(10) +
+      '</div><div class="split">Tip ' +
+      money(tip) +
+      '</div><div class="split"><b>Saldo sekarang</b>' +
+      money(state.coins) +
+      '</div></div>' +
+      textButton('shop', 'Ke toko bunga', 'gold') +
+      textButton('job', 'Antar lagi') +
+      '</div>',
+  )
+}
+function brake() {
+  if (!ride || ride.stop != null || ride.finished) return
+  if (ride.duration - ride.elapsed > 2.1) {
+    toast('Masih jauh. Tunggu tanda panah di pagar ' + targets[target] + '.')
+    return
+  }
+  ride.stop = ride.elapsed
+  $('#toast').classList.remove('show')
+  $('.brake').disabled = true
+  $('.brake').textContent = 'Mengerem…'
+  chime([330, 247])
+}
+
+const positions = [
+  [50, 26],
+  [30, 37],
+  [70, 37],
+  [49, 48],
+  [25, 17],
+  [74, 17],
+  [50, 15],
+]
+const giftDraft = () => ({ kind: draftKind, stems, water: draftKind === 2 ? 66 : 96, stale: 0 })
+function story(f, link = false) {
+  const item = flowers[f]
+  return (
+    '<div class="story"><h3>' +
+    item.name +
+    '</h3><div class="subtle">' +
+    item.meaning +
+    (item.birth ? ' · ' + item.birth : '') +
+    '</div><p>' +
+    item.text +
+    '</p>' +
+    (link
+      ? '<a href="' + item.source + '" rel="noreferrer" target="_blank" class="small">Sumber makna</a>'
+      : '') +
+    '</div>'
+  )
+}
+function shop() {
+  const item = flowers[variety]
+  const list = flowers
+    .map(
+      (f, i) =>
+        '<button class="slot ' +
+        (i === variety ? 'selected' : '') +
+        '" title="' +
+        f.name +
+        '" aria-label="' +
+        f.name +
+        '" data-act="pick:' +
+        i +
+        '">' +
+        blossom(i, 44) +
+        money(f.price) +
+        '</button>',
+    )
+    .join('')
+  const formatsUI = formats.map((f, i) => chip('format:' + i, f, draftKind === i)).join('')
+  const total = price(stems)
+  const action =
+    stems.length === 0
+      ? 'Pilih bunga'
+      : total > state.coins
+        ? 'Kurang ' + (total - state.coins) + ' koin · Antar pesanan'
+        : 'Kirim hadiah'
+  const full = draftKind === 0 && stems.length === 7
+  const order =
+    '<div class="stack catalog"><div class="format row">' +
+    formatsUI +
+    '</div><div class="shelf">' +
+    list +
+    '</div>' +
+    '<div class="flowerDetail">' +
+    story(variety, true) +
+    '</div>' +
+    '<button class="btn gold" data-act="add" ' +
+    (full ? 'disabled' : '') +
+    '>' +
+    (full
+      ? 'Buket penuh'
+      : draftKind && stems.length
+        ? 'Ganti bunga'
+        : draftKind
+          ? 'Pilih kuncup'
+          : 'Tambah tangkai') +
+    ' ' +
+    money(item.price) +
+    '</button></div>'
+  const bench =
+    '<div class="stack bench"><div class="split"><h2>' +
+    formats[draftKind] +
+    '</h2><span class="row small">Saldo ' +
+    money(state.coins) +
+    '</span></div>' +
+    '<div class="worktop">' +
+    (stems.length
+      ? '<canvas class="plant" width="540" height="540" aria-label="Rangkaian"></canvas>'
+      : '<div class="placeholder">' + sprite(7, 112) + '<b>Pilih bunga di rak</b></div>') +
+    '</div>' +
+    '<div class="split small"><span>' +
+    (draftKind
+      ? 'Satu kuncup untuk dirawat.'
+      : stems.length
+        ? 'Geser bunga untuk menata.'
+        : 'Isi buket hingga 7 tangkai.') +
+    '</span>' +
+    (stems.length ? chip('undo', 'Urungkan') : '') +
+    '</div>' +
+    '<div class="split"><span class="row">Total ' +
+    money(total) +
+    '</span><button class="btn gold" ' +
+    (!total ? 'disabled' : '') +
+    ' data-act="' +
+    (total > state.coins ? 'job' : 'send') +
+    '">' +
+    action +
+    '</button></div></div>'
+  dialog('shop', 'Toko Bunga', '<div class="shop">' + order + bench + '</div>', 'close', 'wide')
+  if (stems.length) {
+    paint($('.plant'), giftDraft(), { wrap: draftKind === 0 })
+    if (!draftKind) dragPlant(giftDraft(), true)
+  }
+}
+async function sendGift() {
+  draft ??= randomId()
+  await mutate({ type: 'send', id: draft, kind: draftKind, stems })
+  stems = []
+  draft = null
+  chime([440, 554, 659, 880])
+  dialog(
+    'sent',
+    'Hadiah terkirim',
+    '<div class="stack textcenter"><div>' +
+      sprite(4, 98) +
+      '</div><p>Bungamu menunggu di kamar pasangan. Waktunya mulai berjalan saat hadiah dibuka.</p>' +
+      (solo()
+        ? textButton('switch', 'Jadi penerima', 'gold')
+        : textButton('visit', 'Lihat kamar', 'gold')) +
+      textButton('town', 'Kembali ke kota') +
+      '</div>',
+  )
+}
+function inbox(all = false) {
+  const list = all ? received() : state.gifts.filter((g) => !g.opened || g.stems.some(active))
+  const rows = list
+    .map((g) => {
+      const first = g.stems.find(active)
+      const title =
+        formats[g.kind] +
+        ' · ' +
+        (g.kind ? flowers[first.f].name : g.stems.filter(active).length + ' tangkai')
+      const action = g.opened ? 'see:' + g.id : sender() ? 'pending' : 'open:' + g.id
+      return (
+        '<button data-act="' +
+        action +
+        '" class="inset split">' +
+        (g.opened ? blossom(first.f, 52) : sprite(4, 52)) +
+        '<span class="grow">' +
+        title +
+        '<br><span class="subtle">' +
+        (g.opened ? places[g.place] : sender() ? 'Menunggu dibuka' : 'Ketuk untuk membuka') +
+        '</span></span>›</button>'
+      )
+    })
+    .join('')
+  dialog(
+    'list',
+    all ? 'Bungaku' : sender() ? 'Hadiahku' : 'Hadiah untukmu',
+    '<div class="stack">' +
+      (rows || '<p class="textcenter">Belum ada bunga di sini.</p>') +
+      (!sender() ? textButton('keeps', 'Bunga kenangan') : '') +
+      '</div>',
+  )
+}
+async function openGift(id) {
+  await mutate({ type: 'open', id, zone: -new Date().getTimezoneOffset() })
+  current = id
+  chosen = -1
+  page = Math.floor(
+    received()
+      .sort((a, b) => a.place - b.place)
+      .findIndex((g) => g.id === id) / 3,
+  )
+  drawScene()
+  chime([523, 784, 988, 1047])
+  const g = currentGift()
+  const cards = [...new Set(g.stems.map((s) => s.f))]
+    .map((i) => '<div class="row">' + blossom(i, 53) + story(i) + '</div>')
+    .join('')
+  dialog(
+    'opening',
+    'Bunga untukmu',
+    '<div class="stack opening"><canvas class="plant" width="540" height="540"></canvas>' +
+      cards +
+      '<div class="wrap">' +
+      textButton('photo', sprite(8, 32) + ' Foto') +
+      textButton('see:' + id, 'Mulai merawat', 'gold') +
+      '</div></div>',
+  )
+  paint($('.plant'), g, { wrap: g.kind === 0 })
+}
+function condition(g) {
+  if (g.kind === 2) {
+    const wet = g.water > 90 ? 'Tanah tergenang' : g.water < 25 ? 'Tanah kering' : 'Tanah lembap'
+    return wet + ' · ' + places[g.place]
+  }
+  return (
+    (g.stale > 55 ? 'Air keruh' : 'Air jernih') +
+    ' · ' +
+    (g.water < 12 ? 'Hampir habis' : Math.round(g.water) + '%') +
+    ' · ' +
+    places[g.place]
+  )
+}
+function inspect() {
+  const g = currentGift()
+  if (!g.stems.some(active)) return close()
+  if (!g.stems[chosen] || !active(g.stems[chosen])) chosen = -1
+  const stem = g.stems[chosen]
+  const info = stem
+    ? '<div class="inset stack">' +
+      story(stem.f) +
+      '<div class="split"><b>' +
+      stage(g, stem) +
+      '</b>' +
+      chip('deselect', 'Tutup cerita') +
+      '</div>' +
+      (stem.wilt && !sender()
+        ? '<div class="center">' +
+          textButton('keep', 'Simpan', 'gold') +
+          textButton('discard', 'Lepaskan') +
+          '</div>'
+        : '') +
+      '</div>'
+    : '<div class="small textcenter">Ketuk bunga untuk membaca maknanya.' +
+      (!sender() && !g.kind ? ' Geser untuk menata ulang.' : '') +
+      '</div>'
+  const buttons = sender()
+    ? ''
+    : '<div class="wrap">' +
+      textButton('caremenu', 'Rawat', 'gold') +
+      textButton('position', 'Pindah') +
+      textButton('photo', sprite(8, 30) + ' Foto') +
+      '</div>'
+  dialog(
+    'see',
+    formats[g.kind],
+    '<div class="stack inspect"><div class="worktop"><canvas class="plant" width="540" height="540"></canvas></div>' +
+      '<div class="small textcenter">' +
+      condition(g) +
+      '</div>' +
+      buttons +
+      info +
+      (g.stems.filter(active).length > 1
+        ? '<div class="wrap">' +
+          g.stems
+            .map((s, i) =>
+              active(s)
+                ? '<button class="mini ' +
+                  (i === chosen ? 'picked' : '') +
+                  '" aria-label="Tangkai ' +
+                  (i + 1) +
+                  '" data-act="stem:' +
+                  i +
+                  '">' +
+                  blossom(s.f, 34) +
+                  '</button>'
+                : '',
+            )
+            .join('') +
+          '</div>'
+        : '') +
+      '</div>',
+  )
+  paint($('.plant'), g, { selected: chosen })
+  dragPlant(g, false)
+}
+let dragging = false
+function dragPlant(g, edit) {
+  const canvas = $('.plant')
+  const point = (e) => {
+    const rect = canvas.getBoundingClientRect()
+    return [((e.clientX - rect.x) * 360) / rect.width, ((e.clientY - rect.y) * 360) / rect.height]
+  }
+  let start, index, moved
+  canvas.onpointerdown = (e) => {
+    if (dragging || busy) return
+    const [x, y] = point(e)
+    let best = 72
+    index = -1
+    g.stems.forEach((s, i) => {
+      if (!active(s)) return
+      const p = headPoint(g, s)
+      const distance = Math.hypot(p.x - x, p.y - y)
+      if (distance <= best) {
+        best = distance
+        index = i
+      }
+    })
+    if (index < 0) return
+    canvas.setPointerCapture(e.pointerId)
+    dragging = true
+    start = [x, y]
+    moved = false
+  }
+  canvas.onpointermove = (e) => {
+    if (!canvas.hasPointerCapture(e.pointerId) || !dragging || (!edit && (sender() || g.kind !== 0)))
+      return
+    const [x, y] = point(e)
+    if (Math.hypot(x - start[0], y - start[1]) < 5 && !moved) return
+    moved = true
+    const s = g.stems[index]
+    s.x = clamp(x / 3.6, 15, 85)
+    s.y = clamp(y / 3.6, 15, 52)
+    paint(canvas, g, { wrap: edit, selected: index })
+  }
+  canvas.onpointercancel = () => {
+    dragging = false
+  }
+  canvas.onpointerup = async (e) => {
+    if (!dragging || !canvas.hasPointerCapture(e.pointerId)) return
+    dragging = false
+    if (edit) {
+      draft = null
+      paint(canvas, g, { wrap: true })
+      return
+    }
+    if (moved) {
+      const { x, y } = g.stems[index]
+      busy = true
+      try {
+        await mutate({ type: 'move', id: current, i: index, x, y })
+      } catch (e) {
+        toast(e.message)
+      } finally {
+        busy = false
+      }
+      drawScene()
+    } else chosen = chosen === index ? -1 : index
+    inspect()
+  }
+}
+function careMenu() {
+  const g = currentGift()
+  const pot = g.kind === 2
+  const spec = flowers[g.stems.find(active).f]
+  dialog(
+    'care',
+    'Perawatan',
+    '<div class="stack"><div class="inset textcenter">' +
+      condition(g) +
+      '</div><p>' +
+      (pot
+        ? 'Periksa tanah sebelum menyiram. Biarkan kelebihan air keluar lewat lubang pot. Tanaman ini menyukai posisi ' +
+          places[spec.light].toLowerCase() +
+          '.'
+        : 'Ganti air dan bilas vas saat air mulai keruh. Panas dekat kaca mempercepat penguapan dan membuat bunga potong lebih cepat layu.') +
+      '</p>' +
+      textButton('care', pot ? 'Siram tanah' : 'Cuci vas & ganti air', 'gold') +
+      (pot ? textButton('drain', 'Tiriskan air berlebih') : '') +
+      '</div>',
+    'inspect',
+  )
+}
+function position() {
+  const g = currentGift()
+  dialog(
+    'place',
+    'Pilih tempat',
+    '<div class="stack"><p>Cahaya dan panas di tiap sisi meja berbeda.</p>' +
+      places
+        .map((p, i) =>
+          textButton('place:' + i, p + (i === g.place ? ' ✓' : ''), i === g.place ? 'gold' : ''),
+        )
+        .join('') +
+      '</div>',
+    'inspect',
+  )
+}
+function keeps() {
+  const rows = state.gifts.flatMap((g) =>
+    g.stems
+      .filter((s) => s.removed === 'keep')
+      .map((s) => '<div class="row">' + blossom(s.f, 55) + story(s.f) + '</div>'),
+  )
+  dialog(
+    'keeps',
+    'Bunga kenangan',
+    '<div class="stack keeps">' +
+      (rows.join('') ||
+        '<p>Ketuk tangkai yang sudah layu lalu pilih Simpan untuk mengenangnya di sini.</p>') +
+      '</div>',
+    'flowers',
+  )
+}
+
+function galleryStore(record) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('liora-gallery', 1)
+    const fail = () => reject(new Error('Galeri tidak bisa diakses. Periksa ruang penyimpanan browser.'))
+    request.onerror = fail
+    request.onupgradeneeded = () =>
+      request.result
+        .createObjectStore('photos', { keyPath: 'id', autoIncrement: true })
+        .createIndex('owner', 'owner')
+    request.onsuccess = () => {
+      const db = request.result
+      const tx = db.transaction('photos', record ? 'readwrite' : 'readonly')
+      const photos = tx.objectStore('photos')
+      const result = record ? photos.add(record) : photos.index('owner').getAll(galleryId())
+      tx.oncomplete = () => {
+        db.close()
+        resolve(result.result)
+      }
+      tx.onabort = fail
+    }
+  })
+}
+async function takePhoto() {
+  if (sender()) return
+  const g = currentGift()
+  const image = await photo(g, isNight(), screen === 'opening' && g.kind === 0)
+  await galleryStore({ owner: galleryId(), time: Date.now(), image })
+  chime([880, 1245])
+  toast('Foto tersimpan di galeri pribadi.')
+}
+async function gallery(id) {
+  if (sender()) return
+  const photos = (await galleryStore()).reverse()
+  const date = (p) =>
+    new Date(p.time).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+  if (id) {
+    const p = photos.find((p) => p.id === Number(id))
+    dialog(
+      'photo',
+      'Kenangan',
+      '<div class="stack textcenter"><img class="snap" alt="Foto bunga" src="' +
+        p.image +
+        '"><p>' +
+        date(p) +
+        '</p></div>',
+      'gallery',
+    )
+    return
+  }
+  dialog(
+    'gallery',
+    'Galeri pribadi',
+    '<div class="stack">' +
+      (photos.length
+        ? '<div class="album">' +
+          photos
+            .map(
+              (p) =>
+                '<button data-act="view:' +
+                p.id +
+                '"><img class="snap" alt="Foto bunga" src="' +
+                p.image +
+                '">' +
+                date(p) +
+                '</button>',
+            )
+            .join('') +
+          '</div>'
+        : '<p>Ketuk Foto saat membuka atau merawat bunga. Foto tersimpan di browser ini.</p>') +
+      textButton('keeps', 'Bunga kenangan') +
+      '</div>',
+  )
+}
+
+async function act(key, value) {
+  const n = Number(value)
+  switch (key) {
+    case 'close':
+      return close()
+    case 'role':
+      return roleDialog()
+    case 'switch':
+      if (paired) return
+      role = sender() ? 'receiver' : 'sender'
+      set('role', role)
+      return changeRole()
+    case 'visit':
+      scene = 'room'
+      return close()
+    case 'town':
+      scene = 'town'
+      return close()
+    case 'cat':
+      chime([880, 784, 1047])
+      return toast('Miaw! ♡')
+    case 'guide':
+      return guide()
+    case 'pair':
+      return pairDialog()
+    case 'copy':
+      try {
+        await navigator.clipboard.writeText(account.code)
+        toast('Kode disalin.')
+      } catch {
+        toast('Pilih teks kode untuk menyalinnya.')
+      }
+      return
+    case 'leave':
+      paired = false
+      offset = 0
+      state = get('solo', emptyGame())
+      role = get('role', 'sender')
+      set('online', false)
+      return changeRole()
+    case 'create':
+    case 'join':
+    case 'resume':
+      return connect(key)
+    case 'menu':
+      return menu()
+    case 'sound':
+      sound = !sound
+      set('sound', sound)
+      drawHUD()
+      if (screen === 'menu') menu()
+      if (sound) chime()
+      return
+    case 'job':
+      return job()
+    case 'start':
+      return startRide()
+    case 'pay':
+      return finishRide()
+    case 'brake':
+      return brake()
+    case 'shop':
+      return shop()
+    case 'format':
+      if (n !== draftKind) {
+        draftKind = n
+        stems = []
+        draft = null
+      }
+      return shop()
+    case 'pick':
+      variety = n
+      return shop()
+    case 'add': {
+      const [x, y] = positions[draftKind ? 0 : stems.length]
+      const s = { x, y, f: variety, bloom: 0 }
+      if (draftKind) stems = [s]
+      else stems.push(s)
+      draft = null
+      shop()
+      if (innerWidth < 721) $('.scroll').scrollTop = $('.scroll').scrollHeight
+      return
+    }
+    case 'undo':
+      stems.pop()
+      draft = null
+      return shop()
+    case 'send':
+      return sendGift()
+    case 'prev':
+      page--
+      return drawScene()
+    case 'next':
+      page++
+      return drawScene()
+    case 'list':
+      return inbox()
+    case 'flowers':
+      return inbox(true)
+    case 'pending':
+      return toast('Menunggu pasangan membuka hadiah.')
+    case 'open':
+      return openGift(value)
+    case 'see':
+      current = value
+      chosen = -1
+      return inspect()
+    case 'stem':
+      chosen = n
+      return inspect()
+    case 'deselect':
+      chosen = -1
+      return inspect()
+    case 'inspect':
+      return inspect()
+    case 'caremenu':
+      return careMenu()
+    case 'position':
+      return position()
+    case 'discard':
+      return dialog(
+        'release',
+        'Lepaskan bunga?',
+        '<div class="stack"><p>Tangkai ini akan diangkat dari vas. Foto yang sudah kamu ambil tetap tersimpan.</p>' +
+          textButton('release', 'Ya, lepaskan') +
+          textButton('inspect', 'Kembali', 'gold') +
+          '</div>',
+        'inspect',
+      )
+    case 'place':
+    case 'care':
+    case 'drain':
+    case 'keep':
+    case 'release':
+      await mutate({ type: key === 'release' ? 'discard' : key, id: current, place: n, i: chosen })
+      drawScene()
+      inspect()
+      return toast(
+        {
+          place: 'Bunga dipindahkan.',
+          care: currentGift().kind === 2 ? 'Tanah disiram.' : 'Air vas sudah bersih.',
+          drain: 'Air berlebih ditiriskan.',
+          keep: 'Disimpan sebagai kenangan.',
+          release: 'Tangkai sudah dilepaskan.',
+        }[key],
+      )
+    case 'keeps':
+      return keeps()
+    case 'photo':
+      return takePhoto()
+    case 'gallery':
+    case 'view':
+      return gallery(value)
+  }
+}
+document.addEventListener('click', async (e) => {
+  const button = e.target.closest('[data-act]')
+  if (!button || busy || dragging) return
+  const [key, value] = button.dataset.act.split(':')
+  if (key !== 'sound') chime([620])
+  busy = true
+  try {
+    await act(key, value)
+  } catch (e) {
+    toast(e.message)
+  } finally {
+    busy = false
+  }
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('.close')?.click()
+  if (screen === 'ride' && e.code === 'Space') {
+    e.preventDefault()
+    brake()
+  }
+})
+
+function refresh() {
+  if (!ride) {
+    drawScene()
+    if (screen === 'see') inspect()
+    if (screen === 'list') inbox()
+    if (screen === 'shop') shop()
+    if (screen === 'pair' && paired) pairDialog()
+  }
+}
+let polling = false,
+  offline = false
+async function poll() {
+  if (!paired || busy || polling || dragging || document.hidden) return
+  polling = true
+  try {
+    const data = await api({ type: 'read', token: account.token })
+    if (!paired || busy || account.token !== data.token) return
+    const changed = data.game.version !== state.version || account.code !== data.code
+    sync(data)
+    if (changed || offline) refresh()
+    offline = false
+  } catch {
+    if (!offline) toast('Sambungan terputus. Mencoba lagi…')
+    offline = true
+  } finally {
+    polling = false
+  }
+}
+window.addEventListener('storage', (e) => {
+  if (e.key === 'liora.solo' && !paired) {
+    state = get('solo', emptyGame())
+    refresh()
+  }
+})
+setInterval(() => {
+  if (clock() !== lastMinute && !busy && !dragging) {
+    drawHUD()
+    if (scene === 'room') {
+      drawScene()
+      if (screen === 'see') inspect()
+    }
+  }
+  poll()
+}, 1800)
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    if (!busy && !dragging) refresh()
+    poll()
+  }
+})
+drawScene()
+images.flowers.addEventListener('load', () => {
+  if (scene === 'room') drawScene()
+  if (screen === 'see') inspect()
+  if (screen === 'shop' && stems.length) paint($('.plant'), giftDraft(), { wrap: !draftKind })
+})
+poll()

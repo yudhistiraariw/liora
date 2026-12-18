@@ -1,0 +1,138 @@
+import { flowers } from './flowers.js'
+
+export const emptyGame = () => ({ coins: 0, gifts: [], trips: 0, version: 0 })
+export const clamp = (n, low, high) => Math.min(high, Math.max(low, n))
+export const price = (stems) => stems.reduce((sum, stem) => sum + flowers[stem.f].price, 0)
+export const active = (stem) => !stem.removed
+export const hour = 3600000
+
+function check(ok, message = 'Pilihan tidak tersedia.') {
+  if (!ok) throw new Error(message)
+}
+
+function checkPoint({ x, y }) {
+  check(Number.isFinite(x) && x >= 15 && x <= 85 && Number.isFinite(y) && y >= 15 && y <= 52)
+}
+
+// Integrate from the last action, never from the last render.
+// Time is shared. Light exposure uses the recipient's offset at opening.
+export function grow(gift, now) {
+  if (!gift.opened || now <= gift.last) return gift
+  const pot = gift.kind === 2
+  const stems = gift.stems.filter(active)
+  const thirst = stems.reduce((sum, s) => sum + flowers[s.f].thirst, 0)
+  const end = Math.min(now, gift.last + 90 * 24 * hour)
+  while (gift.last < end && stems.length) {
+    const dt = Math.min(1, (end - gift.last) / hour)
+    const time = (gift.last / hour + gift.zone / 60) % 24
+    const daylight = time >= 6 && time < 18
+    const bright = daylight && gift.place === 2
+    const heat = daylight ? [0.8, 1, 1.9][gift.place] : 0.62
+    const use = pot ? 0.83 * thirst : 0.8 + 0.15 * thirst
+    gift.water = Math.max(0, gift.water - dt * heat * use)
+    gift.stale += dt * heat
+    for (const s of stems) {
+      const spec = flowers[s.f]
+      const dry = gift.water < (pot ? 19 : 7)
+      const rot = pot && gift.water > 90
+      const dirty = !pot && gift.stale > 55
+      const poorLight = pot && daylight && (gift.place === 0 || (bright && spec.light === 1))
+      const stress =
+        (dry ? 6 : 0) +
+        (dirty ? 0.9 : 0) +
+        (rot ? 2 : 0) +
+        (poorLight ? 1 : 0) +
+        (bright && !pot ? 1.3 : 0)
+      s.wear += dt * (1 + stress)
+      if (pot) s.roots = clamp(s.roots + dt * (stress ? stress : -0.45), 0, 200)
+      if (!dry && !poorLight && !rot && !dirty) s.bloom += dt
+      if (s.wear >= spec.days * 24 * (pot ? 1.65 : 1) || s.roots >= 200) s.wilt = true
+    }
+    gift.last += dt * hour
+  }
+  gift.last = now
+  return gift
+}
+
+export function stage(gift, s) {
+  if (s.wilt) return 'Layu'
+  if (gift.water <= (gift.kind === 2 ? 19 : 7)) return 'Terkulai'
+  if (gift.kind && s.bloom < 30) return s.bloom < 12 ? 'Kuncup' : 'Mulai terbuka'
+  return 'Mekar'
+}
+
+export function apply(state, role, action, now = Date.now()) {
+  const { type, id } = action
+  check(role === (['pay', 'send'].includes(type) ? 'sender' : 'receiver'), 'Aksi ini milik pasanganmu.')
+  if (type === 'pay') {
+    check([0, 2, 5].includes(action.tip))
+    check(action.trip === state.trips, 'Upah sudah diterima.')
+    state.coins += 10 + action.tip
+    state.trips++
+  } else if (type === 'send') {
+    const { kind, stems } = action
+    check([0, 1, 2].includes(kind))
+    check(Array.isArray(stems) && stems.length >= 1 && stems.length <= (kind === 0 ? 7 : 1))
+    check(typeof id === 'string' && /^[a-f0-9-]{16,40}$/.test(id))
+    check(!state.gifts.some((g) => g.id === id), 'Hadiah ini sudah dikirim.')
+    const clean = stems.map(({ f, x, y }) => {
+      check(Number.isInteger(f) && !!flowers[f])
+      checkPoint({ x, y })
+      return { f, x, y, wear: 0, roots: 0, bloom: 0, wilt: false }
+    })
+    const total = price(clean)
+    check(total <= state.coins, 'Koin belum cukup. Antar pesanan dulu, yuk.')
+    state.coins -= total
+    state.gifts.unshift({
+      id,
+      kind,
+      stems: clean,
+      opened: 0,
+      place: 1,
+      water: kind === 2 ? 66 : 96,
+      stale: 0,
+    })
+  } else {
+    const gift = state.gifts.find((g) => g.id === id)
+    check(gift, 'Hadiah belum sampai.')
+    if (type === 'open') {
+      if (gift.opened) return
+      check(Number.isInteger(action.zone) && Math.abs(action.zone) <= 840)
+      gift.opened = gift.last = now
+      gift.zone = action.zone
+    } else {
+      check(gift.opened)
+      grow(gift, now)
+      const pot = gift.kind === 2
+      const stem = gift.stems[action.i]
+      switch (type) {
+        case 'care':
+          gift.stale = 0
+          gift.water = pot ? Math.min(gift.water + 32, 100) : 96
+          break
+        case 'drain':
+          check(pot)
+          gift.water = Math.min(gift.water, 74)
+          break
+        case 'place':
+          check([0, 1, 2].includes(action.place))
+          gift.place = action.place
+          break
+        case 'move':
+          check(gift.kind === 0 && stem && active(stem))
+          checkPoint(action)
+          stem.x = action.x
+          stem.y = action.y
+          break
+        case 'keep':
+        case 'discard':
+          check(stem && stem.wilt && active(stem))
+          stem.removed = type
+          break
+        default:
+          throw new Error('Aksi tidak dikenal.')
+      }
+    }
+  }
+  state.version++
+}

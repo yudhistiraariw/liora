@@ -1,0 +1,102 @@
+const interflora = 'https://www.interflora.co.uk/page/flower-types/'
+const hydrangea = 'https://www.appleyardflowers.com/flowerdiaries/hydrangea-facts/'
+const almanac = 'https://www.almanac.com/'
+
+// Umur bunga potong (hari), kebutuhan air relatif dan posisi pot yang disukai.
+export const places = ['Sisi teduh', 'Cahaya lembut', 'Dekat kaca']
+export const formats = ['Buket', 'Kuncup vas', 'Kuncup pot']
+
+export const flowers = [
+  {
+    name: 'Mawar merah',
+    meaning: 'Cinta romantis',
+    price: 10,
+    days: 7,
+    thirst: 1,
+    light: 2,
+    text: 'Mawar merah membuka kelopaknya selapis demi selapis. Di sela lipatan itu tersimpan kata cinta yang selalu terasa baru, meski sudah diucapkan seribu kali.',
+    source: interflora + 'roses',
+  },
+  {
+    name: 'Bunga matahari',
+    meaning: 'Kagum dan setia',
+    price: 12,
+    days: 8,
+    thirst: 1.15,
+    light: 2,
+    text: 'Lingkaran emasnya menyimpan sepotong siang. Bunga matahari membawa rasa kagum kepada seseorang yang sinarnya sampai juga ke tempat yang jauh.',
+    source: interflora + 'sunflowers',
+  },
+  {
+    name: 'Tulip merah muda',
+    meaning: 'Kasih yang lembut',
+    price: 10,
+    days: 5,
+    thirst: 1.1,
+    light: 1,
+    text: 'Seperti dua telapak tangan yang menangkup, kelopak tulip menjaga hangatnya kasih. Ada perhatian kecil yang ingin tiba sebelum pagi, sesederhana ucapan untuk tidur nyenyak.',
+    source: interflora + 'tulips',
+  },
+  {
+    name: 'Hortensia merah muda',
+    meaning: 'Cinta yang tulus',
+    price: 15,
+    days: 6,
+    thirst: 1.5,
+    light: 1,
+    text: 'Kuntum-kuntum kecil hortensia merah muda berdekatan seperti detak jantung. Di antaranya tumbuh rasa terima kasih untuk seseorang yang hafal hal-hal kecil tentang kita.',
+    source: hydrangea,
+  },
+  {
+    name: 'Daisy putih',
+    meaning: 'Kesetiaan',
+    price: 8,
+    days: 9,
+    thirst: 0.8,
+    light: 2,
+    text: 'Di bawah langit yang berubah warna, kelopak putih daisy tetap mengelilingi satu matahari kecil. Begitulah hati yang setia menemukan tempatnya pulang.',
+    source: almanac + 'flower-meanings-language-flowers',
+    birth: 'April',
+  },
+  {
+    name: 'Anemon ungu',
+    meaning: 'Perlindungan',
+    price: 12,
+    days: 5,
+    thirst: 0.95,
+    light: 1,
+    text: 'Menjelang malam, anemon merapatkan kelopak ungunya. Ia menyimpan harapan sederhana agar orang yang jauh selalu pulang dengan selamat.',
+    source: interflora + 'anemones',
+  },
+  {
+    name: 'Hortensia biru',
+    meaning: 'Maaf dan pengertian',
+    price: 15,
+    days: 6,
+    thirst: 1.5,
+    light: 1,
+    text: 'Di antara biru laut dan biru langit, hortensia menyisakan ruang untuk saling mendengar. Kuntumnya membawa permintaan maaf yang akhirnya menemukan keberanian untuk mekar.',
+    source: hydrangea,
+  },
+  {
+    name: 'Mawar merah muda persik',
+    meaning: 'Rasa terima kasih',
+    price: 10,
+    days: 7,
+    thirst: 1,
+    light: 2,
+    text: 'Warna pipi mawar ini mengingatkan pada langit seusai hujan. Ia mekar untuk orang yang bersedia menemani, bahkan ketika percakapan hanya berisi hening.',
+    source: interflora + 'roses',
+  },
+  {
+    name: 'Marigold jingga',
+    meaning: 'Sukacita dan harapan',
+    price: 8,
+    days: 8,
+    thirst: 0.8,
+    light: 2,
+    text: 'Marigold melipat cahaya pagi menjadi ratusan kerut mungil. Setiap lipatan menyimpan satu alasan untuk menantikan esok dan hari ketika dua tangan kembali bertemu.',
+    source: almanac + 'october-birth-flowers',
+    birth: 'Oktober',
+  },
+]
