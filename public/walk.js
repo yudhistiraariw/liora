@@ -1,7 +1,7 @@
 import { showMark, pose, validMood } from './faces.js'
 import { clamp } from './game.js'
 import { animateScenery } from './weather.js'
-import { floors, spots } from './layout.js'
+import { floors, spots, arrival, passage } from './layout.js'
 
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 const keys = {
@@ -182,18 +182,13 @@ function stickControl(root, onMove, signal) {
   return reset
 }
 
-export function walk(root, scene, role, night, trigger, onWalk) {
+export function walk(root, scene, role, night, trigger, onWalk, from) {
   const floor = floors[scene]
   const key = role + scene
-  const spawn =
-    scene === 'town'
-      ? role === 'sender'
-        ? [760, 670]
-        : [865, 682]
-      : role === 'sender'
-        ? [807, 685]
-        : [599, 700]
-  let p = positions.get(key) || spawn
+  const start = arrival(scene, from, role)
+  const repaint = scene === from || (from === 'desk' && scene === 'room')
+  let p = repaint ? positions.get(key) || start : start
+  positions.set(key, p)
   const controller = new AbortController(),
     signal = controller.signal
   root.innerHTML =
@@ -207,10 +202,8 @@ export function walk(root, scene, role, night, trigger, onWalk) {
   const buttons = spots[scene]
     .filter((s) => role !== 'receiver' || s[0] !== 'job')
     .map(([action, label, x, y, tx, ty, w, h, marker]) => {
-      if (role === 'receiver' && action === 'shop') {
-        action = 'frames'
-        label = 'Bingkai bunga'
-      }
+      if (role === 'receiver' && action === 'counter') label = 'Pilih bingkai bunga'
+      if (role === 'receiver' && action === 'journal') label = 'Buku hadiah'
       if (role === 'receiver' && action === 'visit') label = 'Pulang ke kamar'
       const el = document.createElement('button')
       el.className = 'landmark ' + action
@@ -224,9 +217,15 @@ export function walk(root, scene, role, night, trigger, onWalk) {
           job: '<i class="mark"></i>',
           shop: '<i class="flower" style="--col:1;--row:1;--size:34px"></i>',
           home: '<i class="pixel-heart"></i>',
+          cottage: '<i class="way-icon cottage-icon"></i>',
+          hall: '<i class="way-icon"></i>',
+          south: '<i class="way-down"></i>',
+          notice: '<i class="way-icon book-icon"></i>',
+          book: '<i class="way-icon book-icon"></i>',
           exit: '↑',
           desk: '<i class="magnify"></i>',
         }
+        el.classList.add('marker-' + marker)
         el.innerHTML = '<div class="bubble">' + symbols[marker] + '</div>'
       }
       map.append(el)
@@ -296,10 +295,13 @@ export function walk(root, scene, role, night, trigger, onWalk) {
       if (root.inert || e.altKey || e.metaKey || e.ctrlKey) return
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
       if (keys[k]) {
-        held.add(k)
         e.preventDefault()
+        // After crossing a map boundary, wait for a fresh press before moving again.
+        if (!e.repeat) held.add(k)
       } else if (k === 'e' && !e.repeat) {
-        const near = buttons.find((b) => b.el.classList.contains('near'))
+        const near = buttons
+          .filter((b) => b.el.classList.contains('near'))
+          .sort((a, b) => distance(p, a.goal) - distance(p, b.goal))[0]
         if (near) near.el.click()
       }
     },
@@ -340,7 +342,9 @@ export function walk(root, scene, role, night, trigger, onWalk) {
       for (const b of buttons) b.el.classList.toggle('near', distance(p, b.goal) < 110)
       local.locate(p, dt, t)
       if (local.reacting && distance(old, p) > 0.001) onWalk()
-      if (!steps.length && !target.hidden) {
+      const crossing = length > 0.08 && passage(scene, p, y)
+      if (crossing) trigger(crossing)
+      else if (!steps.length && !target.hidden) {
         const done = action
         cancel()
         if (done) trigger(done)
@@ -365,6 +369,10 @@ export function walk(root, scene, role, night, trigger, onWalk) {
   return {
     map,
     reset,
+    approach(action) {
+      const destination = buttons.find((b) => b.action === action)
+      if (destination) go(destination.goal, action)
+    },
     express(index) {
       local.express(index)
     },

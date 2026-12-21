@@ -1216,6 +1216,31 @@ hr {
   will-change: transform;
   cursor: crosshair;
 }
+.map.plaza {
+  background-image: var(--plaza-art);
+}
+.map.hall {
+  background-image: var(--hall-art);
+}
+.map.florist {
+  background-image: var(--florist-art);
+}
+.map.cottage {
+  background-image: var(--cottage-art);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map.arriving {
+    animation: arrive 0.32s steps(8, end);
+  }
+  @keyframes arrive {
+    from {
+      filter: brightness(0.22);
+    }
+    to {
+      filter: brightness(1);
+    }
+  }
+}
 .map.town {
   background-image: var(--town-art);
 }
@@ -1332,12 +1357,55 @@ hr {
   bottom: 93%;
   transition: scale 0.18s;
 }
-.landmark.shop .bubble,
-.landmark.frames .bubble {
-  bottom: 55%;
+.way-icon {
+  display: inline-block;
+  width: 34px;
+  aspect-ratio: 1;
+  background: url(img/v7-directions.png) left center/300% 100% no-repeat;
+  image-rendering: pixelated;
 }
-.landmark.town .bubble {
+.way-icon.cottage-icon {
+  background-position: center;
+}
+.way-icon.book-icon {
+  background-position: right center;
+}
+.landmark.marker-exit .bubble {
   bottom: 37%;
+}
+.landmark.hall .bubble,
+.landmark.florist .bubble,
+.landmark.cottage .bubble {
+  bottom: 44%;
+}
+.landmark.marker-south .bubble {
+  bottom: 76%;
+  background: #ffcc61;
+}
+.town .landmark.marker-south .bubble {
+  left: 26%;
+}
+.plaza .landmark.marker-south .bubble {
+  left: 44%;
+}
+.way-down {
+  width: 26px;
+  height: 22px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 50% 48%, 100% 0, 100% 46%, 50% 100%, 0 46%);
+}
+.landmark.counter .bubble {
+  bottom: 9%;
+  left: 29%;
+}
+.landmark.board .bubble {
+  bottom: 18%;
+}
+.landmark.journal .bubble {
+  bottom: 37%;
+}
+.cottage .landmark.job .bubble {
+  bottom: 71%;
 }
 .landmark.visit .bubble {
   bottom: 98%;
@@ -1557,28 +1625,44 @@ hr {
 
 /* Local light and weather */
 #game {
-  --town-art: url(img/v6-town-day.png);
+  --town-art: url(img/v7-town-day.png);
+  --plaza-art: url(img/v7-plaza-day.png);
+  --hall-art: url(img/v7-hall-day.png);
+  --florist-art: url(img/v7-florist-day.png);
+  --cottage-art: url(img/v7-cottage-day.png);
   --room-art: url(img/v6-room-day.png);
   --desk-art: url(img/v6-desk-day.png);
   --street-art: url(img/v6-street-day.png);
   --coast-art: url(img/v6-coast-day.png);
 }
 #game[data-phase='night'] {
-  --town-art: url(img/v6-town-night.png);
+  --town-art: url(img/v7-town-night.png);
+  --plaza-art: url(img/v7-plaza-night.png);
+  --hall-art: url(img/v7-hall-night.png);
+  --florist-art: url(img/v7-florist-night.png);
+  --cottage-art: url(img/v7-cottage-night.png);
   --room-art: url(img/v6-room-night.png);
   --desk-art: url(img/v6-desk-night.png);
   --street-art: url(img/v6-street-night.png);
   --coast-art: url(img/v6-coast-night.png);
 }
 #game[data-overcast='yes'] {
-  --town-art: url(img/v6-town-rain.png);
+  --town-art: url(img/v7-town-rain.png);
+  --plaza-art: url(img/v7-plaza-rain.png);
+  --hall-art: url(img/v7-hall-rain.png);
+  --florist-art: url(img/v7-florist-rain.png);
+  --cottage-art: url(img/v7-cottage-rain.png);
   --room-art: url(img/v6-room-rain.png);
   --desk-art: url(img/v6-desk-rain.png);
   --street-art: url(img/v6-street-rain.png);
   --coast-art: url(img/v6-coast-rain.png);
 }
 #game[data-phase='night'][data-overcast='yes'] {
-  --town-art: url(img/v6-town-storm.png);
+  --town-art: url(img/v7-town-storm.png);
+  --plaza-art: url(img/v7-plaza-storm.png);
+  --hall-art: url(img/v7-hall-storm.png);
+  --florist-art: url(img/v7-florist-storm.png);
+  --cottage-art: url(img/v7-cottage-storm.png);
   --room-art: url(img/v6-room-storm.png);
   --desk-art: url(img/v6-desk-storm.png);
   --street-art: url(img/v6-street-storm.png);
@@ -1608,7 +1692,7 @@ hr {
   --light: linear-gradient(#3430658c, #5d355734);
 }
 #game[data-weather='storm'] .street,
-#game[data-weather='storm'] .map.town {
+#game[data-weather='storm'] :is(.map.town, .map.plaza) {
   --light: linear-gradient(#15153742, #141e3809);
 }
 #game:is([data-weather='snow'], [data-weather='mist']) :is(.map, .scenery, .street, .shore) {
@@ -1652,7 +1736,7 @@ hr {
   z-index: 1050;
   image-rendering: pixelated;
 }
-#game .room .downpour {
+#game :is(.room, .hall, .cottage, .florist) .downpour {
   z-index: 0;
 }
 .tile.forecast,
@@ -1769,9 +1853,6 @@ hr {
 }
 .dock .tool {
   width: clamp(52px, 5.1vw, 76px);
-}
-.landmark.frames .bubble {
-  animation-delay: -0.3s;
 }
 .ritual .scroll,
 .beach .scroll {

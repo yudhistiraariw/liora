@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { extname, resolve } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
+import { floors } from './public/layout.js'
 import { apply, emptyGame } from './public/game.js'
 
 const base = fileURLToPath(new URL('.', import.meta.url))
@@ -42,7 +43,8 @@ function sharePresence(pair, role, position) {
   if (position) {
     const { p, facing, scene = 'room', emote = null } = position
     if (
-      !['room', 'town'].includes(scene) ||
+      typeof scene !== 'string' ||
+      !Object.hasOwn(floors, scene) ||
       (emote !== null && (!Number.isInteger(emote) || emote < 0 || emote >= 6)) ||
       !Array.isArray(p) ||
       p.length !== 2 ||

@@ -1,8 +1,29 @@
 # Liora · Bunga untukmu
 
-Catatan desain game HP untuk pasangan LDR · Tahap 6
+Catatan desain game HP untuk pasangan LDR · Tahap 7
 
 Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memilih bunga untuk menyampaikan perasaan. Penerima merawat hadiah dalam waktu nyata. Perawatan yang baik bisa memperpanjang kesegaran bunga. Bunga juga bisa menua secara alami. Kapan melepaskan atau menyimpan tangkai menjadi keputusan penerima.
+
+## Versi 7 · Bukit Liora dan alun-alun
+
+### Dari rumah ke desa
+
+- **Bukit Liora** menjadi lingkungan tempat tinggal. Rumah beratap hijau dengan pintu kuning menggantikan toko lama. Itu rumah si cowok. Ketuk pintunya untuk masuk. Di dalam ada meja kerja, helm, paket kurir, peta desa, tempat tidur dan buku hadiah. Keduanya bisa berkunjung. Pengirim bisa mengambil pesanan dari tumpukan paket atau dari motor di luar.
+- **Rumah si cewek** tetap berada di kanan. Pintu biru dengan tanda hati mengarah ke kamar dan meja bunga. Kegiatan di dermaga tetap dapat dijangkau dari Bukit Liora.
+- **Alun-alun** punya peta sendiri. Dari Bukit Liora, ikuti jalan selatan yang ditandai papan bergambar balai atau ketuk **Ke Desa**. Sesampainya di air mancur, belok kiri menuju menara jam atau kanan menuju toko berkanopi garis-garis. Untuk pulang, ikuti tanda rumah di selatan alun-alun atau ketuk **Ke Rumah**.
+- **Balai Desa** bisa dimasuki. Papan desa mengenalkan satu bunga dan maknanya setiap hari menurut tanggal lokal. Tombol **Berdua** membuka pilihan untuk terhubung dengan pasangan.
+
+### Membeli di toko bunga
+
+- Pintu toko membuka ruangan tempat karakter bisa berjalan di antara rak-rak. Pengirim menghampiri kasir atau mengetuk **Pilih Bunga**. Jika belum ada rangkaian, rak kiri membuka pilihan buket mekar dan rak kanan membuka pilihan kuncup. Pemain bisa mengganti jenis hadiah di kasir, membaca makna bunga, lalu merangkai dan mengirim.
+- Koin pengirim terpakai ketika hadiah berhasil dikirim. Penerima bisa membaca kisah bunga dari rak dan memilih bingkai galeri di kasir. Waktu hidup bunga tetap dimulai pada pembukaan pertama oleh penerima.
+- Dari hasil mengantar pesanan atau meja yang kosong, pemain bisa menuju alun-alun. Untuk membeli bunga, pengirim tetap harus masuk toko. Logika transaksi memeriksa peran, lokasi yang dilaporkan aplikasi, isi rangkaian dan saldo. Server belum memverifikasi lintasan pemain secara terpisah.
+
+### Pergerakan dan suasana
+
+- Ketuk pintu, rak, atau tujuan di bawah layar untuk berjalan ke sana. Dengan joystick, arahkan karakter ke atas di ambang pintu atau ke bawah di ujung jalan. Di komputer, gunakan WASD atau tombol panah dan tekan E di dekat objek. Karakter muncul di sisi pintu yang baru dilewati. Bergerak membatalkan ekspresi.
+- Pasangan bisa saling melihat di peta yang sama. Kedua pemain mengikuti jam dan cuaca masing-masing. Jam menara dan air mancur bergerak. Suara hujan meredam di dalam bangunan dan tetesan hanya tampak di jendela. Alun-alun, balai dan rumah pengirim mendapat musik sendiri. Musik toko berlanjut saat membuka katalog.
+- Buka **Pemandangan** di pengaturan untuk memeriksa sembilan lokasi dalam empat kondisi pencahayaan. Kode gambar ada di `art/`. Jalankan `node art/world.mjs` dari direktori utama untuk membuat ulang latar dan ikon. Koordinat jalan, pintu serta titik kedatangan tersimpan di `public/layout.js`.
 
 ## Versi 6 · Kota pesisir dan kamar perawat bunga
 
@@ -105,7 +126,7 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 
 ### Pengirim dan toko
 
-- Si cowok menjadi kurir toko bunga. Motor melaju otomatis. Pemain membaca petunjuk rumah dan mengerem dengan satu jempol. Motor tetap meluncur sebentar. Pelanggan memberi tip jika motor berhenti dekat teras. Upah dasar cukup untuk satu tangkai sederhana meski meleset. Pemain bisa langsung ke toko atau mengambil pesanan lagi.
+- Si cowok menjadi kurir toko bunga. Motor melaju otomatis. Pemain membaca petunjuk rumah dan mengerem dengan satu jempol. Motor tetap meluncur sebentar. Pelanggan memberi tip jika motor berhenti dekat teras. Upah dasar cukup untuk satu tangkai sederhana meski meleset. Pemain bisa menuju alun-alun atau mengambil pesanan lagi.
 - Si cowok membeli bunga langsung di toko menggunakan uang dalam game. Arti bunga dapat dibaca sebelum membeli. Deskripsi berupa narasi puitis tentang bunganya. Makna mengacu pada bacaan tentang simbolisme bunga dan bisa dikaitkan dengan bulan kelahiran. Cantumkan sumber setiap makna. Narasi Indonesia ditulis khusus untuk game.
 - Tiga bentuk hadiah adalah buket siap pajang, tangkai berkuncup untuk vas dan tanaman berkuncup dalam pot. Buket bisa memuat beberapa jenis bunga. Pengirim memilih jenis, jumlah dan letak tiap tangkai secara manual.
 
@@ -123,7 +144,7 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 - Ruang penerima adalah kamar pribadi dengan meja di tepi jendela. Kamar bisa menampung beberapa hadiah. Siang atau malam mengikuti jam lokal masing-masing pemain. Kondisi dan susunan bunga dibagikan. Di versi ini, paparan cahaya untuk simulasi memakai selisih zona waktu penerima ketika membuka hadiah.
 - Ketuk vas atau pot kapan saja untuk melihat rangkaian dari dekat. Tampilan awal bebas label bunga. Ketuk tangkai untuk melihat sorotan lembut, nama dan narasi di bawah rangkaian.
 
-## Parameter sementara dan batas tahap 5
+## Parameter sementara dan batas tahap 7
 
 - Upah 10 koin dan tip 0, 2 atau 5. Harga 8–15 koin. Sembilan pilihan bunga dan warna langsung tersedia. Satu buket memuat sampai tujuh tangkai. Tiga hadiah ditampilkan per halaman meja. Area penempatan meliputi sisi teduh, cahaya lembut dan dekat kaca.
 - Simulasi memperhitungkan usia, cahaya, kebutuhan air, air keruh, tanah kering dan genangan. Durasi tumbuh serta laju layu adalah parameter permainan awal. Simulasi tanaman pot saat ini mencakup satu siklus berbunga. Tahap lanjutan bisa memisahkan siklus hidup akar dan bunga untuk spesies yang bisa berbunga kembali.
@@ -133,8 +154,8 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 
 ## Riwayat dan pengujian
 
-- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0), [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0) dan [v6.0](https://github.com/yudhistiraariw/liora/tree/v6.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v5 v5.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
-- Jalankan `node --test` di direktori utama dengan Node.js 24 untuk memeriksa aturan perawatan, kompatibilitas buket lama, hak akses, bonus hujan, waktu lokal, perubahan langit, aransemen musik, variasi ekspresi, detail wajah, gerakan karakter, gambar latar, rute jalan dan batas jendela.
+- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0), [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0), [v6.0](https://github.com/yudhistiraariw/liora/tree/v6.0) dan [v7.0](https://github.com/yudhistiraariw/liora/tree/v7.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v6 v6.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
+- Jalankan `node --test` di direktori utama dengan Node.js 24 untuk memeriksa aturan perawatan, kompatibilitas buket lama, hak akses, bonus hujan, waktu lokal, perubahan langit, aransemen musik, variasi ekspresi, detail wajah, gerakan karakter, gambar latar, rute jalan, pintu antararea, pembelian di toko dan batas jendela.
 
 ## Referensi visual kuncup
 

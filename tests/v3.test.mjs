@@ -7,7 +7,7 @@ const t = Date.UTC(2026, 0, 1, 6)
 function giftGame(kind = 0) {
   const game = emptyGame()
   apply(game, 'sender', { type: 'pay', trip: 0, tip: 0 }, t)
-  apply(game, 'sender', { type: 'send', kind, id, stems: [{ f: 0, x: 50, y: 25 }] }, t)
+  apply(game, 'sender', { type: 'send', scene: 'florist', kind, id, stems: [{ f: 0, x: 50, y: 25 }] }, t)
   return game
 }
 const open = (game) => apply(game, 'receiver', { type: 'open', zone: 0, id }, t)

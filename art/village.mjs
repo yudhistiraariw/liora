@@ -573,7 +573,7 @@ export function village(mode) {
   for (let i = 0; i < 6; i++) bush(64 + i * 16, 105, 11, 9, [R, C, V][i % 3])
   fence(g, 83, 117, 7)
   fence(g, 292, 147, 6)
-  building(g, 236, 143, 150, true)
+  courierHouse(g, 236, 143)
   building(g, 399, 150, 118, false)
   for (const [x, y] of [
     [151, 149],
@@ -606,6 +606,7 @@ export function village(mode) {
   tree(g, 35, 223, 0.96)
   tree(g, 456, 223, 1.16)
   camp(g, 85, 238)
+  waypost(g, 276, 245, false)
   // A low garden bench looks over the path.
   shadow(323, 241, 30, 6)
   for (const x of [300, 341]) beam(x, 216, 6, 28)
@@ -613,7 +614,10 @@ export function village(mode) {
   plank(296, 225, 54, 5)
   plank(295, 231, 56, 8, W, 5)
   rect(332, 226, 10, 5, M[3], M[0], C[6])
-  for (let i = 0; i < 17; i++) tuft(12 + i * 32, 310 + dice(14), 24, 23, L, -1)
+  for (let i = 0; i < 17; i++) {
+    const x = 12 + i * 32
+    if (x < 175 || x > 264) tuft(x, 310 + dice(14), 24, 23, L, -1)
+  }
   for (const [x, y, s] of [
     [24, 300, 1.48],
     [76, 337, 1.22],
@@ -717,5 +721,239 @@ export function cove(mode) {
     for (let j = 0; j < 5; j++) tuft(side + (side === 0 ? 1 : -1) * j * 15, 53 - 17 * j, 29, 28, L)
     g.drape(side === 0 ? 19 : 301, 56, 42, V)
   }
+  return g.finish()
+}
+
+// The courier's house has a copper roof, a yellow porch and a parcel crest.
+const copper = palette('203342 26424a 2d5257 396a67 50887c 68a387 9abe92 e3d99f')
+function courierHouse(g, x, y) {
+  const { rect, r, beam, plank, l, shadow, tuft, plant, lamp, drape, night, shine } = g
+  shadow(x, y + 4, 77, 10)
+  rect(x - 68, y - 67, 136, 68, W[2], W[0])
+  for (let j = 0; j < 10; j++) plank(x - 67, y - 63 + j * 6, 134, 6, W, 4)
+  for (const dx of [-67, -27, 20, 61]) beam(x + dx, y - 57, 7, 58, W, 3)
+  for (const dx of [-55, 34]) {
+    pane(g, x + dx, y - 40, 22, 23)
+    for (const u of [x + dx - 5, x + dx + 22]) {
+      rect(u, y - 42, 6, 26, copper[4], W[0], copper[6], copper[2])
+      for (let j = 0; j < 5; j++) r(copper[2], u + 1, y - 39 + j * 4, 4)
+    }
+  }
+  chimney(g, 177, 32)
+  roof(g, x - 75, y - 99, 149, 45, copper)
+  gable(g, x, y - 114, 34, 33, copper)
+  rect(x - 20, y - 91, 41, 41, W[3], W[0], W[5], W[1])
+  pane(g, x - 11, y - 91, 22, 16)
+  door(g, x, y, 26, 43, Y)
+  for (const dx of [-1, 1]) {
+    const u = x + dx * 21
+    beam(u - 3, y - 52, 7, 56, W, 3)
+    rect(u - 4, y - 4, 9, 9, S[3], W[0], C[3], S[2])
+    lamp(u, y - 25)
+    tuft(x + dx * 66, y - 50, 10, 8)
+    drape(x + dx * 65, y - 48, 18, C)
+    drape(x + dx * 71, y - 48, 27)
+  }
+  gable(g, x, y - 76, 29, 25, copper)
+  g.stamp(x - 8, y - 63, [
+    'bbbbbbbbbbbbbbbbb',
+    'bwPPPPPPiPPPPPPib',
+    'biwwPPPPiPPPPwwib',
+    'biijwwPPiPPwwjiib',
+    'biijjjwwiwwjjjiib',
+    'biijjjjRRRjjjjiib',
+    'biijjjjRXRjjjjiib',
+    'biijjjjRRRjjjjiib',
+    'biijjjjjjjjjjjiib',
+    'bbbbbbbbbbbbbbbbb',
+  ])
+  if (night) shine(x, y - 57, 24, 21, 0.85)
+  for (const u of [x - 54, x - 34, x + 42, x + 57]) {
+    if (u < x) {
+      rect(u - 7, y - 12, 16, 15, W[5], W[0], C[5], W[2])
+      r(C[6], u - 1, y - 11, 3, 13)
+      r(C[6], u - 6, y - 6, 14, 2)
+      r(R[3], u - 2, y - 7, 5, 4)
+    } else plant(u, y + 4, u === x + 42 ? null : Y, 1, M)
+  }
+}
+
+function waypost(g, x, y, home) {
+  const { beam, rect, r, p, shadow, l } = g
+  shadow(x, y, 13, 3)
+  beam(x - 3, y - 26, 6, 27)
+  rect(x - 15, y - 28, 31, 17, W[3], W[0], W[5], W[1])
+  rect(x - 13, y - 26, 27, 13, M[2], W[0])
+  if (home) {
+    p('i', x - 11, y - 21, x - 6, y - 25, x - 1, y - 21)
+    r('i', x - 10, y - 21, 9, 6)
+    r(W[1], x - 7, y - 19, 3, 4)
+  } else {
+    p(Y[5], x - 11, y - 22, x - 6, y - 25, x - 1, y - 22)
+    for (const u of [x - 10, x - 7, x - 4]) r(C[6], u, y - 21, 2, 5)
+    r(Y[5], x - 11, y - 16, 11)
+  }
+  for (let j = 0; j < 2; j++) {
+    r('w', x + 5 + j, y - 24, 1, 8)
+    l('w', x + 1 + j, y - 20, x + 5 + j, y - 16, x + 9 + j, y - 20)
+  }
+}
+
+function townHall(g, x, y) {
+  const { r, rect, beam, plank, l, p, oval, shadow, shine, night, plant, lamp, bush, lit } = g
+  shadow(x, y, 82, 15)
+  rect(x - 71, y - 75, 142, 77, C[5], W[0], C[7], C[3])
+  for (let dx = -70; dx < 70; dx += 9) {
+    r(C[4], x + dx, y - 64, 1, 62)
+    r(C[6], x + dx + 1, y - 64, 1, 62)
+  }
+  for (let v = y - 13; v < y + 3; v += 5) for (let i = 0; i < 13; i++) rect(x - 71 + i * 11, v, 12, 6, S[5], S[2], S[6], S[4])
+  for (const dx of [-72, -31, 24, 65]) beam(x + dx, y - 66, 7, 69, W, 3)
+  roof(g, x - 79, y - 103, 158, 43, tile)
+  for (const sign of [-1, 1]) {
+    const u = x + sign * 48
+    pane(g, u - 11, y - 48, 22, 30)
+    rect(u - 14, y - 55, 29, 6, W[4], W[0], W[6])
+    for (const j of [-1, 1]) beam(u + j * 14 - 2, y - 49, 5, 36, W, 3)
+    bush(u, y + 6, 19, 9, sign === 1 ? V : C)
+    gable(g, u, y - 96, 14, 15, tile)
+    pane(g, u - 6, y - 86, 12, 10)
+  }
+  rect(x - 21, y - 118, 43, 62, W[3], W[0], W[5], W[1])
+  for (let j = 0; j < 9; j++) plank(x - 20, y - 117 + j * 6, 41, 6, W, 3)
+  for (const dx of [-22, 17]) beam(x + dx, y - 118, 6, 59)
+  gable(g, x, y - 135, 27, 23, tile)
+  r(W[0], x - 1, y - 151, 3, 15)
+  p(R[2], x + 1, y - 150, x + 20, y - 148, x + 15, y - 144, x + 20, y - 140, x + 1, y - 141)
+  r(R[5], x + 2, y - 149, 9)
+  oval(Y[4], x, y - 151, 2, 2)
+  oval(W[0], x, y - 98, 15, 15)
+  oval(Y[3], x, y - 98, 14, 14)
+  oval(W[1], x, y - 98, 13, 13)
+  oval(night ? lit(Y[6]) : C[7], x, y - 98, 12, 12)
+  for (let i = 0; i < 12; i++)
+    r(W[1], x + Math.round(Math.cos((i * Math.PI) / 6) * 10), y - 98 + Math.round(Math.sin((i * Math.PI) / 6) * 10), 1, 2)
+  if (night) shine(x, y - 98, 38, 42, 1)
+  for (let j = 0; j < 5; j++) rect(x - 23 - 2 * j, y + 2 * j, 47 + 4 * j, 5, S[5], S[1], S[7], S[3])
+  door(g, x, y, 32, 42, R)
+  r(W[0], x, y - 40, 1, 38)
+  r(Y[4], x - 4, y - 20, 3, 3)
+  r(Y[4], x + 2, y - 20, 3, 3)
+  for (const d of [-1, 1]) {
+    const u = x + d * 27
+    rect(u - 4, y - 60, 9, 62, C[5], W[0], C[7], C[3])
+    r(C[3], u + 1, y - 54, 1, 48)
+    for (const v of [y - 7, y - 57]) rect(u - 6, v, 13, 7, W[4], W[0], C[6], W[1])
+    lamp(u, y - 28)
+    plant(u + d * 9, y + 10, null, 1, M)
+  }
+  gable(g, x, y - 80, 35, 24, tile)
+  rect(x - 30, y - 65, 61, 17, W[3], W[0], Y[4], W[1])
+  rect(x - 28, y - 63, 57, 13, W[1], Y[3])
+  const glyphs = { B: 'e99e99e', A: '699f999', L: '888888f', I: 'e44444e', D: 'e99999e', E: 'f88e88f', S: '788611e' }
+  let u = x - 24
+  for (const letter of 'BALAI DESA') {
+    if (letter !== ' ')
+      for (const [j, hex] of [...glyphs[letter]].entries())
+        for (let k = 0; k < 4; k++) if (parseInt(hex, 16) & (8 >> k)) r('w', u + k, y - 60 + j)
+    u += 5
+  }
+  if (night) shine(x, y - 51, 55, 20, 0.94)
+}
+function fountain(g, x, y) {
+  const { oval, r, shadow, rect, l } = g
+  shadow(x, y + 9, 32, 9)
+  oval(S[1], x, y + 4, 27, 11)
+  oval(S[4], x, y + 3, 26, 10)
+  for (let i = -24; i < 26; i += 6) r(S[2], x + i, y + 2, 1, Math.round(11 * Math.sqrt(1 - (i / 26) ** 2)))
+  oval(S[2], x, y, 28, 10)
+  oval(S[7], x, y, 27, 9)
+  oval(bay[2], x, y, 24, 8)
+  oval(bay[4], x, y + 1, 23, 6)
+  for (let j = 0; j < 22; j++) r(bay[g.pick([3, 5, 6])], x - 18 + g.dice(36), y - 3 + g.dice(8), 3)
+  oval(S[1], x, y, 10, 4)
+  oval(S[6], x, y - 1, 9, 3)
+  rect(x - 4, y - 20, 9, 20, S[4], S[1], S[6], S[3])
+  oval(S[1], x, y - 15, 10, 5)
+  oval(S[4], x, y - 16, 11, 5)
+  oval(S[2], x, y - 19, 14, 5)
+  oval(C[6], x, y - 19, 13, 4)
+  oval(bay[5], x, y - 19, 11, 3)
+  r(S[1], x - 3, y - 28, 7, 10)
+  oval(Y[3], x, y - 28, 5, 5)
+  oval(Y[5], x - 1, y - 29, 3, 3)
+  r(C[7], x - 2, y - 30, 2)
+  for (const d of [-1, 1]) l(bay[6], x + d * 4, y - 26, x + d * 10, y - 29, x + d * 15, y - 27, x + d * 18, y - 20, x + d * 19, y)
+}
+export function plaza(mode) {
+  const g = stage(480, 320, mode)
+  const { r, pick, dice, plank, bush, tuft, shadow, beam, shine, night, l } = g
+  meadow(g)
+  path(
+    g,
+    [
+      [240, 329],
+      [238, 246],
+      [237, 192],
+    ],
+    25,
+  )
+  path(
+    g,
+    [
+      [62, 198],
+      [151, 206],
+      [229, 205],
+      [331, 196],
+      [430, 195],
+    ],
+    21,
+  )
+  // Cobblestones set into a broad oval around the fountain.
+  for (let j = -11; j <= 11; j++) {
+    const span = Math.round(191 * Math.sqrt(1 - (j / 11.5) ** 2))
+    for (let i = -span; i < span; ) {
+      const w = 8 + dice(6),
+        u = 237 + i,
+        v = 199 + j * 6
+      const a = pick([C[4], C[5], C[4], C[5], S[6]])
+      r(C[2], u, v, w, 6)
+      r(a, u, v, w - 1, 5)
+      r(C[6], u + 1, v, w - 3)
+      r(C[3], u, v)
+      r(C[3], u + w - 2, v + 4)
+      if (!dice(3)) r(C[3], u + 2 + dice(4), v + 2, 2)
+      i += w
+    }
+  }
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 16; i++) tree(g, i * 34 + dice(9), 27 + j * 28 + dice(15), 1.33, j - 2)
+  for (const x of [11, 47, 437, 479]) tree(g, x, 172, 1.68)
+  tree(g, 231, 106, 1.54)
+  townHall(g, 136, 158)
+  building(g, 336, 154, 150, true)
+  for (const i of [0, 1]) for (let j = 0; j < 3; j++) bush((i ? 421 : 18) + j * 18, 181, 17, 12, pick([R, V, C]))
+  for (const x of [62, 405]) streetlight(g, x, 209)
+  for (let j = 0; j < 4; j++) {
+    bush(206 + j * 17, 139, 12, 9, j % 2 ? V : R)
+    bush(210 + j * 16, 151, 11, 8, j % 2 ? C : Y)
+  }
+  fountain(g, 235, 161)
+  for (const x of [98, 324]) {
+    shadow(x + 25, 244, 30, 5)
+    for (const u of [x + 3, x + 42]) beam(u, 218, 5, 27)
+    for (const j of [0, 1, 2]) plank(x, 217 + j * 8, 52, 7, W, 4)
+  }
+  for (let i = 0; i < 11; i++) {
+    bush(53 + i * 14, 264 + dice(8), 12, 9, pick([R, C, Y]))
+    bush(287 + i * 14, 264 + dice(8), 12, 9, pick([V, C, R]))
+  }
+  fence(g, 65, 284, 13)
+  fence(g, 286, 284, 13)
+  for (const x of [17, 447]) tree(g, x, 283, 1.75)
+  for (const x of [8, 68, 127, 162, 314, 370, 435, 470]) tree(g, x, 349, 1.29)
+  waypost(g, 272, 246, true)
+  for (const x of [188, 307]) streetlight(g, x, 275)
+  for (const x of [17, 437]) for (let i = 0; i < 4; i++) tuft(x + 14 * i, 305 + dice(15), 17, 16)
+  if (night) shine(235, 166, 49, 40, 0.59)
   return g.finish()
 }

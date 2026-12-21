@@ -26,3 +26,16 @@ export const windows = {
   room: windowPlan(102, 24, 122, 72, 19, 3, 66, [188, 46], [149, 83, 0.66]),
   desk: windowPlan(140, 16, 200, 136, 28, 5, 99, [282, 67], [225, 125, 1.12]),
 }
+
+// Clear panes used by the joinery and the indoor rain mask, in native pixels.
+function casement(x, y, columns) {
+  return Array.from({ length: columns }, (_, i) => [
+    [x + 21 * i, y, 18, 25],
+    [x + 21 * i, y + 28, 18, 25],
+  ]).flat()
+}
+export const glassPanes = {
+  florist: [...casement(65, 33, 3), ...casement(355, 33, 3)],
+  cottage: casement(68, 33, 4),
+  hall: [...casement(98, 33, 3), ...casement(322, 33, 3)],
+}

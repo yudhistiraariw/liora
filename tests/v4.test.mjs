@@ -5,7 +5,10 @@ import { face, moods } from '../public/faces.js'
 
 const locations = [
   ['town', '', 'town', false],
-  ['town', 'shop', 'shop', true],
+  ['florist', '', 'shop', true],
+  ['plaza', '', 'plaza', false],
+  ['cottage', '', 'cottage', true],
+  ['hall', '', 'hall', true],
   ['room', '', 'room', true],
   ['desk', '', 'desk', true],
   ['town', 'coast', 'coast', false],

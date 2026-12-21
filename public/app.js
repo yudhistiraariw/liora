@@ -29,8 +29,12 @@ const overlay = $('#overlay')
 const air = $('#air')
 const textButton = (act, label, style = '') =>
   '<button class="btn ' + style + '" data-act="' + act + '">' + label + '</button>'
+const wayIcon = (id) =>
+  typeof id === 'number'
+    ? sprite(id)
+    : '<i aria-hidden="true" class="sprite way-icon ' + id + '-icon"></i>'
 const box = (act, id, label = '', style = '') =>
-  '<button class="tile ' + style + '" data-act="' + act + '">' + sprite(id) + label + '</button>'
+  '<button class="tile ' + style + '" data-act="' + act + '">' + wayIcon(id) + label + '</button>'
 const square = (act, name, title) =>
   '<button class="tile square" aria-label="' +
   title +
@@ -260,7 +264,7 @@ function drawHUD() {
     '</button>'
   const outside =
     !sender() && scene === 'room'
-      ? '<button class="tile outside" data-act="town">' + sprite(1, 32) + 'Ke Kota</button>'
+      ? '<button class="tile outside" data-act="walk:town">' + sprite(2, 32) + 'Keluar</button>'
       : ''
   const tools =
     (sender()
@@ -282,22 +286,49 @@ function drawHUD() {
     icon('clock', 16) +
     clock() +
     '</span></span><i class="arrow"></i></button>'
-  let actions = town
-    ? !sender()
-      ? '<button class="tile gold" data-act="coast">' +
-        tool(sky.rain ? 5 : 4, 61) +
-        (sky.rain ? 'Embun' : 'Tepi Laut') +
-        '</button>' +
-        box('frames', 7, 'Bingkai') +
-        box('visit', 2, 'Pulang')
-      : box('job', 0, '<span>Antar<span class="long"> Pesanan</span></span>', 'gold') +
-        box('shop', 1, 'Toko Bunga') +
-        box('visit', 2, 'Kamar')
-    : sender()
-      ? box('town', 1, 'Ke Kota') + box('list', 7, 'Hadiahku')
-      : box('list', 4, 'Hadiah' + (sealed().length ? ' (' + sealed().length + ')' : ''), 'gold') +
-        box('flowers', 7, 'Bungaku') +
-        box('gallery', 8, 'Galeri')
+  const walkTo = (target, id, label, style = '') => box('walk:' + target, id, label, style)
+  const toVillage = walkTo('plaza', 'hall', 'Ke Desa')
+  const villageExit = walkTo('plaza', 'hall', 'Keluar')
+  const homeExit = walkTo('town', 2, 'Keluar')
+  let title = sender() ? 'Kamar Dia' : 'Kamarku'
+  let actions = sender()
+    ? homeExit + box('list', 7, 'Hadiahku')
+    : box('list', 4, 'Hadiah' + (sealed().length ? ' (' + sealed().length + ')' : ''), 'gold') +
+      box('flowers', 7, 'Bungaku') +
+      box('gallery', 8, 'Galeri')
+  if (town) {
+    title = 'Bukit Liora'
+    actions =
+      (sender()
+        ? box('job', 0, '<span>Antar<span class="long"> Pesanan</span></span>', 'gold')
+        : '<button class="tile gold" data-act="coast">' +
+          tool(sky.rain ? 5 : 4, 61) +
+          (sky.rain ? 'Embun' : 'Tepi Laut') +
+          '</button>') +
+      toVillage +
+      box('visit', 2, sender() ? 'Kamar' : 'Pulang')
+  } else if (scene === 'plaza') {
+    title = 'Alun-alun'
+    actions =
+      walkTo('hall', 'hall', 'Balai Desa') +
+      walkTo('florist', 1, 'Toko Bunga', 'gold') +
+      walkTo('town', 2, 'Ke Rumah')
+  } else if (scene === 'florist') {
+    title = 'Toko Bunga'
+    actions =
+      villageExit +
+      walkTo('counter', 7, sender() ? 'Pilih Bunga' : 'Bingkai', 'gold') +
+      box('browse', 'book', 'Arti Bunga')
+  } else if (scene === 'hall') {
+    title = 'Balai Desa'
+    actions = villageExit + walkTo('board', 'book', 'Papan Desa', 'gold') + box('pair', 4, 'Berdua')
+  } else if (scene === 'cottage') {
+    title = sender() ? 'Rumahku' : 'Rumah Dia'
+    actions =
+      homeExit +
+      walkTo('journal', 'book', 'Hadiah') +
+      (sender() ? walkTo('job', 0, 'Antar', 'gold') : '')
+  } else if (scene === 'desk') title = 'Meja Bunga'
   if (scene === 'desk')
     actions =
       box('back-room', 2, 'Kamar') +
@@ -318,7 +349,7 @@ function drawHUD() {
         '</button>') +
     outside +
     '<div class="sign"><i></i><i></i>' +
-    (town ? 'Kota Liora' : scene === 'desk' ? 'Meja Bunga' : sender() ? 'Kamar Dia' : 'Kamarku') +
+    title +
     '</div><nav class="dock">' +
     actions +
     '</nav>'
@@ -334,6 +365,7 @@ function drawScene() {
     walking = null
     stopDesk?.()
     sceneKey = key
+    const from = world.dataset.scene
     world.dataset.scene = scene
     if (scene === 'desk') {
       world.innerHTML = '<div class="scenery room ' + (night ? 'night' : '') + '"></div>'
@@ -348,11 +380,13 @@ function drawScene() {
           if (!busy && !screen) perform(action)
         },
         () => express(null),
+        from,
       )
+      if (from && from !== scene) walking.map.classList.add('arriving')
       if (expression !== null) walking.express(expression)
     }
     air.innerHTML =
-      scene === 'town'
+      scene === 'town' || scene === 'plaza'
         ? Array.from(
             { length: 18 },
             (_, i) =>
@@ -366,7 +400,7 @@ function drawScene() {
           ).join('')
         : ''
   }
-  if (scene === 'town') return
+  if (scene !== 'room' && scene !== 'desk') return
   const gifts = received().sort((a, b) => a.place - b.place)
   page = clamp(page, 0, Math.max(0, Math.ceil(gifts.length / 3) - 1))
   const visible = gifts.slice(page * 3, page * 3 + 3)
@@ -404,7 +438,7 @@ function drawScene() {
         msg +
         '</h2>' +
         (sender()
-          ? textButton('shop', 'Pilih bunga', 'gold')
+          ? textButton('plaza', 'Ke alun-alun', 'gold')
           : solo()
             ? textButton('switch', 'Jadi pengirim', 'gold')
             : textButton('pair', 'Pasangan')) +
@@ -479,11 +513,11 @@ function guide() {
   dialog(
     'guide',
     'Cara bermain',
-    '<div class="stack"><h3>Jalan-jalan</h3><p>Ketuk jalan atau lantai untuk berjalan. Geser joystick kiri bawah, atau tekan WASD atau tombol panah. Ketuk toko, motor, atau pintu hati untuk menghampirinya. Di kamar, ketuk meja untuk melihat lebih dekat. Tombol E membuka interaksi di dekatmu.</p><h3>1. Antar pesanan</h3><p>Tekan rem sebelum motor sejajar dengan tanda tujuan. Upah dasarnya 10 koin. Semakin dekat, semakin besar tipnya.</p>' +
-      '<h3>2. Kirim bunga</h3><p>Di toko, ketuk bunga untuk membaca maknanya. Tambahkan tangkai dan geser kelopak untuk merangkai buket. Koin terpakai saat dikirim.</p>' +
+    '<div class="stack"><h3>Jalan-jalan</h3><p>Ketuk jalan atau lantai untuk berjalan. Geser joystick kiri bawah, atau tekan WASD atau tombol panah. Di Bukit Liora, ketuk pintu kuning untuk masuk ke rumah pengirim atau pintu hati untuk masuk ke kamar penerima. Ketuk Ke Desa atau ikuti jalan ke bawah untuk pindah peta. Di kamar, ketuk meja untuk melihat lebih dekat. Tombol E membuka interaksi di dekatmu.</p><h3>1. Antar pesanan</h3><p>Tekan rem sebelum motor sejajar dengan tanda tujuan. Upah dasarnya 10 koin. Semakin dekat, semakin besar tipnya.</p>' +
+      '<h3>2. Kirim bunga</h3><p>Dari alun-alun, masuki Toko Bunga. Dekati kasir atau ketuk Pilih Bunga. Baca arti bunga di rak. Tambahkan tangkai dan geser kelopak untuk merangkai buket. Koin terpakai saat dikirim.</p>' +
       '<h3>3. Buka hadiah</h3><p>Ketuk potret kiri atas untuk berganti peran saat main sendiri. Di kamar penerima, buka hadiah untuk memulai waktu bunga.</p>' +
       '<h3>4. Rawat dan kenang</h3><p>Ketuk vas lalu tangkai untuk membaca makna. Perhatikan air, tanah, dan cahaya. Waktu terus berjalan saat game ditutup. Cari kupu-kupu di pagi atau siang hari dan kunang-kunang saat senja atau malam. Ketuk Potret saat ia hinggap. Foto dan galeri menjadi milik penerima di browser ini.</p>' +
-      '<h3>5. Jelajahi kota</h3><p>Ketuk Ke Kota atau pintu kamar untuk keluar. Sebagai penerima, main di Tepi Laut dan pilih bingkai foto di toko bunga. Pintu hati membawamu pulang.</p>' +
+      '<h3>5. Jelajahi kota</h3><p>Keluar lewat jalan di bawah atau ketuk Keluar. Balai Desa punya bacaan bunga hari ini. Sebagai penerima, main di Tepi Laut dan pilih bingkai foto di kasir toko bunga.</p>' +
       '<h3>6. Cuaca dan embun</h3><p>Ketuk Cuaca dan pilih kotamu. Saat hujan, tangkap 6 tetes di tepi laut untuk bonus kelopak dan embun. Pakai embun di Rawat agar air berkurang lebih lambat selama 12 jam.</p>' +
       '<h3>7. Ekspresi dan suara</h3><p>Ketuk wajah di kanan bawah saat berada di kota atau kamar. Pilih ekspresi untuk ditampilkan ke pasangan. Ekspresi langsung hilang saat kamu melangkah. Atur volume musik, hujan dan efek secara terpisah di Pengaturan.</p>' +
       textButton('close', 'Mengerti', 'gold') +
@@ -673,7 +707,9 @@ async function finishRide() {
       '</div><div class="split"><b>Saldo sekarang</b>' +
       money(state.coins) +
       '</div></div>' +
-      textButton('shop', 'Ke toko bunga', 'gold') +
+      (scene === 'florist'
+        ? textButton('close', 'Kembali ke toko', 'gold')
+        : textButton('plaza', 'Ke alun-alun', 'gold')) +
       textButton('job', 'Antar lagi') +
       '</div>',
   )
@@ -718,7 +754,56 @@ function story(f, link = false) {
     '</div>'
   )
 }
+function villageBoard() {
+  const date = new Date()
+  const i =
+    Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000) % flowers.length
+  const day = date.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })
+  dialog(
+    'board',
+    'Papan Desa',
+    '<div class="stack textcenter"><div class="subtle">' +
+      day +
+      '</div><h2>Bunga hari ini</h2><div>' +
+      blossom(i, 92) +
+      '</div>' +
+      story(i, true) +
+      '<p class="small">Toko bunga ada di sebelah kanan balai. Jalan di selatan alun-alun menuju Bukit Liora.</p>' +
+      textButton('close', 'Kembali ke balai', 'gold') +
+      '</div>',
+  )
+}
+function browse(index) {
+  if (!flowers[index]) return
+  const list = flowers
+    .map(
+      (f, i) =>
+        '<button class="slot ' +
+        (index === i ? 'selected' : '') +
+        '" aria-label="' +
+        f.name +
+        '" data-act="browse:' +
+        i +
+        '">' +
+        blossom(i, 43) +
+        '</button>',
+    )
+    .join('')
+  dialog(
+    'browse',
+    'Arti Bunga',
+    '<div class="stack"><div class="shelf">' +
+      list +
+      '</div><div class="textcenter">' +
+      blossom(index, 90) +
+      '</div>' +
+      story(index, true) +
+      textButton('close', 'Kembali ke toko', 'gold') +
+      '</div>',
+  )
+}
 function shop() {
+  if (!sender() || scene !== 'florist') return
   const item = flowers[variety]
   const list = flowers
     .map(
@@ -815,7 +900,7 @@ function shop() {
 }
 async function sendGift() {
   draft ??= randomId()
-  await mutate({ type: 'send', id: draft, kind: draftKind, stems })
+  await mutate({ type: 'send', scene, id: draft, kind: draftKind, stems })
   stems = []
   draft = null
   chime([440, 554, 659, 880])
@@ -828,7 +913,7 @@ async function sendGift() {
       (solo()
         ? textButton('switch', 'Jadi penerima', 'gold')
         : textButton('visit', 'Lihat kamar', 'gold')) +
-      textButton('town', 'Kembali ke kota') +
+      textButton('plaza', 'Kembali ke alun-alun') +
       '</div>',
   )
 }
@@ -1214,7 +1299,27 @@ async function gallery(id) {
 
 async function act(key, value) {
   const n = Number(value)
-  if (expression !== null && ['town', 'visit', 'desk', 'coast', 'start'].includes(key)) express(null)
+  if (
+    expression !== null &&
+    [
+      'town',
+      'visit',
+      'desk',
+      'back-room',
+      'coast',
+      'start',
+      'plaza',
+      'hall',
+      'florist',
+      'cottage',
+    ].includes(key)
+  )
+    express(null)
+  if (
+    ['format', 'pick', 'add', 'undo', 'send'].includes(key) &&
+    (screen !== 'shop' || scene !== 'florist' || !sender())
+  )
+    return
   switch (key) {
     case 'close':
       return close()
@@ -1225,6 +1330,27 @@ async function act(key, value) {
       role = sender() ? 'receiver' : 'sender'
       set('role', role)
       return changeRole()
+    case 'walk':
+      return walking?.approach(value)
+    case 'plaza':
+      scene = 'plaza'
+      return close()
+    case 'hall':
+    case 'florist':
+      if (scene !== 'plaza') return
+      scene = key
+      if (key === 'florist') chime([784, 1047, 1319])
+      return close()
+    case 'cottage':
+      if (scene !== 'town') return
+      scene = 'cottage'
+      return close()
+    case 'board':
+      if (scene === 'hall') return villageBoard()
+      return
+    case 'journal':
+      if (scene === 'cottage') return inbox()
+      return
     case 'desk':
       scene = 'desk'
       return close()
@@ -1317,7 +1443,15 @@ async function act(key, value) {
       return finishRide()
     case 'brake':
       return brake()
-    case 'shop':
+    case 'browse':
+      if (scene === 'florist') return browse(n || 0)
+      return
+    case 'counter':
+    case 'blooms':
+    case 'buds':
+      if (scene !== 'florist') return
+      if (!sender()) return key === 'counter' ? frames(activity()) : browse(key === 'blooms' ? 0 : 2)
+      if (!stems.length && key !== 'counter') draftKind = key === 'blooms' ? 0 : 1
       return shop()
     case 'format':
       if (n !== draftKind) {
@@ -1514,7 +1648,7 @@ watchWeather(() => {
 })
 plantReady
   .then(() => {
-    if (scene !== 'town') drawScene()
+    if (scene === 'room' || scene === 'desk') drawScene()
     if (screen === 'opening') paint($('.plant'), currentGift(), { wrap: currentGift().kind === 0 })
     if (screen === 'see') inspect()
     if (screen === 'shop' && stems.length) paint($('.plant'), giftDraft(), { wrap: !draftKind })

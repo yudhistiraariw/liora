@@ -1,6 +1,9 @@
 // Original Liora score. A digit is a scale degree (0 = tonic), each cell an eighth note.
 // Dashes sustain the previous note. Dots leave space between phrases.
 const pieces = {
+  plaza: [92, 'reed', '4-6-74-2 3--2.012 3-5-64-2 1---..12 4-6-789- 7-5-432- 3-2-1-21 0----...'],
+  hall: [74, 'harp', '0---247- 5---4-2- 1-24-542 3---..1- 0-2-7-54 6--4-2-- 3---21-2 0----...'],
+  cottage: [78, 'felt', '4---2-1- 0---.24- 3-4-542- 1---..01 2-4-7-6- 5-4-2-4- 3--2-1-- 0----...'],
   town: [88, 'reed', '4-2-1-2- 4--5764. 5-2-012- 1---..12 3-5-9875 4--2124. 3-201-6- 4---..2.'],
   shop: [93, 'bell', '2.4.7-64 6-42.12. 3.5.2-10 1-----.. 3.5.7-89 7-4.2--. 3.5.4-31 2-----..'],
   room: [68, 'felt', '2---4-7- 6--42--- 5---320- 1-----.. .3257--5 4---1-2- 3--201-- 0-----..'],
@@ -15,7 +18,7 @@ const scale = [0, 2, 4, 5, 7, 9, 11]
 const pitch = (root, d) => root + 12 * Math.floor(d / 7) + scale[((d % 7) + 7) % 7]
 
 export function arrangement(scene, screen, sky) {
-  let place = scene
+  let place = scene === 'florist' ? 'shop' : scene
   if (screen === 'ride') place = 'ride'
   else if (screen === 'shop') place = 'shop'
   else if (screen === 'coast' || screen === 'reward') place = 'coast'
@@ -40,7 +43,7 @@ export function arrangement(scene, screen, sky) {
     hazy,
     lead,
     tune: line.split(' '),
-    inside: ['desk', 'room', 'shop'].includes(place),
+    inside: ['desk', 'room', 'shop', 'hall', 'cottage'].includes(place),
     storm: sky.weather === 'storm',
     phase: sky.phase,
   }
@@ -170,7 +173,7 @@ export function scoreStep(a, step) {
   const bar = measure % 8
   const part = Math.floor(measure / 8)
   const degree = chords[measure % 16]
-  const busy = ['town', 'ride', 'shop'].includes(a.place)
+  const busy = ['town', 'plaza', 'ride', 'shop'].includes(a.place)
   const notes = []
   const put = (name, d, vol, length, delay = 0) =>
     notes.push([name, pitch(a.root, d), vol, length, delay])

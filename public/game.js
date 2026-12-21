@@ -88,6 +88,7 @@ export function apply(state, role, action, now = Date.now()) {
     check(Number.isInteger(action.index) && (state.petals ?? 0) >= frameCosts[action.index])
     state.frame = action.index
   } else if (type === 'send') {
+    check(action.scene === 'florist', 'Masuk ke toko bunga di alun-alun lebih dulu.')
     const { kind, stems } = action
     check([0, 1, 2].includes(kind))
     check(Array.isArray(stems) && stems.length >= 1 && stems.length <= (kind === 0 ? 7 : 1))

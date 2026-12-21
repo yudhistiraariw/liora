@@ -1,4 +1,4 @@
-import { unit, windows } from './views.js'
+import { unit, windows, glassPanes } from './views.js'
 
 const scaled = (points) => points.map((row) => row.map((n) => n * unit))
 function interiorView(scene, vines) {
@@ -28,6 +28,22 @@ function interiorView(scene, vines) {
   }
 }
 const views = {
+  plaza: {
+    vines: scaled([
+      [260, 105, 19],
+      [410, 105, 15],
+    ]),
+  },
+  florist: {
+    vines: scaled([
+      [149, 36, 20],
+      [168, 24, 21],
+      [303, 28, 21],
+      [345, 36, 18],
+    ]),
+  },
+  cottage: { vines: scaled([[35, 33, 19]]) },
+  hall: { vines: [] },
   room: interiorView('room', [
     [72, 35, 22],
     [240, 31, 18],
@@ -52,8 +68,8 @@ const views = {
       [0, 102],
     ]),
     vines: scaled([
-      [159, 94, 16],
-      [315, 96, 23],
+      [169, 94, 16],
+      [303, 96, 23],
       [342, 102, 16],
       [459, 101, 20],
     ]),
@@ -253,11 +269,11 @@ function vine(ctx, [ox, oy, height], night, t, index) {
   }
   ctx.restore()
 }
-function clockHands(ctx) {
+function clockHands(ctx, x = 350.5, y = 40.5) {
   const now = new Date(),
     minutes = now.getMinutes()
   ctx.save()
-  ctx.translate(350.5 * unit, 40.5 * unit)
+  ctx.translate(x * unit, y * unit)
   ctx.fillStyle = '#492536'
   for (const [value, length] of [
     [now.getHours() / 12 + minutes / 720, 5],
@@ -315,6 +331,28 @@ function villageDetails(ctx, t, weather) {
   }
   ctx.restore()
 }
+function plazaDetails(ctx, t) {
+  clockHands(ctx, 136, 60)
+  ctx.save()
+  ctx.scale(unit, unit)
+  for (const sign of [-1, 1]) {
+    for (let j = 0; j < 12; j++) {
+      const u = (j / 12 + t * 1.2) % 1
+      ctx.fillStyle = j % 2 ? '#dbfff6' : '#73cbd8'
+      ctx.fillRect(
+        235 + sign * Math.round(5 + 14 * Math.sin(u * 1.58)),
+        Math.round(135 - 14 * u + 38 * u * u),
+        1,
+        2,
+      )
+    }
+    const k = (t * 2 + sign * 0.27) % 1
+    ctx.globalAlpha = 0.95 - k * 0.7
+    ctx.fillRect(235 + sign * 19 - k * 4, 161, 2 + k * 7, 1)
+    ctx.globalAlpha = 1
+  }
+  ctx.restore()
+}
 export function animateScenery(parent, scene, night) {
   const stopRain = rainLayer(parent, scene)
   const view = views[scene]
@@ -335,7 +373,9 @@ export function animateScenery(parent, scene, night) {
     const { weather, overcast } = game.dataset
     const currentMinute = Math.floor(Date.now() / 60000)
     const update = reduce.matches
-      ? previous < 0 || lastWeather !== weather || (scene === 'room' && minute !== currentMinute)
+      ? previous < 0 ||
+        lastWeather !== weather ||
+        (['plaza', 'room'].includes(scene) && minute !== currentMinute)
       : ms - previous > 48
     if (update && !document.hidden && !parent.closest('[inert]')) {
       const t = reduce.matches ? 0 : ms / 1000
@@ -343,13 +383,14 @@ export function animateScenery(parent, scene, night) {
       const cloudy = overcast === 'yes'
       ctx.save()
       if (cloudy) ctx.globalAlpha = 0.24
-      water(ctx, view, night || cloudy, t)
+      if (view.water) water(ctx, view, night || cloudy, t)
       ctx.restore()
       if (view.boat) sailboat(ctx, view.boat, night || cloudy, t)
       if (night && view.sky && !cloudy) nightSky(ctx, view.sky, t)
       view.vines.forEach((v, i) => vine(ctx, v, night, t, i))
       if (scene === 'town') villageDetails(ctx, t, weather)
       if (scene === 'room') clockHands(ctx)
+      if (scene === 'plaza') plazaDetails(ctx, t)
       previous = ms
       lastWeather = weather
       minute = currentMinute
@@ -376,6 +417,10 @@ function windowMask({ open, panes, beacon, height }) {
   }
 }
 const masks = { desk: windowMask(windows.desk), room: windowMask(windows.room) }
+for (const [scene, panes] of Object.entries(glassPanes)) {
+  const bounds = scaled(panes)
+  masks[scene] = { open: '', panes: bounds.map(pathRect), bounds }
+}
 const rand = (i) => {
   const x = Math.sin(i * 432.63 + 11) * 4756.234
   return x - Math.floor(x)
@@ -428,17 +473,25 @@ export function windowWeather(ctx, scene, sky, t) {
     ctx.fillStyle = '#12142f47'
     ctx.fillRect(0, 0, 1536, 525)
   }
-  const [x, y] = win.beacon
-  const glow = ctx.createRadialGradient(x, y, 0, x, y, 22)
-  glow.addColorStop(0, '#ffefad')
-  glow.addColorStop(0.24, '#ffb44977')
-  glow.addColorStop(1, '#f19a3300')
-  ctx.fillStyle = glow
-  ctx.fillRect(x - 22, y - 22, 44, 44)
+  if (win.beacon) {
+    const [x, y] = win.beacon
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, 22)
+    glow.addColorStop(0, '#ffefad')
+    glow.addColorStop(0.24, '#ffb44977')
+    glow.addColorStop(1, '#f19a3300')
+    ctx.fillStyle = glow
+    ctx.fillRect(x - 22, y - 22, 44, 44)
+  }
   // Scale the rain to the exterior, not to the dimensions of the whole screen.
   ctx.save()
   ctx.translate(win.bounds[0][0] - 20, 0)
-  precipitation(ctx, scene === 'desk' ? 780 : 540, scene === 'desk' ? 530 : 400, sky.weather, t)
+  precipitation(
+    ctx,
+    glassPanes[scene] ? 1350 : scene === 'desk' ? 780 : 540,
+    scene === 'desk' ? 530 : 400,
+    sky.weather,
+    t,
+  )
   ctx.restore()
   ctx.restore()
   if (sky.rain)
@@ -497,7 +550,7 @@ export function precipitation(ctx, width, height, weather, t, street = '') {
 export function rainLayer(parent, scene) {
   const canvas = document.createElement('canvas')
   canvas.className = 'downpour'
-  const indoor = !!windows[scene]
+  const indoor = !!masks[scene]
   canvas.width = indoor ? 1536 : 768
   canvas.height = indoor ? 1024 : 512
   parent.append(canvas)
