@@ -388,7 +388,6 @@ function drawScene() {
     el.dataset.act = 'see:' + g.id
     el.setAttribute('aria-label', 'Lihat ' + formats[g.kind])
     el.style.left = position + '%'
-    if (!desk) el.style.bottom = position * 1.15 + 'px'
     el.innerHTML = '<canvas width="360" height="360"></canvas>'
     stand.append(el)
     paint(el.firstElementChild, grow(structuredClone(g), now()))
@@ -467,7 +466,9 @@ function menu() {
       textButton('guide', 'Cara bermain') +
       '<div class="center small"><a target="_blank" rel="noopener" href="' +
       (localFile ? 'public/' : '') +
-      'karakter.html">Lembar karakter</a></div>' +
+      'karakter.html">Lembar karakter</a> · <a target="_blank" rel="noopener" href="' +
+      (localFile ? 'public/' : '') +
+      'pemandangan.html">Pemandangan</a></div>' +
       (localFile
         ? '<a href="Konsep.md">Catatan desain</a>'
         : '<div class="center small"><a href="/konsep" target="_blank">Catatan desain</a> · <a href="/unduh" download>Unduh proyek</a></div>') +
@@ -585,9 +586,7 @@ function job(repeat = false) {
 }
 function routeArt() {
   const { night, overcast } = climate()
-  return loadPicture(
-    overcast ? (night ? 'street-storm' : 'street-rain') : night ? 'street-night' : 'street',
-  )
+  return loadPicture('v6-street-' + (overcast ? (night ? 'storm' : 'rain') : night ? 'night' : 'day'))
 }
 async function startRide() {
   await Promise.all([routeArt().decode(), images.rider.decode()])
@@ -631,10 +630,10 @@ function drive(t) {
   ride.elapsed = elapsed
   const unit = Math.min(innerHeight, innerWidth * 1.3)
   const targetX = innerWidth * 0.29 + (ride.duration - elapsed) * unit * ride.speed
-  $('.street').style.backgroundPositionX = targetX - innerHeight * 1.41 + 'px'
+  $('.street').style.backgroundPositionX = targetX - innerHeight * (452 / 320) + 'px'
   $('.progress i').style.width = 100 * Math.min(elapsed / ride.duration, 1) + '%'
   document.querySelectorAll('.gate').forEach((gate, i) => {
-    gate.style.left = targetX - (2 - i) * innerHeight * 1.048 + 'px'
+    gate.style.left = targetX - (2 - i) * innerHeight * (336 / 320) + 'px'
   })
   if ((stop != null && t - ride.start >= (stop + 1.4) * 1000) || elapsed >= ride.duration + 1) {
     const difference = Math.abs(ride.duration - elapsed)

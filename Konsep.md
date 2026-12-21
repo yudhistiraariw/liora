@@ -1,8 +1,25 @@
 # Liora · Bunga untukmu
 
-Catatan desain game HP untuk pasangan LDR · Tahap 5
+Catatan desain game HP untuk pasangan LDR · Tahap 6
 
 Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memilih bunga untuk menyampaikan perasaan. Penerima merawat hadiah dalam waktu nyata. Perawatan yang baik bisa memperpanjang kesegaran bunga. Bunga juga bisa menua secara alami. Kapan melepaskan atau menyimpan tangkai menjadi keputusan penerima.
+
+## Versi 6 · Kota pesisir dan kamar perawat bunga
+
+### Arah seni lingkungan
+
+- Tujuh contoh visual pemain menjadi acuan. Kota mengambil bentuk atap bertingkat, kelompok pohon dengan tepi yang tidak rata, rumput berbunga, jalan tanah dan cahaya hangat dari jendela. Kamar memadukan sudut pandang dari atas, lantai papan hijau sage, kayu hangat dan warna persik. Siluet tiap perabot harus terbaca di layar kecil.
+- **Kota** punya dua penanda utama. Toko bunga beratap biru dengan kanopi bergaris dan pintu hijau. Rumah pasangannya beratap merah dengan pintu biru bermotif hati. Di kiri ada dermaga dan motor kurir. Kotak surat ada di antara kedua bangunan. Lentera menerangi jalan pada malam hari. Api unggun padam saat hujan atau salju.
+- **Kamar** memiliki rak buku dan botol, pot gantung, ilustrasi botani, piano, tempat tidur berselimut kotak-kotak serta jam dinding yang mengikuti perangkat pemain. Karpet di tengah menyisakan ruang agar pasangan bisa berjalan berdua. Ketuk pintu di kanan untuk keluar.
+- **Meja bunga** ada di bawah jendela. Ketuk meja untuk melihatnya dari dekat atau langsung ketuk hadiah untuk memeriksa bunga. Tiga rangkaian bisa dipajang sekaligus. Pemandangan laut, mercusuar, perahu, tirai dan warna meja konsisten saat berganti tampilan. Foto baru memakai latar meja yang baru. Foto lama tetap ada di galeri pemiliknya.
+- Jalur kurir memakai rumah dan toko yang sama dengan kota. Di tepi laut, panggung kayu menghadap mercusuar. Kegiatan, karakter, koleksi bunga, tarif dan aturan perawatan tetap seperti di tahap sebelumnya. Perabot tambahan merupakan dekorasi.
+
+### Melihat dan mengubah latar
+
+- **Pengaturan → [Pemandangan](public/pemandangan.html)** menampilkan lima lokasi tanpa tombol permainan. Pilih **Siang**, **Malam**, **Hujan** atau **Hujan malam**. Ketuk **Perbesar** dan geser untuk melihat detail. Pilihan di sini tidak memengaruhi sesi bermain.
+- Jalankan `node art/world.mjs` dengan Node.js 24 untuk menggambar ulang 20 PNG di `public/img/`. Sumber gambar ada di `art/scene.mjs`, `art/village.mjs`, `art/interior.mjs` dan `art/water.mjs`. Warna malam, langit mendung dan sorotan lampu dihitung saat gambar dibuat. Waktu fajar dan senja memakai lapisan warna tambahan di dalam game.
+- Kota, kamar dan meja memakai kisi 480 × 320 piksel. `public/layout.js` menyimpan batas area jalan dan tujuan setiap interaksi. `public/views.js` menentukan bukaan jendela dan enam panel kaca yang dipakai bersama oleh pembuat gambar dan animasi hujan. Sesuaikan koordinat ini bila memindahkan perabot atau mengubah ukuran jendela.
+- `public/weather.js` menggerakkan ombak, perahu, sulur, bintang jatuh, asap cerobong dan api. Saat hujan, kaca samping menampilkan tetes air dan bagian tengah memperlihatkan hujan di luar. Cuaca dan jam tetap mengikuti perangkat masing-masing sesuai pengaturan pemain.
 
 ## Versi 5 · Dua wajah Liora
 
@@ -116,8 +133,8 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 
 ## Riwayat dan pengujian
 
-- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0) dan [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v4 v4.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
-- Jalankan `node --test` di direktori utama dengan Node.js 24 untuk memeriksa aturan perawatan, kompatibilitas buket lama, hak akses, bonus hujan, waktu lokal, perubahan langit, aransemen musik, variasi ekspresi, posisi detail wajah dan gerakan karakter.
+- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0), [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0) dan [v6.0](https://github.com/yudhistiraariw/liora/tree/v6.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v5 v5.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
+- Jalankan `node --test` di direktori utama dengan Node.js 24 untuk memeriksa aturan perawatan, kompatibilitas buket lama, hak akses, bonus hujan, waktu lokal, perubahan langit, aransemen musik, variasi ekspresi, detail wajah, gerakan karakter, gambar latar, rute jalan dan batas jendela.
 
 ## Referensi visual kuncup
 

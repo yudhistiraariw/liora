@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1e3635" />
+    <title>Pemandangan Liora</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      body {
+        background:
+          repeating-linear-gradient(90deg, #b5d0b507 0 24px, transparent 24px 48px),
+          repeating-linear-gradient(#b5d0b507 0 24px, transparent 24px 48px), #1e3635;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        color: #fff1cd;
+        padding: clamp(14px, 2vw, 32px);
+      }
+      #game {
+        width: min(100%, 1060px);
+        height: auto;
+        min-width: 0;
+        overflow: visible;
+        user-select: auto;
+      }
+      header,
+      footer,
+      nav,
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      h1 {
+        font: 700 clamp(24px, 3vw, 38px) / 1 var(--pixel);
+        margin: 0;
+        color: #fff0c9;
+      }
+      header a,
+      .controls button {
+        background: #33544e;
+        color: #f6e9ce;
+        border: 2px solid #14292b;
+        font: 700 clamp(15px, 1.5vw, 19px) / 1 var(--pixel);
+        padding: 10px 13px;
+        border-radius: 9px;
+        text-decoration: none;
+        box-shadow:
+          inset 0 2px #ffffff23,
+          0 3px #122724;
+        min-height: 40px;
+      }
+      header a:hover,
+      .controls button:hover {
+        background: #446a5a;
+      }
+      .controls {
+        gap: 6px;
+      }
+      .controls [aria-pressed='true'],
+      .controls [aria-pressed='true']:hover {
+        background: #ffd27e;
+        color: #552d2e;
+        box-shadow:
+          inset 0 3px #fff2b4,
+          inset 0 -3px #d18a53,
+          0 3px #122724;
+      }
+      nav {
+        margin: 20px 0;
+        gap: 16px;
+      }
+      nav button {
+        flex: 1;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        font: 700 clamp(15px, 1.6vw, 21px) / 1 var(--pixel);
+        gap: 9px;
+        min-width: 0;
+        color: #d6dec4;
+      }
+      nav button img {
+        width: 100%;
+        aspect-ratio: 2.45;
+        object-fit: cover;
+        object-position: center 45%;
+        border: 3px solid #142527;
+        border-radius: 8px;
+        image-rendering: pixelated;
+      }
+      nav button[aria-pressed='true'] img,
+      nav button:hover img {
+        border-color: #ffd27e;
+      }
+      nav button[aria-pressed='true'] {
+        color: #ffd27e;
+      }
+      #frame {
+        margin: 0;
+        background: #102729;
+        border: 5px solid #111f24;
+        border-radius: 10px;
+        box-shadow:
+          inset 0 0 0 2px #79503c,
+          0 5px #142627;
+        overflow: auto;
+      }
+      #scene {
+        margin: auto;
+        position: relative;
+        width: min(100%, var(--width));
+        cursor: zoom-in;
+      }
+      #view {
+        width: 100%;
+        height: auto;
+        display: block;
+        image-rendering: pixelated;
+      }
+      #frame.zoom {
+        max-height: 72dvh;
+      }
+      #frame.zoom #scene {
+        width: max(150%, 960px);
+        cursor: zoom-out;
+      }
+      footer {
+        margin-top: 20px;
+      }
+      footer p {
+        margin: 0;
+        font-size: 15px;
+        color: #d8e1c6;
+      }
+      #zoom {
+        white-space: nowrap;
+      }
+      @media (max-width: 700px) {
+        header {
+          flex-wrap: wrap;
+        }
+        header .controls {
+          order: 3;
+          flex-basis: 100%;
+          margin-top: 6px;
+          align-items: stretch;
+        }
+        header .controls button {
+          flex: 1;
+          padding: 9px 5px;
+        }
+        header .controls button:last-child {
+          flex: 1.6;
+        }
+        nav {
+          gap: 6px;
+          align-items: flex-start;
+        }
+        nav button {
+          font-size: 14px;
+          display: flex;
+          flex-direction: column;
+        }
+        nav button img {
+          aspect-ratio: 1.15;
+        }
+        footer {
+          align-items: flex-start;
+        }
+        footer p {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="game">
+      <header>
+        <h1>Pemandangan Liora</h1>
+        <div class="controls" role="group" aria-label="Waktu dan cuaca">
+          <button data-mode="day">Siang</button>
+          <button data-mode="night">Malam</button>
+          <button data-mode="rain">Hujan</button>
+          <button data-mode="storm">Hujan malam</button>
+        </div>
+        <a id="play" href="./">Mainkan ↗</a>
+      </header>
+      <nav aria-label="Lokasi">
+        <button data-place="town"><img alt="" />Kota</button>
+        <button data-place="room"><img alt="" />Kamar</button>
+        <button data-place="desk"><img alt="" />Meja bunga</button>
+        <button data-place="street"><img alt="" />Jalur kurir</button>
+        <button data-place="coast"><img alt="" />Tepi laut</button>
+      </nav>
+      <figure id="frame">
+        <div id="scene"><img id="view" alt="" /></div>
+      </figure>
+      <footer>
+        <p id="note" aria-live="polite"></p>
+        <div class="controls"><button id="zoom" aria-pressed="false">Perbesar +</button></div>
+      </footer>
+    </main>
+    <script>
+      const root = document.getElementById('game'),
+        frame = document.getElementById('frame'),
+        scene = document.getElementById('scene'),
+        zoom = document.getElementById('zoom'),
+        view = document.getElementById('view')
+      const about = {
+        town: 'Jalan tanah menghubungkan dermaga, toko bunga, dan rumah berpintu biru.',
+        room: 'Papan hijau sage, selimut kotak-kotak, dan jam dinding yang mengikuti jam perangkatmu.',
+        desk: 'Dari meja bunga, kamu bisa melihat perahu layar melintas di depan mercusuar.',
+        street: 'Di jalur kurir, pagar tujuan akan muncul di depan pintu saat kamu mengantar pesanan.',
+        coast: 'Saat hujan, penerima bisa menampung embun di dermaga untuk merawat bunga.',
+      }
+      let place = 'town',
+        mode = 'day',
+        weather,
+        stop
+      const locations = document.querySelectorAll('[data-place]'),
+        modes = document.querySelectorAll('[data-mode]')
+      const local = location.protocol === 'file:'
+      if (local) document.getElementById('play').href = '../Liora.html'
+      const src = (key) => 'img/v6-' + key + '-' + mode + '.png'
+      function enlarge(on) {
+        frame.classList.toggle('zoom', on)
+        zoom.setAttribute('aria-pressed', on)
+        zoom.textContent = on ? 'Perkecil −' : 'Perbesar +'
+        if (on) {
+          frame.scrollLeft = (frame.scrollWidth - frame.clientWidth) / 2
+          frame.scrollTop = (frame.scrollHeight - frame.clientHeight) / 2
+        }
+      }
+      zoom.onclick = scene.onclick = () => enlarge(!frame.classList.contains('zoom'))
+      function show() {
+        stop?.()
+        scene.querySelectorAll('canvas').forEach((c) => c.remove())
+        const night = mode === 'night' || mode === 'storm',
+          rain = mode === 'rain' || mode === 'storm'
+        root.dataset.phase = night ? 'night' : 'day'
+        root.dataset.weather = rain ? 'rain' : 'clear'
+        root.dataset.overcast = rain ? 'yes' : 'no'
+        const ratio = place === 'coast' ? 1 : place === 'street' ? 2.1 : 1.5
+        scene.style.setProperty('--width', ratio * 63 + 'dvh')
+        view.style.aspectRatio = ratio
+        view.src = src(place)
+        let label = ''
+        for (const button of locations) {
+          const key = button.dataset.place
+          button.firstElementChild.src = src(key)
+          button.setAttribute('aria-pressed', key === place)
+          if (key === place) label = button.textContent
+        }
+        for (const button of modes) {
+          button.setAttribute('aria-pressed', button.dataset.mode === mode)
+          if (button.dataset.mode === mode) label += ' · ' + button.textContent
+        }
+        view.alt = label
+        document.getElementById('note').textContent = about[place]
+        if (weather)
+          stop = ['town', 'room', 'desk'].includes(place)
+            ? weather.animateScenery(scene, place, night)
+            : weather.rainLayer(scene, place === 'street' ? 'road' : 'coast')
+      }
+      for (const b of locations)
+        b.onclick = () => {
+          place = b.dataset.place
+          enlarge(false)
+          show()
+        }
+      for (const b of modes)
+        b.onclick = () => {
+          mode = b.dataset.mode
+          show()
+        }
+      show()
+      if (!local)
+        import('./weather.js').then((module) => {
+          weather = module
+          show()
+        })
+      // Offline version of the ZIP loads the bundled sky here.
+    </script>
+  </body>
+</html>

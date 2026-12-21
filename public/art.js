@@ -4,7 +4,7 @@ import { climate } from './climate.js'
 import { windowWeather } from './weather.js'
 
 export const images = {}
-for (const name of ['flowers', 'buds', 'opening', 'goods', 'caretools', 'night', 'room', 'rider'])
+for (const name of ['flowers', 'buds', 'opening', 'goods', 'caretools', 'v6-desk-day', 'rider'])
   loadPicture(name)
 export function loadPicture(name) {
   if (!images[name]) {
@@ -310,18 +310,21 @@ export async function photo(gift, night, wrap, frame = 0) {
 }
 export async function photoCanvas(gift, night, wrap, frame = 0) {
   const sky = climate()
-  const background = sky.overcast ? loadPicture('desk-overcast') : night ? images.night : images.room
+  const background = loadPicture(
+    'v6-desk-' + (sky.overcast ? (night ? 'storm' : 'rain') : night ? 'night' : 'day'),
+  )
   await Promise.all([background.decode(), plantReady])
   const canvas = document.createElement('canvas')
   const plant = document.createElement('canvas')
   plant.width = plant.height = canvas.width = canvas.height = 768
   const ctx = canvas.getContext('2d')
-  ctx.drawImage(background, 341, 130, 854, 854, 0, 0, 768, 768)
   ctx.save()
+  ctx.imageSmoothingEnabled = false
   ctx.scale(768 / 854, 768 / 854)
   ctx.translate(-341, -130)
+  ctx.drawImage(background, 0, 0, 1536, 1024)
   if (sky.overcast) {
-    ctx.fillStyle = night ? '#14103970' : '#2936691e'
+    ctx.fillStyle = '#29366915'
     ctx.fillRect(0, 0, 1536, 1024)
     windowWeather(ctx, 'desk', sky, performance.now() / 1000)
   } else if (sky.phase === 'dawn' || sky.phase === 'dusk') {

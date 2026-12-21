@@ -1,65 +1,8 @@
 import { showMark, pose, validMood } from './faces.js'
 import { clamp } from './game.js'
 import { animateScenery } from './weather.js'
+import { floors, spots } from './layout.js'
 
-// Coordinates are in map pixels. Each point is the contact point of the player's feet.
-const floors = {
-  town: [
-    [112, 691],
-    [245, 600],
-    [255, 429],
-    [398, 348],
-    [359, 461],
-    [371, 499],
-    [811, 499],
-    [846, 528],
-    [892, 496],
-    [1067, 472],
-    [1080, 378],
-    [1228, 222],
-    [1268, 218],
-    [1175, 355],
-    [1224, 458],
-    [1222, 558],
-    [1436, 653],
-    [1380, 730],
-    [1210, 753],
-    [1127, 816],
-    [438, 816],
-    [312, 753],
-    [228, 703],
-  ],
-  room: [
-    [99, 718],
-    [320, 657],
-    [526, 587],
-    [756, 521],
-    [899, 464],
-    [1214, 567],
-    [1353, 576],
-    [1412, 557],
-    [1467, 580],
-    [1264, 728],
-    [1112, 816],
-    [423, 816],
-    [271, 782],
-  ],
-}
-const spots = {
-  town: [
-    ['coast', 'Tepi laut', 241, 319, 304, 434, 155, 109, 'coast'],
-    ['shop', 'Toko bunga', 765, 378, 761, 517, 139, 131, 'shop'],
-    ['job', 'Antar pesanan', 429, 420, 430, 525, 162, 123, 'job'],
-    ['visit', 'Kunjungi kamar', 1394, 462, 1354, 641, 147, 148, 'home'],
-    ['pair', 'Main berdua', 1054, 401, 1037, 517, 68, 108],
-    ['cat', 'Sapa kucing', 855, 467, 854, 561, 92, 95],
-  ],
-  room: [
-    ['desk', 'Meja bunga', 487, 410, 564, 605, 541, 130, 'desk'],
-    ['cat', 'Sapa kucing', 1175, 326, 1095, 565, 122, 84],
-    ['town', 'Kembali ke kota', 1486, 417, 1396, 599, 99, 225, 'exit'],
-  ],
-}
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 const keys = {
   ArrowLeft: [-1, 0],
@@ -77,7 +20,7 @@ function nearestOnSegment([x, y], [ax, ay], [bx, by]) {
   const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
   return [ax + t * dx, ay + t * dy]
 }
-function onFloor(p, points) {
+export function onFloor(p, points) {
   let inside = false
   let best,
     shortest = Infinity
@@ -97,7 +40,7 @@ function onFloor(p, points) {
   return inside ? p : best
 }
 // A visibility graph keeps tap-to-walk paths inside even the narrow side streets.
-function route(from, to, floor) {
+export function route(from, to, floor) {
   const path = [from, onFloor(to, floor), ...floor]
   const cost = path.map(() => Infinity)
   const via = []
@@ -281,7 +224,7 @@ export function walk(root, scene, role, night, trigger, onWalk) {
           job: '<i class="mark"></i>',
           shop: '<i class="flower" style="--col:1;--row:1;--size:34px"></i>',
           home: '<i class="pixel-heart"></i>',
-          exit: '←',
+          exit: '↑',
           desk: '<i class="magnify"></i>',
         }
         el.innerHTML = '<div class="bubble">' + symbols[marker] + '</div>'
@@ -339,7 +282,7 @@ export function walk(root, scene, role, night, trigger, onWalk) {
   function camera() {
     const focus = scene === 'room' ? p[0] - Math.min((width / scale) * 0.14, 95) : p[0]
     mapX = clamp(width / 2 - focus * scale, width - 1536 * scale, 0)
-    mapY = clamp(height * 0.653 - p[1] * scale, height - 1024 * scale, 0)
+    mapY = clamp(height * 0.72 - p[1] * scale, height - 1024 * scale, 0)
     map.style.transform =
       'translate3d(' + Math.round(mapX) + 'px,' + Math.round(mapY) + 'px,0) scale(' + scale + ')'
   }

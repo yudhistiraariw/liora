@@ -156,12 +156,15 @@ strong {
   background: center/100% 100% no-repeat;
 }
 
-.room {
-  background-image: url(img/room.png);
+.scenery.room {
+  background-image: var(--desk-art);
   width: max(100vw, 129dvh);
 }
-.room.night {
-  background-image: url(img/night.png);
+.map,
+.scenery,
+.street,
+.shore {
+  image-rendering: pixelated;
 }
 #air {
   overflow: hidden;
@@ -635,7 +638,7 @@ input {
   .scenery {
     width: max(100vw, 126dvh);
   }
-  .room {
+  .scenery.room {
     width: max(100vw, 118dvh);
   }
   .profile {
@@ -983,7 +986,7 @@ hr {
 .street {
   position: absolute;
   inset: 0;
-  background: url(img/street.png) repeat-x left top/auto 100%;
+  background: var(--street-art) repeat-x left top/auto 100%;
 }
 .bike {
   image-rendering: pixelated;
@@ -1214,20 +1217,17 @@ hr {
   cursor: crosshair;
 }
 .map.town {
-  background-image: url(img/plaza.png);
+  background-image: var(--town-art);
 }
 .map.room {
-  background-image: url(img/bedroom.png);
-}
-.map.room.night {
-  background-image: url(img/moonroom.png);
+  background-image: var(--room-art);
 }
 .weather {
   position: absolute;
   left: 0;
   top: 0;
   width: 100%;
-  height: 50%;
+  height: 100%;
   pointer-events: none;
   image-rendering: pixelated;
 }
@@ -1318,17 +1318,13 @@ hr {
   position: absolute;
   display: block;
 }
-.landmark.desk {
-  transform: rotate(-14deg);
-}
 .landmark.desk .bubble {
-  left: 52%;
+  left: 50%;
   bottom: 33%;
-  rotate: 14deg;
 }
 .landmark.desk.has-plants .bubble {
-  left: 53%;
-  bottom: -28%;
+  left: 50%;
+  bottom: -12%;
 }
 .landmark .bubble {
   width: 52px;
@@ -1336,8 +1332,12 @@ hr {
   bottom: 93%;
   transition: scale 0.18s;
 }
-.landmark.shop .bubble {
-  bottom: 84%;
+.landmark.shop .bubble,
+.landmark.frames .bubble {
+  bottom: 55%;
+}
+.landmark.town .bubble {
+  bottom: 37%;
 }
 .landmark.visit .bubble {
   bottom: 98%;
@@ -1457,9 +1457,9 @@ hr {
 }
 .on-desk {
   position: absolute;
-  left: 306px;
-  top: 474px;
-  width: 431px;
+  left: 294px;
+  top: 427px;
+  width: 455px;
   height: 0;
   pointer-events: none;
 }
@@ -1556,33 +1556,33 @@ hr {
 }
 
 /* Local light and weather */
-.map.town.night {
-  background-image: url(img/plaza-night.png);
+#game {
+  --town-art: url(img/v6-town-day.png);
+  --room-art: url(img/v6-room-day.png);
+  --desk-art: url(img/v6-desk-day.png);
+  --street-art: url(img/v6-street-day.png);
+  --coast-art: url(img/v6-coast-day.png);
 }
-/* Every activity paints from the same live sky. Keep effects below controls. */
-#game[data-phase='night'] .street {
-  background-image: url(img/street-night.png);
+#game[data-phase='night'] {
+  --town-art: url(img/v6-town-night.png);
+  --room-art: url(img/v6-room-night.png);
+  --desk-art: url(img/v6-desk-night.png);
+  --street-art: url(img/v6-street-night.png);
+  --coast-art: url(img/v6-coast-night.png);
 }
-#game[data-phase='night'] .shore {
-  background-image: url(img/seaside-night.png);
+#game[data-overcast='yes'] {
+  --town-art: url(img/v6-town-rain.png);
+  --room-art: url(img/v6-room-rain.png);
+  --desk-art: url(img/v6-desk-rain.png);
+  --street-art: url(img/v6-street-rain.png);
+  --coast-art: url(img/v6-coast-rain.png);
 }
-#game[data-overcast='yes'] .map.town:not(.night) {
-  background-image: url(img/plaza-overcast.png);
-}
-#game[data-overcast='yes'] .map.room {
-  background-image: url(img/room-overcast.png);
-}
-#game[data-overcast='yes'] .scenery.room {
-  background-image: url(img/desk-overcast.png);
-}
-#game[data-overcast='yes'] .shore {
-  background-image: url(img/seaside-overcast.png);
-}
-#game[data-overcast='yes'] .street {
-  background-image: url(img/street-rain.png);
-}
-#game[data-overcast='yes'][data-phase='night'] .street {
-  background-image: url(img/street-storm.png);
+#game[data-phase='night'][data-overcast='yes'] {
+  --town-art: url(img/v6-town-storm.png);
+  --room-art: url(img/v6-room-storm.png);
+  --desk-art: url(img/v6-desk-storm.png);
+  --street-art: url(img/v6-street-storm.png);
+  --coast-art: url(img/v6-coast-storm.png);
 }
 #game :is(.map, .scenery, .street, .shore):before {
   content: '';
@@ -1606,15 +1606,6 @@ hr {
 }
 #game[data-overcast='yes'][data-phase='dusk'] {
   --light: linear-gradient(#3430658c, #5d355734);
-}
-#game[data-overcast='yes'][data-phase='night'] .room {
-  --light: radial-gradient(ellipse 55% 86% at 89% 45%, #4b24400e, #1210396e 94%);
-}
-#game[data-overcast='yes'][data-phase='night'] .shore {
-  --light: linear-gradient(#03082994, #11144969);
-}
-#game[data-overcast='yes'][data-phase='night'] .map.town {
-  --light: linear-gradient(#12173563, #36427221);
 }
 #game[data-weather='storm'] .street,
 #game[data-weather='storm'] .map.town {
@@ -1833,7 +1824,7 @@ hr {
   isolation: isolate;
 }
 .shore {
-  background: center/cover url(img/seaside.png);
+  background: center/cover var(--coast-art);
   border: 3px solid var(--rim);
 }
 .shore canvas,

@@ -1,77 +1,62 @@
-// Local water and plant layers use the same 1536 × 1024 coordinates as the map.
+import { unit, windows } from './views.js'
+
+const scaled = (points) => points.map((row) => row.map((n) => n * unit))
+function interiorView(scene, vines) {
+  const {
+    open: [x, y, w, h],
+    horizon,
+    beacon: [bx, by],
+    boat: [u, v, s],
+  } = windows[scene]
+  return {
+    water: scaled([
+      [x, horizon + 1],
+      [bx - (scene === 'desk' ? 25 : 13), horizon + 1],
+      [bx, horizon + 10],
+      [x + w, horizon + 10],
+      [x + w, y + h],
+      [x, y + h],
+    ]),
+    sky: scaled([
+      [x, y],
+      [x + w, y],
+      [x + w, by - 8],
+      [x, by + 5],
+    ]),
+    boat: [u * unit, v * unit, s],
+    vines: scaled(vines),
+  }
+}
 const views = {
-  room: {
-    water: [
-      [258, 214],
-      [411, 214],
-      [402, 237],
-      [513, 238],
-      [483, 268],
-      [398, 299],
-      [269, 290],
-      [258, 284],
-    ],
-    sky: [
-      [260, 151],
-      [562, 44],
-      [560, 145],
-      [463, 163],
-      [314, 192],
-      [260, 176],
-    ],
-    boat: [373, 261, 1],
-    vines: [
-      [330, 97, 62],
-      [531, 46, 54],
-      [666, 188, 92],
-      [821, 142, 158],
-      [1085, 64, 60],
-      [173, 314, 125],
-    ],
-  },
-  desk: {
-    water: [
-      [558, 330],
-      [791, 330],
-      [838, 381],
-      [936, 395],
-      [941, 421],
-      [712, 423],
-      [572, 443],
-    ],
-    sky: [
-      [560, 37],
-      [962, 25],
-      [919, 238],
-      [736, 286],
-      [572, 245],
-    ],
-    boat: [781, 404, 1.2],
-    vines: [
-      [508, 36, 170],
-      [672, 0, 100],
-      [901, 0, 84],
-      [1129, 61, 186],
-      [1226, 282, 109],
-    ],
-  },
+  room: interiorView('room', [
+    [72, 35, 22],
+    [240, 31, 18],
+    [396, 41, 22],
+    [57, 54, 19],
+  ]),
+  desk: interiorView('desk', [
+    [86, 30, 45],
+    [121, 26, 33],
+    [361, 29, 42],
+    [390, 26, 31],
+    [445, 37, 27],
+  ]),
   town: {
-    water: [
-      [3, 3],
-      [366, 2],
-      [309, 111],
-      [347, 126],
-      [220, 216],
-      [116, 235],
-      [22, 112],
-    ],
-    vines: [
-      [401, 78, 95],
-      [543, 121, 95],
-      [980, 154, 79],
-      [1111, 50, 124],
-      [1368, 45, 114],
-    ],
+    water: scaled([
+      [0, 0],
+      [20, 0],
+      [40, 17],
+      [30, 44],
+      [47, 77],
+      [37, 101],
+      [0, 102],
+    ]),
+    vines: scaled([
+      [159, 94, 16],
+      [315, 96, 23],
+      [342, 102, 16],
+      [459, 101, 20],
+    ]),
   },
 }
 const tau = Math.PI * 2
@@ -184,10 +169,12 @@ function nightSky(ctx, sky, t) {
   ctx.clip()
   const left = sky[0][0],
     right = sky[1][0]
-  const w = right - left
-  for (let i = 0; i < 48; i++) {
+  const w = right - left,
+    top = sky[0][1],
+    h = sky[3][1] - top
+  for (let i = 0; i < 24; i++) {
     const x = left + ((i * 153.05) % w),
-      y = 48 + ((i * 71.51) % 175)
+      y = top + ((i * 71.51) % h)
     ctx.globalAlpha = 0.48 + 0.48 * sin(t * 2 + i * 69)
     ctx.fillStyle = '#ffefba'
     ctx.fillRect(x, y, 3, 3)
@@ -200,7 +187,7 @@ function nightSky(ctx, sky, t) {
   if (k < 1.18) {
     for (let i = 0; i < 34; i++) {
       const x = right - 20 - w * (k * 0.92) + i * 3.7
-      const y = 50 + k * 130 - i * 1.7
+      const y = top + k * h * 0.78 - i * 1.7
       ctx.fillStyle = i < 3 ? '#fffadd' : '#b7dbff'
       ctx.globalAlpha = (1 - i / 34) ** 1.6 * Math.min(1, k * 6, (1.18 - k) * 5)
       ctx.fillRect(x, y, i < 3 ? 6 : 4, i < 3 ? 5 : 2.5)
@@ -266,24 +253,94 @@ function vine(ctx, [ox, oy, height], night, t, index) {
   }
   ctx.restore()
 }
+function clockHands(ctx) {
+  const now = new Date(),
+    minutes = now.getMinutes()
+  ctx.save()
+  ctx.translate(350.5 * unit, 40.5 * unit)
+  ctx.fillStyle = '#492536'
+  for (const [value, length] of [
+    [now.getHours() / 12 + minutes / 720, 5],
+    [minutes / 60, 8],
+  ]) {
+    for (let i = 1; i <= length; i++)
+      ctx.fillRect(
+        Math.round(sin(tau * value) * i) * unit - 2,
+        -Math.round(Math.cos(tau * value) * i) * unit - 2,
+        4,
+        4,
+      )
+  }
+  ctx.restore()
+}
+function villageDetails(ctx, t, weather) {
+  ctx.save()
+  ctx.scale(unit, unit)
+  const wet = ['rain', 'storm', 'snow'].includes(weather)
+  // Chimney puffs drift with the breeze, even when the campfire is out.
+  for (const [x, y] of [
+    [184, 30],
+    [436, 32],
+  ]) {
+    for (let i = 0; i < 5; i++) {
+      const k = (t * 0.22 + i * 0.2 + x) % 1
+      ctx.globalAlpha = 0.48 * (1 - k)
+      ctx.fillStyle = '#ffe6d0'
+      const w = Math.round(2 + k * 8),
+        u = x + Math.round(k * 13 + 2 * sin(t * 1.7 + k * 5)),
+        v = y - Math.round(30 * k)
+      ctx.fillRect(u - 1, v - w + 1, w + 2, w - 1)
+      ctx.fillRect(u, v - w, w, w + 1)
+    }
+  }
+  ctx.globalAlpha = 1
+  if (!wet) {
+    const phase = Math.floor(9 * t)
+    for (let layer = 0; layer < 3; layer++) {
+      ctx.fillStyle = ['#e84931', '#ff972b', '#fff7a5'][layer]
+      const height = 18 - layer * 5 + Math.round(3 * sin(phase + layer))
+      for (let i = 0; i < height; i++) {
+        const k = i / height,
+          w = Math.round((8 - layer * 2) * (1 - k * k) * (0.78 + 0.22 * sin(phase * 0.7 + k * 6)))
+        const x = 85 + Math.round(k * 4 * sin(k * 7 - phase * 0.68))
+        ctx.fillRect(x - w, 235 - i, 2 * w + 1, 1)
+      }
+    }
+    for (let i = 0; i < 7; i++) {
+      const age = (i * 0.17 + t * 0.55) % 1
+      ctx.globalAlpha = 1 - age
+      ctx.fillStyle = i % 2 ? '#ffe584' : '#ff803b'
+      ctx.fillRect(85 + Math.round(9 * sin(i + age * 3)), 228 - Math.round(23 * age), 1, 2)
+    }
+  }
+  ctx.restore()
+}
 export function animateScenery(parent, scene, night) {
   const stopRain = rainLayer(parent, scene)
   const view = views[scene]
   const canvas = document.createElement('canvas')
   canvas.className = 'weather'
   canvas.width = 768
-  canvas.height = 256
+  canvas.height = 512
   parent.prepend(canvas)
   const ctx = canvas.getContext('2d')
   ctx.scale(0.5, 0.5)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  const game = document.querySelector('#game')
   let id,
-    previous = -100
+    previous = -100,
+    lastWeather = '',
+    minute = -1
   function render(ms) {
-    if (ms - previous > 48 && !document.hidden && !parent.closest('[inert]')) {
-      const t = ms / 1000
-      ctx.clearRect(0, 0, 1536, 512)
-      const cloudy = document.querySelector('#game').dataset.overcast === 'yes'
+    const { weather, overcast } = game.dataset
+    const currentMinute = Math.floor(Date.now() / 60000)
+    const update = reduce.matches
+      ? previous < 0 || lastWeather !== weather || (scene === 'room' && minute !== currentMinute)
+      : ms - previous > 48
+    if (update && !document.hidden && !parent.closest('[inert]')) {
+      const t = reduce.matches ? 0 : ms / 1000
+      ctx.clearRect(0, 0, 1536, 1024)
+      const cloudy = overcast === 'yes'
       ctx.save()
       if (cloudy) ctx.globalAlpha = 0.24
       water(ctx, view, night || cloudy, t)
@@ -291,9 +348,13 @@ export function animateScenery(parent, scene, night) {
       if (view.boat) sailboat(ctx, view.boat, night || cloudy, t)
       if (night && view.sky && !cloudy) nightSky(ctx, view.sky, t)
       view.vines.forEach((v, i) => vine(ctx, v, night, t, i))
+      if (scene === 'town') villageDetails(ctx, t, weather)
+      if (scene === 'room') clockHands(ctx)
       previous = ms
+      lastWeather = weather
+      minute = currentMinute
     }
-    if (!reduce.matches) id = requestAnimationFrame(render)
+    if (parent.isConnected) id = requestAnimationFrame(render)
   }
   render(performance.now())
   return () => {
@@ -302,34 +363,19 @@ export function animateScenery(parent, scene, night) {
   }
 }
 
-// Work in the illustration's 1536 × 1024 coordinate system. The two sashes
-// are seen in perspective. Mask every pane separately to keep the wood dry.
-const windows = {
-  desk: {
-    open: 'M547 32H1006V440L980 476L903 466L871 509H704L674 462L587 434L547 450Z',
-    panes: [
-      'M455 77L472 86V176L438 170Z M488 92L520 104V185L488 179Z M434 188L472 195V310H422V241Z M488 197L520 204V311H488Z M422 328H472V456L422 463Z M488 328H520V448L488 453Z',
-      'M1032 94L1062 80V178L1032 185Z M1078 78L1100 169L1078 174Z M1032 204L1062 195V310H1032Z M1078 192L1102 186L1117 249V310H1078Z M1032 328H1062V453L1032 448Z M1078 328H1117V463L1078 456Z',
-    ],
-    bounds: [
-      [420, 69, 102, 395],
-      [1031, 70, 86, 395],
-    ],
-    beacon: [957, 228],
-  },
-  room: {
-    open: 'M257 131L565 44V260L631 290L298 363L275 367L257 359Z',
-    panes: [
-      'M202 164L216 154V214L201 224Z M226 148L243 135V192L226 206Z M200 241L216 229V295L201 305Z M226 222L243 210V274L226 288Z M200 323L216 311V374L202 385Z M226 305L243 291V353L226 367Z',
-      'M582 49L613 39V106L582 96Z M624 49L650 118L624 110Z M582 108L613 117V177L582 167Z M624 120L653 130V188L624 180Z M582 179L613 188V258L582 248Z M624 191L654 200V271L624 261Z',
-    ],
-    bounds: [
-      [200, 132, 44, 253],
-      [582, 39, 71, 232],
-    ],
-    beacon: [505, 161],
-  },
+// Create the exact same glass rectangles as art/interior.mjs at map resolution.
+function pathRect([x, y, w, h]) {
+  return 'M' + x + ' ' + y + 'h' + w + 'v' + h + 'h-' + w + 'Z'
 }
+function windowMask({ open, panes, beacon, height }) {
+  return {
+    open: pathRect(scaled([open])[0]),
+    panes: panes.map((side) => scaled(side).map(pathRect).join(' ')),
+    bounds: scaled(panes.map(([[left, top, width]]) => [left, top, width, height])),
+    beacon: scaled([beacon])[0],
+  }
+}
+const masks = { desk: windowMask(windows.desk), room: windowMask(windows.room) }
 const rand = (i) => {
   const x = Math.sin(i * 432.63 + 11) * 4756.234
   return x - Math.floor(x)
@@ -369,13 +415,13 @@ function droplets(ctx, [x, y, w, h], t) {
 }
 
 export function windowWeather(ctx, scene, sky, t) {
-  const win = windows[scene]
+  const win = masks[scene]
   if (!win || !sky.overcast) return
   ctx.save()
   ctx.clip(new Path2D([win.open, ...win.panes].join(' ')))
   const grad = ctx.createLinearGradient(0, 0, 0, scene === 'desk' ? 500 : 334)
-  grad.addColorStop(0, sky.night ? '#040825cf' : '#17285648')
-  grad.addColorStop(1, sky.night ? '#10154273' : '#485c820f')
+  grad.addColorStop(0, sky.night ? '#04082549' : '#17285626')
+  grad.addColorStop(1, sky.night ? '#1015422d' : '#485c820a')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 1536, 525)
   if (sky.weather === 'storm') {

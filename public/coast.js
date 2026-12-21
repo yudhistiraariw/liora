@@ -24,11 +24,12 @@ export function frames({ dialog, state, button }) {
   ${button('coast', 'Ke tepi laut', 'gold')}</div>`,
   )
   const samples = document.querySelectorAll('.frame-grid canvas')
-  Promise.all([plantReady, images.room.decode()])
+  Promise.all([plantReady, images['v6-desk-day'].decode()])
     .then(() =>
       samples.forEach((el, i) => {
         const c = el.getContext('2d')
-        c.drawImage(images.room, 315, 120, 880, 880, 0, 0, 300, 300)
+        c.imageSmoothingEnabled = false
+        c.drawImage(images['v6-desk-day'], 102, 38, 275, 275, 0, 0, 300, 300)
         if (i) framePhoto(c, i)
       }),
     )
@@ -137,17 +138,6 @@ export function beach({ dialog, state, button, chime, receiver, perform }) {
     seconds += dt
     ctx.clearRect(0, 0, 360, 360)
     const live = climate()
-    if (!live.night && !live.overcast) {
-      const h = live.phase === 'day' ? 45 : 139
-      ctx.save()
-      ctx.fillStyle = '#fffbd8'
-      ctx.shadowColor = '#fff2a3'
-      ctx.shadowBlur = 41
-      ctx.beginPath()
-      ctx.arc(69, h, 18, 0, 2 * Math.PI)
-      ctx.fill()
-      ctx.restore()
-    }
     const t = reduce ? 0 : seconds
     precipitation(ctx, 360, 360, live.weather, t)
     for (let i = 0; i < 25; i++) {
