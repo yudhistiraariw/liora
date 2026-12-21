@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Liora · Lembar karakter</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      html {
+        background: #293e3b;
+      }
+      body {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: clamp(12px, 3vw, 38px);
+        background:
+          repeating-linear-gradient(90deg, #a3baa00d 0 24px, transparent 24px 48px),
+          repeating-linear-gradient(#a3baa00d 0 24px, transparent 24px 48px), #284440;
+        color: #fff2cf;
+      }
+      main {
+        width: min(1140px, 100%);
+        min-width: 0;
+      }
+      .intro,
+      .label,
+      .strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .intro {
+        margin-bottom: clamp(16px, 2.3vw, 30px);
+      }
+      .intro h1 {
+        font-size: clamp(32px, 4.5vw, 54px);
+        text-shadow: 0 4px #181f28;
+        color: #ffd482;
+      }
+      .intro h1 span {
+        font-size: 0.52em;
+        vertical-align: middle;
+        color: #fff5d8;
+        text-shadow: 0 2px #181f28;
+      }
+      .intro a {
+        color: #293236;
+        border: 3px solid #292334;
+        border-radius: 9px;
+        background: #ffe3a1;
+        box-shadow:
+          0 4px #a26640,
+          inset 0 -3px #e8a561;
+        padding: 9px 16px;
+        font: 700 clamp(15px, 2vw, 20px) var(--pixel);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .intro a:hover {
+        background: #fff2bb;
+      }
+      .spreads {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: clamp(14px, 1.6vw, 24px);
+      }
+      article {
+        border: 3px solid #221d29;
+        border-radius: 12px;
+        background: #fff1cf;
+        padding: clamp(10px, 1.4vw, 18px);
+        box-shadow:
+          0 5px #c79463,
+          0 8px #171f22,
+          inset 0 0 0 3px #fffbdb;
+        --shade: #2b5556;
+        --base: #a2ccc1;
+        --band: #87b8a8;
+        color: var(--shade);
+        min-width: 0;
+      }
+      article.receiver {
+        --shade: #763e39;
+        --base: #efbc97;
+        --band: #dc997d;
+      }
+      .label {
+        margin: 0 3px 10px;
+      }
+      .label h2 {
+        font-size: clamp(21px, 2.1vw, 28px);
+      }
+      .label h2:before {
+        content: '✦';
+        color: #ce8e3d;
+        font-size: 0.8em;
+        margin-right: 9px;
+      }
+      .inks {
+        display: flex;
+        gap: 3px;
+      }
+      .inks i {
+        display: block;
+        background: var(--ink);
+        width: clamp(12px, 1.3vw, 17px);
+        aspect-ratio: 1;
+      }
+      .stage {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-evenly;
+        position: relative;
+        border: 2px solid var(--shade);
+        background: linear-gradient(0deg, var(--band) 17%, transparent 17%), var(--base);
+        border-radius: 6px;
+        overflow: hidden;
+        isolation: isolate;
+        padding: 12px 0 0;
+      }
+      .stage:before {
+        position: absolute;
+        content: '';
+        inset: 0;
+        z-index: -1;
+        opacity: 0.12;
+        background:
+          repeating-linear-gradient(90deg, #ffffff4a 0 16px, transparent 16px 32px),
+          repeating-linear-gradient(#ffffff4a 0 16px, transparent 16px 32px);
+      }
+      .stage .face {
+        --face: 58%;
+        flex-shrink: 0;
+      }
+      .sender .stage {
+        flex-direction: row-reverse;
+      }
+      .poses {
+        width: 36%;
+        display: grid;
+        grid-template-columns: repeat(2, 42%);
+        gap: 6% 7%;
+        justify-content: center;
+        margin-bottom: 6%;
+        aspect-ratio: 3/4;
+        align-items: end;
+      }
+      .mini-walk {
+        display: block;
+        aspect-ratio: 2/3;
+        width: 100%;
+        position: relative;
+        background-position-y: var(--y);
+        animation: walk-demo 0.5s steps(1, end) infinite;
+      }
+      .mini-walk:before {
+        content: '';
+        position: absolute;
+        inset: auto 10% -2% 10%;
+        height: 9%;
+        border-radius: 50%;
+        background: #24112742;
+        z-index: -1;
+      }
+      .single {
+        display: none;
+        position: relative;
+        width: 36%;
+        margin-bottom: 6%;
+      }
+      .show .poses {
+        display: none;
+      }
+      .show .single {
+        display: flex;
+        justify-content: center;
+      }
+      .single .mini-walk {
+        width: 70%;
+        background-position: var(--col) 100%;
+        animation: none;
+      }
+      .single .reaction {
+        left: 50%;
+        bottom: 102%;
+        width: 34%;
+        height: auto;
+        aspect-ratio: 1;
+        background-position-x: var(--col);
+        animation: bob 1.8s infinite;
+      }
+      .strip {
+        margin: 15px 0 9px;
+        font-size: 16px;
+      }
+      .strip button {
+        border: 1px solid var(--shade);
+        color: var(--shade);
+        background: transparent;
+        border-radius: 5px;
+        font-size: 14px;
+        padding: 4px 11px;
+      }
+      .strip button[aria-pressed='true'] {
+        background: var(--shade);
+        color: #fff5d7;
+      }
+      .options {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: clamp(3px, 0.55vw, 8px);
+      }
+      .options button {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        background: none;
+        padding: 0;
+        gap: 6px;
+        color: #483439;
+        font-size: clamp(11px, 1.1vw, 14px);
+        line-height: 1.18;
+        align-content: start;
+        min-width: 0;
+        text-align: center;
+      }
+      .options .face {
+        width: 100%;
+        max-width: 74px;
+        border-radius: 5px;
+        background-color: var(--base);
+        border: 2px solid var(--shade);
+      }
+      .options [aria-pressed='true'] .face {
+        background-color: #ffda76;
+        outline: 2px solid #bf6d3b;
+      }
+      footer {
+        text-align: center;
+        margin: 25px auto 2px;
+        color: #ffefca;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      .options button:focus-visible,
+      .strip button:focus-visible,
+      .intro a:focus-visible {
+        outline: 3px solid #d57a43;
+        outline-offset: 2px;
+      }
+      @media (max-width: 850px) {
+        main {
+          max-width: 560px;
+        }
+        .spreads {
+          grid-template-columns: 1fr;
+          gap: 22px;
+        }
+        .intro a {
+          padding: 7px 10px;
+        }
+        .options button {
+          font-size: clamp(10px, 2.9vw, 14px);
+        }
+        .strip {
+          margin-top: 10px;
+        }
+        .intro h1 span {
+          display: block;
+        }
+        .inks i {
+          width: 14px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .poses .mini-walk,
+        .single .reaction {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="intro">
+        <h1>Liora <span>Lembar karakter</span></h1>
+        <a href="./">Mainkan ›</a>
+      </div>
+      <div class="spreads"></div>
+      <footer>
+        Ketuk ekspresi untuk melihatnya dari dekat. Pilih <b>Berjalan</b> untuk kembali ke gerakan empat
+        arah.
+      </footer>
+    </main>
+    <script>
+      if (location.protocol === 'file:') document.querySelector('.intro a').href = '../Liora.html'
+      const moods = ['Senang', 'Jatuh cinta', 'Cium', 'Sedih', 'Kaget', 'Ngantuk']
+      const roles = [
+        ['sender', 'Pengirim', ['353041', '5f5660', '265254', '57968a', 'be6036', 'ffba44', 'ffe285']],
+        ['receiver', 'Penerima', ['4a2730', '95473a', 'ba6544', 'db8c56', '265254', '337270', '8bb99b']],
+      ]
+      for (const [role, label, inks] of roles) {
+        const card = document.createElement('article')
+        card.className = role
+        card.setAttribute('aria-label', label)
+        card.innerHTML =
+          '<div class="label"><h2>' +
+          label +
+          '</h2><div class="inks" aria-hidden="true">' +
+          inks.map((c) => '<i style="--ink:#' + c + '"></i>').join('') +
+          '</div></div>' +
+          '<div class="stage"><span class="face resting ' +
+          role +
+          '" style="--fx:0%"></span>' +
+          '<div class="poses">' +
+          [0, 2, 1, 3]
+            .map((i) => '<span class="mini-walk" style="--y:' + i * 25 + '%"></span>')
+            .join('') +
+          '</div>' +
+          '<div class="single"><span class="mini-walk"></span><span class="reaction"></span></div></div>' +
+          '<div class="strip"><b aria-live="polite">Empat arah</b><button type="button" aria-pressed="true">Berjalan</button></div>' +
+          '<div class="options">' +
+          moods
+            .map(
+              (m, i) =>
+                '<button type="button" aria-pressed="false"><span class="face ' +
+                role +
+                '" style="--fx:' +
+                ((i + 1) * 100) / 7 +
+                '%"></span>' +
+                m +
+                '</button>',
+            )
+            .join('') +
+          '</div>'
+        const portrait = card.querySelector('.stage .face')
+        const buttons = card.querySelectorAll('button')
+        buttons.forEach((button, n) => {
+          button.onclick = () => {
+            card.classList.toggle('show', !!n)
+            portrait.classList.toggle('resting', !n)
+            portrait.style.setProperty('--fx', (n * 100) / 7 + '%')
+            card.style.setProperty('--col', (n - 1) * 20 + '%')
+            card.querySelector('.strip b').textContent = n ? moods[n - 1] : 'Empat arah'
+            buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)))
+          }
+        })
+        document.querySelector('.spreads').append(card)
+      }
+    </script>
+  </body>
+</html>

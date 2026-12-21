@@ -4,7 +4,7 @@ import { climate } from './climate.js'
 import { windowWeather } from './weather.js'
 
 export const images = {}
-for (const name of ['flowers', 'buds', 'opening', 'goods', 'caretools', 'night', 'room', 'bike'])
+for (const name of ['flowers', 'buds', 'opening', 'goods', 'caretools', 'night', 'room', 'rider'])
   loadPicture(name)
 export function loadPicture(name) {
   if (!images[name]) {

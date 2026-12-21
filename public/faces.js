@@ -1,27 +1,37 @@
-// Reactions travel with transient map presence. There is no saved message history.
+// Portrait columns are neutral, six reactions, then the idle blink.
 export const moods = ['Senang', 'Jatuh cinta', 'Cium', 'Sedih', 'Kaget', 'Ngantuk']
-export function face(role, index) {
-  const n = index + (role === 'sender' ? 0 : 6)
+export const validMood = (index) => Number.isInteger(index) && index >= 0 && index < moods.length
+
+export function face(role, index = null) {
+  const active = validMood(index)
+  const x = active ? ((index + 1) * 100) / 7 : 0
   return (
-    '<span class="face" aria-hidden="true" style="--fx:' +
-    (n % 3) * 50 +
-    '%;--fy:' +
-    (Math.floor(n / 3) * 100) / 3 +
+    '<span class="face ' +
+    role +
+    (active ? '' : ' resting') +
+    '" aria-hidden="true" style="--fx:' +
+    x +
     '%"></span>'
   )
 }
-export function showFace(el, role, index) {
-  const old = el.querySelector('.reaction')
-  if (old && old.dataset.index === String(index)) return
-  old?.remove()
-  el.querySelector('.avatar .face')?.remove()
-  if (!Number.isInteger(index) || !moods[index]) return
-  const bubble = document.createElement('div')
-  bubble.className = 'reaction'
-  bubble.dataset.index = index
-  bubble.role = 'img'
-  bubble.setAttribute('aria-label', moods[index])
-  bubble.innerHTML = face(role, index)
-  el.querySelector('.avatar').innerHTML = face(role, index)
-  el.append(bubble)
+
+// Rows 0..3 are down, right, up and left. Row 4 contains complete expressive
+// poses, drawn on the same body. The second head overlay from v4 is gone.
+export function pose(direction, flip, moving, phase, blink, index) {
+  if (!moving && validMood(index)) return [index, 4]
+  const row = direction === 1 && flip ? 3 : direction
+  const col = moving ? 1 + (Math.floor(phase) % 4) : blink && row !== 2 ? 5 : 0
+  return [col, row]
+}
+
+export function showMark(el, index) {
+  el.querySelector('.reaction')?.remove()
+  if (!validMood(index)) return
+  const mark = document.createElement('span')
+  mark.className = 'reaction'
+  mark.dataset.index = index
+  mark.role = 'img'
+  mark.setAttribute('aria-label', moods[index])
+  mark.style.backgroundPositionX = index * 20 + '%'
+  el.append(mark)
 }

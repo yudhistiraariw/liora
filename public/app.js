@@ -161,7 +161,7 @@ function express(index) {
     )
   }
   drawHUD()
-  if (paired) sharePosition()
+  if (paired) sharePosition(true)
 }
 function reactions() {
   dialog(
@@ -174,7 +174,7 @@ function reactions() {
             '<button class="inset" data-act="emote:' + i + '">' + face(role, i) + label + '</button>',
         )
         .join('') +
-      '</div><p class="small">Pasanganmu bisa melihat ekspresimu saat kalian berada di kamar atau kota yang sama.</p></div>',
+      '</div><p class="small">Pasanganmu bisa melihatnya di tempat yang sama. Ekspresi hilang saat kamu berjalan.</p></div>',
   )
 }
 async function api(body) {
@@ -275,7 +275,7 @@ function drawHUD() {
     square('menu', 'gear', 'Pengaturan')
   const profile =
     '<button class="tile profile" data-act="role">' +
-    (expression === null ? sprite(sender() ? 3 : 5) : face(role, expression)) +
+    face(role, expression) +
     '<span class="name">' +
     roleName() +
     '<span class="clock">' +
@@ -339,9 +339,16 @@ function drawScene() {
       world.innerHTML = '<div class="scenery room ' + (night ? 'night' : '') + '"></div>'
       stopDesk = animateScenery(world.firstElementChild, 'desk', night)
     } else {
-      walking = walk(world, scene, role, night, (action) => {
-        if (!busy && !screen) perform(action)
-      })
+      walking = walk(
+        world,
+        scene,
+        role,
+        night,
+        (action) => {
+          if (!busy && !screen) perform(action)
+        },
+        () => express(null),
+      )
       if (expression !== null) walking.express(expression)
     }
     air.innerHTML =
@@ -430,7 +437,11 @@ function roleDialog() {
     'role',
     'Pemain',
     '<div class="stack textcenter"><div>' +
-      sprite(sender() ? 3 : 5, 94) +
+      '<div class="character-card ' +
+      role +
+      '">' +
+      face(role, expression) +
+      '<span class="mini-walk" aria-hidden="true"></span></div>' +
       '</div><h2>' +
       roleName() +
       '</h2><p>' +
@@ -454,6 +465,9 @@ function menu() {
       textButton('pair', 'Main berdua') +
       textButton('mixer', 'Musik dan suara') +
       textButton('guide', 'Cara bermain') +
+      '<div class="center small"><a target="_blank" rel="noopener" href="' +
+      (localFile ? 'public/' : '') +
+      'karakter.html">Lembar karakter</a></div>' +
       (localFile
         ? '<a href="Konsep.md">Catatan desain</a>'
         : '<div class="center small"><a href="/konsep" target="_blank">Catatan desain</a> · <a href="/unduh" download>Unduh proyek</a></div>') +
@@ -470,7 +484,7 @@ function guide() {
       '<h3>4. Rawat dan kenang</h3><p>Ketuk vas lalu tangkai untuk membaca makna. Perhatikan air, tanah, dan cahaya. Waktu terus berjalan saat game ditutup. Cari kupu-kupu di pagi atau siang hari dan kunang-kunang saat senja atau malam. Ketuk Potret saat ia hinggap. Foto dan galeri menjadi milik penerima di browser ini.</p>' +
       '<h3>5. Jelajahi kota</h3><p>Ketuk Ke Kota atau pintu kamar untuk keluar. Sebagai penerima, main di Tepi Laut dan pilih bingkai foto di toko bunga. Pintu hati membawamu pulang.</p>' +
       '<h3>6. Cuaca dan embun</h3><p>Ketuk Cuaca dan pilih kotamu. Saat hujan, tangkap 6 tetes di tepi laut untuk bonus kelopak dan embun. Pakai embun di Rawat agar air berkurang lebih lambat selama 12 jam.</p>' +
-      '<h3>7. Ekspresi dan suara</h3><p>Ketuk wajah di kanan bawah saat berjalan di kota atau kamar. Pilih ekspresi untuk ditampilkan ke pasangan. Atur volume musik, hujan dan efek secara terpisah di Pengaturan.</p>' +
+      '<h3>7. Ekspresi dan suara</h3><p>Ketuk wajah di kanan bawah saat berada di kota atau kamar. Pilih ekspresi untuk ditampilkan ke pasangan. Ekspresi langsung hilang saat kamu melangkah. Atur volume musik, hujan dan efek secara terpisah di Pengaturan.</p>' +
       textButton('close', 'Mengerti', 'gold') +
       '</div>',
     'menu',
@@ -576,11 +590,11 @@ function routeArt() {
   )
 }
 async function startRide() {
-  await Promise.all([routeArt().decode(), images.bike.decode()])
+  await Promise.all([routeArt().decode(), images.rider.decode()])
   screen = 'ride'
   drawHUD()
   overlay.innerHTML =
-    '<div class="road"><div class="street"></div><div class="lane"></div><div class="headlamp"></div><img alt="" class="bike" src="img/bike.png"><div class="route-tag">Pagar ' +
+    '<div class="road"><div class="street"></div><div class="lane"></div><div class="headlamp"></div><img alt="" class="bike" src="img/rider.png"><div class="route-tag">Pagar ' +
     targets[target] +
     '<div class="progress"><i></i></div></div><button class="btn gold brake" data-act="brake">Rem</button></div>'
   rainLayer($('.road'), 'road')
@@ -1201,6 +1215,7 @@ async function gallery(id) {
 
 async function act(key, value) {
   const n = Number(value)
+  if (expression !== null && ['town', 'visit', 'desk', 'coast', 'start'].includes(key)) express(null)
   switch (key) {
     case 'close':
       return close()
@@ -1510,9 +1525,13 @@ poll()
 
 // Send only transient coordinates, independently of saves and gallery data.
 let visitingToken,
-  sharing = false
-async function sharePosition() {
-  if (sharing) return
+  sharing = false,
+  pendingChange = false
+async function sharePosition(urgent = false) {
+  if (sharing) {
+    if (urgent === true) pendingChange = true
+    return
+  }
   const here = paired && scene !== 'desk' && !document.hidden && !account.code
   if (!here && !visitingToken) return
   const token = here ? account.token : visitingToken
@@ -1530,6 +1549,10 @@ async function sharePosition() {
     player?.partner(null)
   } finally {
     sharing = false
+    if (pendingChange) {
+      pendingChange = false
+      sharePosition()
+    }
   }
 }
 setInterval(sharePosition, 330)

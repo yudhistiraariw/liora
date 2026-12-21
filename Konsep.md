@@ -1,8 +1,29 @@
 # Liora · Bunga untukmu
 
-Catatan desain game HP untuk pasangan LDR · Tahap 4
+Catatan desain game HP untuk pasangan LDR · Tahap 5
 
 Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memilih bunga untuk menyampaikan perasaan. Penerima merawat hadiah dalam waktu nyata. Perawatan yang baik bisa memperpanjang kesegaran bunga. Bunga juga bisa menua secara alami. Kapan melepaskan atau menyimpan tangkai menjadi keputusan penerima.
+
+## Versi 5 · Dua wajah Liora
+
+### Arah seni karakter
+
+- Perombakan visual dimulai dari kedua tokoh. Acuannya adalah empat contoh yang diberikan pemain. Siluet rambut mudah dibaca saat kecil, bayangan terbentuk dari blok warna yang jelas, dan potret bahu memperlihatkan mata serta detail pakaian. Palet yang sama menyatukan potret, karakter kecil dan adegan mengantar pesanan. Latar, bunga serta perabot tetap memakai versi 4 untuk tahap ini.
+- **Pengirim** berambut gelap dengan poni berlapis. Ia memakai jaket kuning madu, tudung krem, kaus hijau, dan tas selempang. Saat mengantar pesanan ia mengenakan helm dengan motif tunas. Wajah pengendara digambar dari profil yang sama dengan karakter jalan.
+- **Penerima** berambut cokelat bergelombang. Bando hijau dengan bunga putih, blus krem, pita keemasan, gaun hijau dan sepatu bot pendek menjadi ciri khasnya. Saat ia berbalik, posisi bunga mengikuti sisi kepala tempat bunga disematkan.
+- Buka potret di pojok kiri atas untuk melihat potret dan gerakan karakter. **Pengaturan → Lembar karakter** membuka [kedua karakter berdampingan](public/karakter.html). Ketuk setiap ekspresi untuk membandingkan potret besar dengan karakter kecil. Pilih **Berjalan** untuk melihat empat arah. Lembar ini terpisah dari sesi bermain dan tidak mengubah progres.
+
+### Ekspresi dan gerakan
+
+- Ikon wajah di kanan bawah membuka enam ekspresi yang sama seperti di versi 4. Mata, pipi, dan mulut pada karakter berubah di tempatnya. Simbol kecil di atas kepala membantu pasangan membaca ekspresi dari jauh. Potret pemain juga mengikuti pilihannya.
+- Dalam permainan, **langkah pertama langsung membatalkan ekspresi**. Aturan ini berlaku untuk joystick, ketukan pada tujuan, berjalan ke objek, WASD dan tombol panah. Ekspresi tetap aktif saat diam hingga 4,6 detik atau sampai diganti. Pindah lokasi atau mulai mengantar pesanan juga menghapusnya. Pada layar pasangan, perubahan terlihat saat pembaruan posisi diterima.
+- Saat diam karakter dapat berkedip. Langkah kiri dan kanan, gerakan tangan, serta naik turunnya badan mengikuti jarak tempuh. Arah kiri dan kanan menggunakan gambar masing-masing untuk mempertahankan letak aksesori.
+
+### Mengubah gambar karakter
+
+- Sumber piksel ada di `art/`. `ink.mjs` menentukan palet dan cara menggambar. `actors.mjs` memuat pose dan ekspresi. `portraits.mjs` memuat potret. `courier.mjs` memuat motor dan pengendaranya. `marks.mjs` memuat simbol emote.
+- Jalankan `node art/build.mjs` dengan Node.js 24 untuk membuat ulang lima PNG kecil di `public/img/`. Aset siap pakai sudah disertakan di GitHub dan ZIP.
+- Satu pose pemain berukuran 32 × 48 piksel. Empat baris pertama pada lembar sprite menunjukkan depan, kanan, belakang, dan kiri. Kolom memuat diam, empat langkah, lalu kedipan. Baris kelima memuat enam ekspresi. Setiap potret berukuran 88 × 88 piksel dengan posisi rambut dan wajah tetap.
 
 ## Versi 4 · Hujan di jendela
 
@@ -20,8 +41,8 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 
 ### Ekspresi karakter
 
-- Saat berjalan di kota atau kamar, ketuk ikon wajah di kanan bawah. Pilih **Senang**, **Jatuh cinta**, **Cium**, **Sedih**, **Kaget** atau **Ngantuk**. Masing-masing karakter memiliki enam ilustrasi sendiri. Potret dan balon ekspresi berubah selama 4,6 detik. Ketika karakter berhenti, ia menghadap ke depan dan wajahnya ikut berubah.
-- Saat bermain berdua, pasangan bisa melihat ekspresi jika berada di peta yang sama. Ekspresi mengikuti pergerakan karakter dan dikirim bersama posisi sementara. Server tidak menyimpan riwayat ekspresi. Mode solo juga bisa mencoba semua ekspresi.
+- Pada versi 4, saat berjalan di kota atau kamar, ketuk ikon wajah di kanan bawah. Pilih **Senang**, **Jatuh cinta**, **Cium**, **Sedih**, **Kaget** atau **Ngantuk**. Masing-masing karakter memiliki enam ilustrasi sendiri. Potret dan balon ekspresi berubah selama 4,6 detik. Ketika karakter berhenti, ia menghadap ke depan dan wajahnya ikut berubah.
+- Saat bermain berdua, pasangan bisa melihat ekspresi jika berada di peta yang sama. Di versi 4 ekspresi mengikuti pergerakan karakter. Sejak versi 5, langkah pertama membatalkan ekspresi. Keduanya menggunakan data posisi sementara. Server tidak menyimpan riwayat ekspresi. Mode solo juga bisa mencoba semua ekspresi.
 
 ## Versi 3 · Dari vas ke tepi laut
 
@@ -85,7 +106,7 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 - Ruang penerima adalah kamar pribadi dengan meja di tepi jendela. Kamar bisa menampung beberapa hadiah. Siang atau malam mengikuti jam lokal masing-masing pemain. Kondisi dan susunan bunga dibagikan. Di versi ini, paparan cahaya untuk simulasi memakai selisih zona waktu penerima ketika membuka hadiah.
 - Ketuk vas atau pot kapan saja untuk melihat rangkaian dari dekat. Tampilan awal bebas label bunga. Ketuk tangkai untuk melihat sorotan lembut, nama dan narasi di bawah rangkaian.
 
-## Parameter sementara dan batas tahap 4
+## Parameter sementara dan batas tahap 5
 
 - Upah 10 koin dan tip 0, 2 atau 5. Harga 8–15 koin. Sembilan pilihan bunga dan warna langsung tersedia. Satu buket memuat sampai tujuh tangkai. Tiga hadiah ditampilkan per halaman meja. Area penempatan meliputi sisi teduh, cahaya lembut dan dekat kaca.
 - Simulasi memperhitungkan usia, cahaya, kebutuhan air, air keruh, tanah kering dan genangan. Durasi tumbuh serta laju layu adalah parameter permainan awal. Simulasi tanaman pot saat ini mencakup satu siklus berbunga. Tahap lanjutan bisa memisahkan siklus hidup akar dan bunga untuk spesies yang bisa berbunga kembali.
@@ -95,8 +116,8 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 
 ## Riwayat dan pengujian
 
-- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0) dan [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v3 v3.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
-- Jalankan `node --test` di direktori utama dengan Node.js 24 untuk memeriksa aturan perawatan, kompatibilitas buket lama, hak akses, bonus hujan, waktu lokal, perubahan langit, aransemen musik dan variasi ekspresi.
+- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0) dan [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v4 v4.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
+- Jalankan `node --test` di direktori utama dengan Node.js 24 untuk memeriksa aturan perawatan, kompatibilitas buket lama, hak akses, bonus hujan, waktu lokal, perubahan langit, aransemen musik, variasi ekspresi, posisi detail wajah dan gerakan karakter.
 
 ## Referensi visual kuncup
 

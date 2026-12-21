@@ -1,4 +1,4 @@
-import { showFace } from './faces.js'
+import { showMark, pose, validMood } from './faces.js'
 import { clamp } from './game.js'
 import { animateScenery } from './weather.js'
 
@@ -142,27 +142,36 @@ function actor(role, p, partner = false) {
   let direction = 0,
     flip = false,
     phase = 0,
-    last = ''
-  function locate(next, dt) {
-    const dx = next[0] - p[0],
-      dy = next[1] - p[1]
-    const step = Math.hypot(dx, dy)
-    if (step > 0.1) {
-      direction = Math.abs(dx) > Math.abs(dy) * 0.8 ? 1 : dy < 0 ? 2 : 0
-      flip = direction === 1 && dx < 0
-      phase += Math.min(step, dt * 380) / 28
-    }
-    p = next
-    if (step <= 0.1 && body.firstChild) {
+    last = '',
+    emotion = null
+  const blinkOffset = role === 'sender' ? 0 : 1540
+  function express(value) {
+    const index = validMood(value) ? value : null
+    if (emotion === index) return
+    emotion = index
+    if (index !== null) {
       direction = 0
       flip = false
     }
-    body.classList.toggle('express', direction === 0 && step <= 0.1 && !!body.firstChild)
-    const frame = step > 0.1 ? [0, 1, 2, 1][Math.floor(phase) % 4] : 1
-    const key = direction + ':' + frame + ':' + flip
+    showMark(el, index)
+  }
+  function locate(next, dt, time = 0) {
+    const dx = next[0] - p[0],
+      dy = next[1] - p[1]
+    const step = Math.hypot(dx, dy)
+    const moving = step > 0.001
+    if (moving) {
+      direction = Math.abs(dx) > Math.abs(dy) * 0.8 ? 1 : dy < 0 ? 2 : 0
+      flip = direction === 1 && dx < 0
+      phase += Math.min(step, dt * 380) / 26
+    }
+    p = next
+    const blink = (time + blinkOffset) % 4360 > 4210
+    const [col, row] = pose(direction, flip, moving, phase, blink, emotion)
+    const key = row * 6 + col
     if (key !== last) {
-      body.style.backgroundPosition = frame * 50 + '% ' + direction * 50 + '%'
-      body.style.transform = 'scaleX(' + (flip ? -1 : 1) + ')'
+      body.style.backgroundPosition = col * 20 + '% ' + row * 25 + '%'
+      body.classList.toggle('express', row === 4)
       last = key
     }
     el.style.transform = 'translate(' + Math.round(p[0]) + 'px,' + Math.round(p[1]) + 'px)'
@@ -179,6 +188,10 @@ function actor(role, p, partner = false) {
     },
     get facing() {
       return [direction, flip]
+    },
+    express,
+    get reacting() {
+      return emotion !== null
     },
     face(facing) {
       if (facing) {
@@ -226,7 +239,7 @@ function stickControl(root, onMove, signal) {
   return reset
 }
 
-export function walk(root, scene, role, night, trigger) {
+export function walk(root, scene, role, night, trigger, onWalk) {
   const floor = floors[scene]
   const key = role + scene
   const spawn =
@@ -382,7 +395,8 @@ export function walk(root, scene, role, night, trigger) {
         camera()
       }
       for (const b of buttons) b.el.classList.toggle('near', distance(p, b.goal) < 110)
-      local.locate(p, dt)
+      local.locate(p, dt, t)
+      if (local.reacting && distance(old, p) > 0.001) onWalk()
       if (!steps.length && !target.hidden) {
         const done = action
         cancel()
@@ -398,7 +412,9 @@ export function walk(root, scene, role, night, trigger) {
           ? dest
           : [at[0] + (dest[0] - at[0]) * ratio, at[1] + (dest[1] - at[1]) * ratio]
       if (next === dest) peer.face(remote.facing)
-      peer.locate(next, dt)
+      // A new reaction may arrive while we are still interpolating the last step.
+      peer.express(next === dest ? remote.emote : null)
+      peer.locate(next, dt, t)
     }
     if (!signal.aborted) frame = requestAnimationFrame(tick)
   }
@@ -407,7 +423,7 @@ export function walk(root, scene, role, night, trigger) {
     map,
     reset,
     express(index) {
-      showFace(local.el, role, index)
+      local.express(index)
     },
     get position() {
       return { scene, p, facing: local.facing }
@@ -421,7 +437,6 @@ export function walk(root, scene, role, night, trigger) {
         peer = actor(role === 'sender' ? 'receiver' : 'sender', data.p, true)
         map.append(peer.el)
       }
-      if (peer) showFace(peer.el, role === 'sender' ? 'receiver' : 'sender', data.emote)
     },
     destroy() {
       controller.abort()

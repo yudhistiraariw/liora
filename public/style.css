@@ -295,12 +295,6 @@ input {
   gap: 10px;
   border-radius: 14px;
 }
-.profile .sprite {
-  width: clamp(47px, 4.7vw, 68px);
-  background-color: #ffdb88;
-  border-radius: 7px;
-  box-shadow: 0 0 0 2px #9b5839;
-}
 .profile .name {
   text-align: left;
   font-size: clamp(18px, 1.8vw, 24px);
@@ -648,9 +642,6 @@ input {
     padding: 2px 9px 4px 4px;
     border-radius: 10px;
   }
-  .profile .sprite {
-    width: 39px;
-  }
   .profile .name {
     font-size: 16px;
   }
@@ -725,9 +716,6 @@ input {
   }
   .profile {
     gap: 5px;
-  }
-  .profile .sprite {
-    width: 34px;
   }
   .profile .name {
     font-size: 15px;
@@ -998,6 +986,7 @@ hr {
   background: url(img/street.png) repeat-x left top/auto 100%;
 }
 .bike {
+  image-rendering: pixelated;
   position: absolute;
   left: 29%;
   bottom: 14%;
@@ -1253,32 +1242,37 @@ hr {
 }
 .actor i {
   position: absolute;
-  left: -48px;
-  top: -19px;
-  width: 96px;
-  height: 30px;
+  left: -37px;
+  top: -15px;
+  width: 74px;
+  height: 23px;
   border-radius: 50%;
-  background: #411a3a52;
-  box-shadow: 0 0 0 4px #5735341a;
+  background: #2918325c;
+  box-shadow: 0 0 0 4px #54313421;
+}
+.sender {
+  --player: url(img/sender.png);
+  --paper-sky: #a4c9c0;
+}
+.receiver {
+  --player: url(img/receiver.png);
+  --paper-sky: #f3c9a2;
+}
+.avatar,
+.mini-walk {
+  image-rendering: pixelated;
+  background: var(--player) 0 0 / 600% 500% no-repeat;
 }
 .avatar {
   position: absolute;
-  bottom: -9px;
-  left: -84px;
-  width: 168px;
-  height: 168px;
-  background-size: 300% 300%;
-  background-repeat: no-repeat;
-  filter: drop-shadow(0 3px 1px #4a213423);
-}
-.sender .avatar {
-  background-image: url(img/boy.png);
-}
-.receiver .avatar {
-  background-image: url(img/girl.png);
+  bottom: -3px;
+  left: -52px;
+  width: 104px;
+  height: 156px;
+  filter: drop-shadow(0 3px 0 #41233144);
 }
 .night .avatar {
-  filter: brightness(0.94) drop-shadow(0 0 8px #ffc07055);
+  filter: brightness(0.95) drop-shadow(0 0 6px #ffc07045);
 }
 .partner:before,
 .pixel-heart {
@@ -1644,8 +1638,8 @@ hr {
 }
 .headlamp {
   position: absolute;
-  bottom: calc(14% + min(5.7dvh, 8.4vw));
-  left: calc(29% + min(6dvh, 9vw));
+  bottom: calc(14% + min(4dvh, 5.9vw));
+  left: calc(29% + min(6.9dvh, 10vw));
   width: min(29dvh, 37vw);
   height: min(9dvh, 13vw);
   background: linear-gradient(100deg, #fff998a3, #fff9d100 98%);
@@ -1984,29 +1978,50 @@ hr {
   min-height: 50px;
 }
 
-/* Short-lived character reactions */
+/* The larger profile and the emote picker share the same illustrated bust. */
 .face {
   display: inline-block;
   width: var(--face, 52px);
   aspect-ratio: 1;
-  background: url(img/faces.png) var(--fx) var(--fy) / 300% 400% no-repeat;
+  background: url(img/portraits.png) var(--fx) 0% / 800% 200% no-repeat;
   vertical-align: middle;
   pointer-events: none;
+  image-rendering: pixelated;
+}
+.face.receiver {
+  background-position-y: 100%;
+}
+.face.resting {
+  animation: portrait-blink 4.36s step-end infinite;
+}
+.face.resting.receiver {
+  animation-delay: -1.54s;
+}
+@keyframes portrait-blink {
+  0% {
+    background-position-x: 0;
+  }
+  96.6% {
+    background-position-x: 100%;
+  }
 }
 .profile .face {
   --face: clamp(47px, 4.7vw, 68px);
-  background-color: #ffdb88;
+  background-color: var(--paper-sky);
   border-radius: 7px;
-  box-shadow: 0 0 0 2px #9b5839;
+  box-shadow: 0 0 0 2px #754435;
 }
 .tile.emotions {
   position: absolute;
   bottom: var(--bottom);
   right: var(--space);
-  padding: 2px 4px 5px;
+  padding: 3px 4px 6px;
   border-radius: 50%;
-  background-color: #ffdc95;
   --face: clamp(48px, 4.5vw, 68px);
+}
+.emotions .face {
+  border-radius: 50%;
+  background-color: var(--paper-sky);
 }
 .emote-grid {
   display: grid;
@@ -2016,73 +2031,88 @@ hr {
 .emote-grid button {
   display: flex;
   flex-direction: column;
-  padding: 6px 1px 9px;
-  gap: 2px;
+  padding: 7px 2px 6px;
+  gap: 4px;
   --face: min(22vw, 88px);
   font-size: 15px;
+}
+.emote-grid .face {
+  background-color: var(--paper-sky);
+  border-radius: 5px;
+  border-bottom: 2px solid #72372b;
 }
 .emote-grid button:focus-visible,
 .emote-grid button:hover {
   background: #ffcd6a;
   border-color: #9e522f;
 }
-.avatar > .face {
-  display: none;
+.character-card {
+  display: flex;
+  position: relative;
+  justify-content: center;
+  align-items: flex-end;
+  border: 2px solid #78412f;
+  border-radius: 9px;
+  background: linear-gradient(0deg, #fff2ce4a 19%, transparent 19%), var(--paper-sky);
+  box-shadow: inset 0 0 0 3px #fff7d380;
+  margin: 0 auto;
+  max-width: 320px;
+  overflow: hidden;
+  --face: min(45vw, 176px, 27dvh);
 }
-.avatar.express > .face {
-  position: absolute;
-  top: 1px;
-  left: 50%;
-  translate: -50%;
-  display: block;
-  --face: 94px;
+.character-card .mini-walk {
+  width: calc(var(--face) * 0.44);
+  aspect-ratio: 2/3;
+  margin-bottom: calc(var(--face) * 0.125);
+  animation: walk-demo 0.68s step-end infinite;
 }
-.receiver .avatar.express > .face {
-  top: 0;
-  --face: 86px;
+@keyframes walk-demo {
+  0% {
+    background-position-x: 20%;
+  }
+  25% {
+    background-position-x: 40%;
+  }
+  50% {
+    background-position-x: 60%;
+  }
+  75% {
+    background-position-x: 80%;
+  }
 }
 .reaction {
   position: absolute;
   left: 0;
-  bottom: 171px;
+  bottom: 160px;
   translate: -50%;
-  padding: 3px 6px;
-  background: #fff5df;
-  border: 4px solid #5b302a;
-  border-radius: 26px;
-  --face: 78px;
-  box-shadow:
-    inset 0 -5px #ffcf89,
-    0 4px #33193355;
+  width: 52px;
+  height: 52px;
+  image-rendering: pixelated;
+  background: url(img/marks.png) 0 0/600% 100% no-repeat;
+  filter: drop-shadow(0 2px 0 #fffcda) drop-shadow(0 2px 2px #210f2359);
   transform-origin: bottom center;
   animation:
-    react-in 0.3s cubic-bezier(0.24, 0.8, 0.4, 1.45),
-    bob 1.9s ease-in-out 0.35s infinite;
-}
-.reaction:after {
-  position: absolute;
-  content: '';
-  width: 15px;
-  height: 15px;
-  bottom: -12px;
-  left: 50%;
-  translate: -50%;
-  rotate: 45deg;
-  background: #ffcf89;
-  border-bottom: 4px solid #5b302a;
-  border-right: 4px solid #5b302a;
+    react-in 0.24s steps(4),
+    bob 1.9s ease-in-out 0.28s infinite;
 }
 .actor.partner:has(.reaction):before {
   display: none;
 }
 @keyframes react-in {
   from {
-    scale: 0.25;
-    opacity: 0.1;
+    scale: 0.35;
+    opacity: 0.2;
   }
   to {
     scale: 1;
     opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .face.resting,
+  .character-card .mini-walk,
+  .reaction {
+    animation: none;
   }
 }
 .mixer label {
