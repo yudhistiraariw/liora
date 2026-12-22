@@ -1,3 +1,4 @@
+import { villagePlaces, district, homes, worldSize } from './district.js'
 import { face, moods } from './faces.js'
 import { Music, arrangement } from './music.js'
 import { visitor } from './visitor.js'
@@ -308,17 +309,23 @@ function drawHUD() {
       toVillage +
       box('visit', 2, sender() ? 'Kamar' : 'Pulang')
   } else if (scene === 'plaza') {
-    title = 'Alun-alun'
+    title = 'Desa Liora'
     actions =
-      walkTo('hall', 'hall', 'Balai Desa') +
+      box('atlas', 'atlas', 'Peta Desa') +
       walkTo('florist', 1, 'Toko Bunga', 'gold') +
-      walkTo('town', 2, 'Ke Rumah')
+      walkTo('town', 2, 'Ke Bukit')
   } else if (scene === 'florist') {
     title = 'Toko Bunga'
     actions =
       villageExit +
       walkTo('counter', 7, sender() ? 'Pilih Bunga' : 'Bingkai', 'gold') +
       box('browse', 'book', 'Arti Bunga')
+  } else if (scene === 'bakery') {
+    title = 'Toko Roti'
+    actions =
+      villageExit +
+      walkTo('menuBread', 'bread', 'Cicipi', 'gold') +
+      walkTo('cat', 'kitty', 'Sapa Kucing')
   } else if (scene === 'hall') {
     title = 'Balai Desa'
     actions = villageExit + walkTo('board', 'book', 'Papan Desa', 'gold') + box('pair', 4, 'Berdua')
@@ -513,11 +520,11 @@ function guide() {
   dialog(
     'guide',
     'Cara bermain',
-    '<div class="stack"><h3>Jalan-jalan</h3><p>Ketuk jalan atau lantai untuk berjalan. Geser joystick kiri bawah, atau tekan WASD atau tombol panah. Di Bukit Liora, ketuk pintu kuning untuk masuk ke rumah pengirim atau pintu hati untuk masuk ke kamar penerima. Ketuk Ke Desa atau ikuti jalan ke bawah untuk pindah peta. Di kamar, ketuk meja untuk melihat lebih dekat. Tombol E membuka interaksi di dekatmu.</p><h3>1. Antar pesanan</h3><p>Tekan rem sebelum motor sejajar dengan tanda tujuan. Upah dasarnya 10 koin. Semakin dekat, semakin besar tipnya.</p>' +
+    '<div class="stack"><h3>Jalan-jalan</h3><p>Ketuk jalan atau lantai untuk berjalan. Geser joystick kiri bawah, atau tekan WASD atau tombol panah. Di Bukit Liora, ketuk pintu kuning untuk masuk ke rumah pengirim atau pintu hati untuk masuk ke kamar penerima. Ketuk Ke Desa atau ikuti jalan ke bawah. Di Desa Liora, ketuk Peta Desa untuk memilih tujuan. Jalan ke atas melewati gerbang Bukit untuk pulang. Di kamar, ketuk meja untuk melihat lebih dekat. Tombol E membuka interaksi di dekatmu.</p><h3>1. Antar pesanan</h3><p>Tekan rem sebelum motor sejajar dengan tanda tujuan. Upah dasarnya 10 koin. Semakin dekat, semakin besar tipnya.</p>' +
       '<h3>2. Kirim bunga</h3><p>Dari alun-alun, masuki Toko Bunga. Dekati kasir atau ketuk Pilih Bunga. Baca arti bunga di rak. Tambahkan tangkai dan geser kelopak untuk merangkai buket. Koin terpakai saat dikirim.</p>' +
       '<h3>3. Buka hadiah</h3><p>Ketuk potret kiri atas untuk berganti peran saat main sendiri. Di kamar penerima, buka hadiah untuk memulai waktu bunga.</p>' +
       '<h3>4. Rawat dan kenang</h3><p>Ketuk vas lalu tangkai untuk membaca makna. Perhatikan air, tanah, dan cahaya. Waktu terus berjalan saat game ditutup. Cari kupu-kupu di pagi atau siang hari dan kunang-kunang saat senja atau malam. Ketuk Potret saat ia hinggap. Foto dan galeri menjadi milik penerima di browser ini.</p>' +
-      '<h3>5. Jelajahi kota</h3><p>Keluar lewat jalan di bawah atau ketuk Keluar. Balai Desa punya bacaan bunga hari ini. Sebagai penerima, main di Tepi Laut dan pilih bingkai foto di kasir toko bunga.</p>' +
+      '<h3>5. Jelajahi kota</h3><p>Di Desa Liora, ikuti gang ke selatan untuk menuju lapangan dan kolam. Ketuk pintu rumah untuk membaca papan namanya. Balai Desa punya bacaan bunga hari ini. Sebagai penerima, main di Tepi Laut dan pilih bingkai foto di kasir toko bunga.</p>' +
       '<h3>6. Cuaca dan embun</h3><p>Ketuk Cuaca dan pilih kotamu. Saat hujan, tangkap 6 tetes di tepi laut untuk bonus kelopak dan embun. Pakai embun di Rawat agar air berkurang lebih lambat selama 12 jam.</p>' +
       '<h3>7. Ekspresi dan suara</h3><p>Ketuk wajah di kanan bawah saat berada di kota atau kamar. Pilih ekspresi untuk ditampilkan ke pasangan. Ekspresi langsung hilang saat kamu melangkah. Atur volume musik, hujan dan efek secara terpisah di Pengaturan.</p>' +
       textButton('close', 'Mengerti', 'gold') +
@@ -754,6 +761,67 @@ function story(f, link = false) {
     '</div>'
   )
 }
+function atlas() {
+  const [w, h] = worldSize('plaza')
+  const dot = ([x, y], css = '') =>
+    '<i class="plan-dot ' + css + '" style="left:' + (x * 100) / w + '%;top:' + (y * 100) / h + '%"></i>'
+  const partner = walking.partnerPosition
+  let buttons = '',
+    pins = ''
+  villagePlaces.forEach(([key, title, x, y], i) => {
+    const number = key.startsWith('home') ? '' : '<b>' + (i + 1) + '</b>'
+    const posY = key === 'pond' ? y + 31 : key === 'town' ? y - 30 : y - 58
+    const action = 'data-act="walk:' + key + '"'
+    pins +=
+      '<button class="place-pin" ' +
+      action +
+      ' aria-label="' +
+      title +
+      '" style="left:' +
+      (x * 100) / district.width +
+      '%;top:' +
+      (posY * 100) / district.height +
+      '%">' +
+      number +
+      '</button>'
+    if (number) buttons += '<button ' + action + '>' + number + title + '</button>'
+  })
+  dialog(
+    'atlas',
+    'Peta Desa',
+    '<div class="village-plan">' +
+      pins +
+      dot(walking.position.p) +
+      (partner ? dot(partner, 'partner') : '') +
+      '</div>' +
+      '<div class="map-key"><i class="plan-dot"></i> Kamu ' +
+      (partner ? '<i class="plan-dot partner"></i> Pasangan' : '') +
+      '</div><div class="way-list">' +
+      buttons +
+      '</div>' +
+      '<p class="small textcenter">Ketuk tujuan atau atap rumah untuk berjalan ke sana.</p>',
+    'close',
+    'atlas',
+  )
+}
+const treats = [
+  ['Roti madu', 'Roti hangat dengan sedikit madu.'],
+  ['Donat beri', 'Selai berinya asam manis!'],
+  ['Kue stroberi', 'Krim lembut dan stroberi segar.'],
+]
+function breadMenu() {
+  const items = treats
+    .map(([name], i) => textButton('taste:' + i, '<i class="treat n' + i + '"></i>' + name))
+    .join('')
+  dialog(
+    'bread',
+    'Toko Roti',
+    '<div class="stack pastries"><p class="textcenter">Baru matang! Pilih satu untuk dicicipi gratis.</p>' +
+      items +
+      '</div>',
+  )
+}
+
 function villageBoard() {
   const date = new Date()
   const i =
@@ -768,7 +836,7 @@ function villageBoard() {
       blossom(i, 92) +
       '</div>' +
       story(i, true) +
-      '<p class="small">Toko bunga ada di sebelah kanan balai. Jalan di selatan alun-alun menuju Bukit Liora.</p>' +
+      '<p class="small">Di jalan utara ada toko roti, balai, toko bunga dan kantor pos. Ikuti gerbang Bukit ke utara untuk pulang. Di selatan ada permukiman, kolam, dan lapangan.</p>' +
       textButton('close', 'Kembali ke balai', 'gold') +
       '</div>',
   )
@@ -1309,6 +1377,7 @@ async function act(key, value) {
       'coast',
       'start',
       'plaza',
+      'bakery',
       'hall',
       'florist',
       'cottage',
@@ -1320,6 +1389,20 @@ async function act(key, value) {
     (screen !== 'shop' || scene !== 'florist' || !sender())
   )
     return
+  if (scene === 'plaza' && /^home[0-5]$/.test(key)) {
+    const [, , label, detail] = homes[Number(key.slice(4))]
+    return dialog(
+      'plaque',
+      label,
+      '<div class="stack textcenter"><div>' +
+        sprite(2, 78) +
+        '</div><p>' +
+        detail +
+        '</p>' +
+        textButton('close', 'Lanjut jalan', 'gold') +
+        '</div>',
+    )
+  }
   switch (key) {
     case 'close':
       return close()
@@ -1330,11 +1413,51 @@ async function act(key, value) {
       role = sender() ? 'receiver' : 'sender'
       set('role', role)
       return changeRole()
+    case 'atlas':
+      if (scene === 'plaza') return atlas()
+      return
     case 'walk':
+      if (screen === 'atlas') close()
       return walking?.approach(value)
+    case 'post':
+      if (scene === 'plaza')
+        return dialog(
+          'post',
+          'Kantor Pos',
+          '<div class="stack textcenter"><div>' +
+            sprite(4, 78) +
+            '</div><p>Kotak surat kalian di Desa Liora.</p>' +
+            textButton('list', sender() ? 'Hadiah terkirim' : 'Hadiah masuk', 'gold') +
+            textButton('pair', 'Main berdua') +
+            '</div>',
+        )
+      return
+    case 'fountain':
+      if (scene === 'plaza') {
+        chime([659, 880, 1175])
+        toast('Air mancur · Alun-alun Liora')
+      }
+      return
+    case 'field':
+      if (scene === 'plaza') toast('Lapangan Liora')
+      return
+    case 'pond':
+      if (scene === 'plaza') toast('Dermaga Kolam Teratai')
+      return
+    case 'menuBread':
+    case 'cupLeft':
+    case 'cupRight':
+      if (scene === 'bakery') return breadMenu()
+      return
+    case 'taste':
+      if (scene !== 'bakery' || screen !== 'bread' || !treats[n]) return
+      close()
+      express(0)
+      return toast(treats[n][1])
     case 'plaza':
       scene = 'plaza'
       return close()
+    case 'bakery':
     case 'hall':
     case 'florist':
       if (scene !== 'plaza') return

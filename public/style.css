@@ -1219,6 +1219,9 @@ hr {
 .map.plaza {
   background-image: var(--plaza-art);
 }
+.map.bakery {
+  background-image: var(--bakery-art);
+}
 .map.hall {
   background-image: var(--hall-art);
 }
@@ -1385,8 +1388,59 @@ hr {
 .town .landmark.marker-south .bubble {
   left: 26%;
 }
-.plaza .landmark.marker-south .bubble {
-  left: 44%;
+.landmark.marker-north .bubble {
+  bottom: 40%;
+  background: var(--gold);
+}
+.landmark.marker-north .way-down {
+  rotate: 180deg;
+}
+.landmark.bakery .bubble,
+.landmark.post .bubble {
+  bottom: 42%;
+}
+.landmark.menuBread .bubble {
+  bottom: 14%;
+  left: 12%;
+}
+.way-icon.mail-icon {
+  background: none;
+  position: relative;
+}
+.way-icon.mail-icon::before {
+  content: '';
+  position: absolute;
+  inset: 16% 3%;
+  background:
+    linear-gradient(32deg, transparent 49%, var(--ink) 50% 55%, transparent 56%) left top/51% 92%
+      no-repeat,
+    linear-gradient(-32deg, transparent 49%, var(--ink) 50% 55%, transparent 56%) right top/51% 92%
+      no-repeat,
+    #ffd09b;
+  border: 3px solid var(--ink);
+}
+.way-icon.bread-icon,
+.way-icon.atlas-icon,
+.treat {
+  background: url(img/v8-treats.png) left center/400% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.way-icon.atlas-icon {
+  background-position: right center;
+}
+.way-icon.kitty-icon {
+  background: url(img/v8-cat.png) center / contain no-repeat;
+}
+.treat {
+  display: block;
+  width: 64px;
+  aspect-ratio: 1;
+}
+.treat.n1 {
+  background-position: 33.333% center;
+}
+.treat.n2 {
+  background-position: 66.667% center;
 }
 .way-down {
   width: 26px;
@@ -1626,7 +1680,8 @@ hr {
 /* Local light and weather */
 #game {
   --town-art: url(img/v7-town-day.png);
-  --plaza-art: url(img/v7-plaza-day.png);
+  --plaza-art: url(img/v8-plaza-day.png);
+  --bakery-art: url(img/v8-bakery-day.png);
   --hall-art: url(img/v7-hall-day.png);
   --florist-art: url(img/v7-florist-day.png);
   --cottage-art: url(img/v7-cottage-day.png);
@@ -1637,7 +1692,8 @@ hr {
 }
 #game[data-phase='night'] {
   --town-art: url(img/v7-town-night.png);
-  --plaza-art: url(img/v7-plaza-night.png);
+  --plaza-art: url(img/v8-plaza-night.png);
+  --bakery-art: url(img/v8-bakery-night.png);
   --hall-art: url(img/v7-hall-night.png);
   --florist-art: url(img/v7-florist-night.png);
   --cottage-art: url(img/v7-cottage-night.png);
@@ -1648,7 +1704,8 @@ hr {
 }
 #game[data-overcast='yes'] {
   --town-art: url(img/v7-town-rain.png);
-  --plaza-art: url(img/v7-plaza-rain.png);
+  --plaza-art: url(img/v8-plaza-rain.png);
+  --bakery-art: url(img/v8-bakery-rain.png);
   --hall-art: url(img/v7-hall-rain.png);
   --florist-art: url(img/v7-florist-rain.png);
   --cottage-art: url(img/v7-cottage-rain.png);
@@ -1659,7 +1716,8 @@ hr {
 }
 #game[data-phase='night'][data-overcast='yes'] {
   --town-art: url(img/v7-town-storm.png);
-  --plaza-art: url(img/v7-plaza-storm.png);
+  --plaza-art: url(img/v8-plaza-storm.png);
+  --bakery-art: url(img/v8-bakery-storm.png);
   --hall-art: url(img/v7-hall-storm.png);
   --florist-art: url(img/v7-florist-storm.png);
   --cottage-art: url(img/v7-cottage-storm.png);
@@ -1733,10 +1791,10 @@ hr {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 1050;
+  z-index: 2700;
   image-rendering: pixelated;
 }
-#game :is(.room, .hall, .cottage, .florist) .downpour {
+#game :is(.room, .hall, .cottage, .florist, .bakery) .downpour {
   z-index: 0;
 }
 .tile.forecast,
@@ -2243,4 +2301,115 @@ hr {
   .tile.emotions {
     bottom: 82px;
   }
+}
+
+.panel.atlas {
+  width: min(100%, 605px);
+}
+.atlas .scroll {
+  padding: 13px 16px 19px;
+}
+.village-plan {
+  position: relative;
+  background: var(--plaza-art) center/100% 100%;
+  aspect-ratio: 3/2;
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px var(--ink);
+  image-rendering: pixelated;
+}
+.village-plan .place-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 15%;
+  height: 20%;
+  display: grid;
+  place-items: center;
+}
+.village-plan .place-pin:hover {
+  background: #fff2b044;
+  border-radius: 12px;
+}
+.village-plan .place-pin:focus-visible {
+  outline: 2px solid #fff2bc;
+}
+.place-pin b,
+.way-list b {
+  font:
+    900 clamp(13px, 3.7vw, 17px) / 1 Nunito,
+    sans-serif;
+  display: grid;
+  place-items: center;
+  width: 1.58em;
+  height: 1.58em;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 2px #fff5c1,
+    0 1px #351f25;
+}
+.place-pin:hover b,
+.way-list button:hover b {
+  background: #fff4c2;
+}
+.plan-dot {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border: 2px solid white;
+  background: #138dd2;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #34304c;
+  vertical-align: middle;
+  flex: none;
+}
+.plan-dot.partner {
+  background: #e44769;
+}
+.village-plan .plan-dot {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.map-key {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  gap: 8px;
+  justify-content: center;
+  margin: 13px 0 10px;
+}
+.way-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.way-list button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-radius: 8px;
+  padding: 7px;
+  background: #ffe2ad;
+  box-shadow: inset 0 -3px #ecae73;
+  border: 2px solid #af6641;
+  font: 700 clamp(13px, 3.75vw, 18px) / 1.1 var(--pixel);
+  text-align: left;
+  min-height: 44px;
+}
+.way-list button:hover {
+  background: #ffd077;
+}
+.atlas .scroll p.small {
+  margin-top: 12px;
+  line-height: 1.4;
+}
+.pastries .btn {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  font-size: 18px;
+  padding: 0 10px;
 }

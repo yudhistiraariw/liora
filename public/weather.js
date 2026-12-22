@@ -1,3 +1,4 @@
+import { worldSize, district } from './district.js'
 import { unit, windows, glassPanes } from './views.js'
 
 const scaled = (points) => points.map((row) => row.map((n) => n * unit))
@@ -30,8 +31,8 @@ function interiorView(scene, vines) {
 const views = {
   plaza: {
     vines: scaled([
-      [260, 105, 19],
-      [410, 105, 15],
+      [680, 153, 19],
+      [826, 153, 15],
     ]),
   },
   florist: {
@@ -44,6 +45,7 @@ const views = {
   },
   cottage: { vines: scaled([[35, 33, 19]]) },
   hall: { vines: [] },
+  bakery: { vines: [] },
   room: interiorView('room', [
     [72, 35, 22],
     [240, 31, 18],
@@ -332,7 +334,7 @@ function villageDetails(ctx, t, weather) {
   ctx.restore()
 }
 function plazaDetails(ctx, t) {
-  clockHands(ctx, 136, 60)
+  clockHands(ctx, 445, 104)
   ctx.save()
   ctx.scale(unit, unit)
   for (const sign of [-1, 1]) {
@@ -340,17 +342,39 @@ function plazaDetails(ctx, t) {
       const u = (j / 12 + t * 1.2) % 1
       ctx.fillStyle = j % 2 ? '#dbfff6' : '#73cbd8'
       ctx.fillRect(
-        235 + sign * Math.round(5 + 14 * Math.sin(u * 1.58)),
-        Math.round(135 - 14 * u + 38 * u * u),
+        600 + sign * Math.round(5 + 14 * Math.sin(u * 1.58)),
+        Math.round(302 - 14 * u + 38 * u * u),
         1,
         2,
       )
     }
     const k = (t * 2 + sign * 0.27) % 1
     ctx.globalAlpha = 0.95 - k * 0.7
-    ctx.fillRect(235 + sign * 19 - k * 4, 161, 2 + k * 7, 1)
+    ctx.fillRect(600 + sign * 19 - k * 4, 328, 2 + k * 7, 1)
     ctx.globalAlpha = 1
   }
+  for (let j = 0; j < 18; j++) {
+    const x = 451 + ((j * 59) % 144),
+      y = 610 + ((j * 23) % 58)
+    ctx.fillStyle = 'rgba(202,255,239,' + (0.36 + 0.3 * Math.sin(t * 2 + j)) + ')'
+    ctx.fillRect(x + Math.round(Math.sin(t + j) * 4), y, 6 + (j % 4), 1)
+  }
+  ctx.restore()
+}
+function oven(ctx, t) {
+  ctx.save()
+  ctx.scale(unit, unit)
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i % 2 ? '#ffcd62' : '#f48248'
+    const h = 6 + Math.round(Math.sin(i * 19 + t * 6) * 4)
+    ctx.fillRect(223 + i * 4, 87 - h, 3, h)
+  }
+  for (const x of [108, 424])
+    for (let i = 0; i < 6; i++) {
+      const f = (i / 6 + t * 0.58) % 1
+      ctx.fillStyle = 'rgba(255,246,225,' + (1 - f) * 0.82 + ')'
+      ctx.fillRect(x + Math.round(2 * Math.sin(t * 4 + f * 6)), 181 - 16 * f, 2, 3)
+    }
   ctx.restore()
 }
 export function animateScenery(parent, scene, night) {
@@ -358,11 +382,12 @@ export function animateScenery(parent, scene, night) {
   const view = views[scene]
   const canvas = document.createElement('canvas')
   canvas.className = 'weather'
-  canvas.width = 768
-  canvas.height = 512
+  const [worldW, worldH] = worldSize(scene)
+  canvas.width = scene === 'plaza' ? district.width : 768
+  canvas.height = scene === 'plaza' ? district.height : 512
   parent.prepend(canvas)
   const ctx = canvas.getContext('2d')
-  ctx.scale(0.5, 0.5)
+  ctx.scale(canvas.width / worldW, canvas.height / worldH)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const game = document.querySelector('#game')
   let id,
@@ -379,7 +404,7 @@ export function animateScenery(parent, scene, night) {
       : ms - previous > 48
     if (update && !document.hidden && !parent.closest('[inert]')) {
       const t = reduce.matches ? 0 : ms / 1000
-      ctx.clearRect(0, 0, 1536, 1024)
+      ctx.clearRect(0, 0, worldW, worldH)
       const cloudy = overcast === 'yes'
       ctx.save()
       if (cloudy) ctx.globalAlpha = 0.24
@@ -391,6 +416,7 @@ export function animateScenery(parent, scene, night) {
       if (scene === 'town') villageDetails(ctx, t, weather)
       if (scene === 'room') clockHands(ctx)
       if (scene === 'plaza') plazaDetails(ctx, t)
+      if (scene === 'bakery') oven(ctx, t)
       previous = ms
       lastWeather = weather
       minute = currentMinute
@@ -507,14 +533,18 @@ export function precipitation(ctx, width, height, weather, t, street = '') {
   const snow = weather === 'snow'
   if (!snow && !['rain', 'storm'].includes(weather)) return
   const road = street === 'road'
-  const count = weather === 'storm' ? 510 : snow ? 125 : 310
+  const village = street === 'plaza'
+  const [spanW, spanH] = worldSize(street)
+  const count = (weather === 'storm' ? 510 : snow ? 125 : 310) * (village ? 4 : 1)
   ctx.save()
-  ctx.scale(width / 1536, height / 1024)
+  ctx.scale(width / spanW, height / spanH)
   ctx.lineWidth = street ? 1.85 : 2.35
   for (let i = 0; i < count; i++) {
     const speed = 420 + ((i * 197) % 530)
-    const y = ((rand(i + 91) * 1074 + speed * t * (snow ? 0.11 : 1)) % 1074) - 20
-    const x = (rand(i + 825) * 1580 + 1580 - (snow ? 20 * sin(t + i) : y * (road ? 0.43 : 0.22))) % 1580
+    const y = ((rand(i + 91) * (spanH + 50) + speed * t * (snow ? 0.11 : 1)) % (spanH + 50)) - 20
+    const x =
+      ((rand(i + 825) + 1) * (spanW + 44) - (snow ? 20 * sin(t + i) : y * (road ? 0.43 : 0.22))) %
+      (spanW + 44)
     ctx.globalAlpha = 0.2 + (0.47 * ((i * 79) % 31)) / 31
     if (snow) {
       ctx.fillStyle = '#fff'
@@ -528,13 +558,22 @@ export function precipitation(ctx, width, height, weather, t, street = '') {
       ctx.stroke()
     }
     if (street && !snow && i % 6 === 1) {
+      const lane = Math.floor(i / 6) % 3
       const life = (t * 2.3 + i * 7.39) % 1
       ctx.globalAlpha = (1 - life) * 0.8
       ctx.strokeStyle = '#e2f6ff'
       ctx.beginPath()
       ctx.ellipse(
-        road ? (i * 571 + 1600 - ((t * 237) % 1600)) % 1600 : 270 + ((i * 571) % 940),
-        road ? 808 + ((i * 151) % 221) : 538 + ((i * 353) % 234),
+        road
+          ? (i * 571 + 1600 - ((t * 237) % 1600)) % 1600
+          : village
+            ? (100 + ((i * 571) % 1000)) * unit
+            : 270 + ((i * 571) % 940),
+        road
+          ? 808 + ((i * 151) % 221)
+          : village
+            ? ([237, 474, 251][lane] + ((i * 353) % 24)) * unit
+            : 538 + ((i * 353) % 234),
         life * 17 + 1,
         life * 5 + 1,
         0,
@@ -551,8 +590,8 @@ export function rainLayer(parent, scene) {
   const canvas = document.createElement('canvas')
   canvas.className = 'downpour'
   const indoor = !!masks[scene]
-  canvas.width = indoor ? 1536 : 768
-  canvas.height = indoor ? 1024 : 512
+  canvas.width = indoor ? 1536 : scene === 'plaza' ? district.width : 768
+  canvas.height = indoor ? 1024 : scene === 'plaza' ? district.height : 512
   parent.append(canvas)
   const ctx = canvas.getContext('2d')
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')

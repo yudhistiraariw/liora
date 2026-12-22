@@ -1,6 +1,8 @@
 import { showMark, pose, validMood } from './faces.js'
 import { clamp } from './game.js'
 import { animateScenery } from './weather.js'
+import { worldSize } from './district.js'
+import { nearestStreet, streetRoute } from './streets.js'
 import { floors, spots, arrival, passage } from './layout.js'
 
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
@@ -21,6 +23,7 @@ function nearestOnSegment([x, y], [ax, ay], [bx, by]) {
   return [ax + t * dx, ay + t * dy]
 }
 export function onFloor(p, points) {
+  if (points.lanes) return nearestStreet(p, points.lanes)
   let inside = false
   let best,
     shortest = Infinity
@@ -41,6 +44,7 @@ export function onFloor(p, points) {
 }
 // A visibility graph keeps tap-to-walk paths inside even the narrow side streets.
 export function route(from, to, floor) {
+  if (floor.lanes) return streetRoute(from, to, floor.lanes)
   const path = [from, onFloor(to, floor), ...floor]
   const cost = path.map(() => Infinity)
   const via = []
@@ -194,8 +198,13 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
   root.innerHTML =
     '<div class="map ' + scene + (night ? ' night' : '') + '"><div class="target"></div></div>'
   const map = root.firstElementChild
+  const [mapWidth, mapHeight] = worldSize(scene)
+  map.style.width = mapWidth + 'px'
+  map.style.height = mapHeight + 'px'
   const target = map.firstElementChild
   const local = actor(role, p)
+  // Preserve the travel direction at the two ends of the hill road.
+  if (scene === 'town' && from === 'plaza') local.face([2, false])
   map.append(local.el)
   const endWeather = animateScenery(map, scene, night)
   let peer, remote
@@ -219,6 +228,9 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
           home: '<i class="pixel-heart"></i>',
           cottage: '<i class="way-icon cottage-icon"></i>',
           hall: '<i class="way-icon"></i>',
+          north: '<i class="way-down"></i>',
+          bread: '<i class="way-icon bread-icon"></i>',
+          mail: '<i class="way-icon mail-icon"></i>',
           south: '<i class="way-down"></i>',
           notice: '<i class="way-icon book-icon"></i>',
           book: '<i class="way-icon book-icon"></i>',
@@ -229,7 +241,9 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
         el.innerHTML = '<div class="bubble">' + symbols[marker] + '</div>'
       }
       map.append(el)
-      const goal = onFloor([tx, ty], floor)
+      // Leave a place for the other player when meeting at a shared destination.
+      const meet = scene === 'plaza' && ['field', 'pond', 'fountain'].includes(action)
+      const goal = onFloor([tx + (meet ? (role === 'sender' ? -42 : 42) : 0), ty], floor)
       el.onclick = () => go(goal, action)
       return { el, goal, action }
     })
@@ -275,13 +289,20 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
   function resize() {
     width = root.clientWidth
     height = root.clientHeight
-    scale = Math.max(width / 1536, height / 1024)
+    scale =
+      scene === 'plaza'
+        ? Math.max(width / 1920, height / 1360)
+        : Math.max(width / mapWidth, height / mapHeight)
     camera()
   }
   function camera() {
     const focus = scene === 'room' ? p[0] - Math.min((width / scale) * 0.14, 95) : p[0]
-    mapX = clamp(width / 2 - focus * scale, width - 1536 * scale, 0)
-    mapY = clamp(height * 0.72 - p[1] * scale, height - 1024 * scale, 0)
+    mapX = clamp(width / 2 - focus * scale, width - mapWidth * scale, 0)
+    mapY = clamp(
+      height * (scene === 'plaza' ? 0.56 : 0.72) - p[1] * scale,
+      height - mapHeight * scale,
+      0,
+    )
     map.style.transform =
       'translate3d(' + Math.round(mapX) + 'px,' + Math.round(mapY) + 'px,0) scale(' + scale + ')'
   }
@@ -321,8 +342,8 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
         x += keys[k][0]
         y += keys[k][1]
       }
-      const speed = 320 * dt
       const length = Math.hypot(x, y)
+      const speed = (scene === 'plaza' ? (steps.length && length <= 0.08 ? 518 : 413) : 320) * dt
       const old = p
       if (length > 0.08) {
         cancel()
@@ -375,6 +396,9 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
     },
     express(index) {
       local.express(index)
+    },
+    get partnerPosition() {
+      return remote?.p
     },
     get position() {
       return { scene, p, facing: local.facing }

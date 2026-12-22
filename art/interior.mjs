@@ -11,6 +11,7 @@ import {
   leaf as L,
   tint,
 } from './scene.mjs'
+import { pastry } from './treats.mjs'
 import { horizon, sea } from './water.mjs'
 import { windows, glassPanes } from '../public/views.js'
 
@@ -954,5 +955,96 @@ export function hall(mode) {
     lamp(x, 204)
   }
   if (night) shine(243, 127, 91, 104, 0.65)
+  return g.finish()
+}
+
+export function bakery(mode) {
+  const terraOven = palette('3b2430 633033 844039 a05342 ca744f e79a6c f5bb91 fde4c1')
+  const g = inside(mode, 'bakery', parquet)
+  const { plank, beam, r, l, oval, rect, shine, lamp, plant, night } = g
+  for (const x of [34, 129, 343, 437]) beam(x, 6, 8, 109, oak)
+  for (const x of [46, 130, 349, 433]) hanging(g, x, 12, 30, x < 200 ? Y : R)
+  // Masonry oven with brass hatch and three copper pans.
+  rect(198, 0, 84, 109, terraOven[3], W[0], W[5], W[1])
+  for (let j = 0; j < 12; j++)
+    for (let k = 0; k < 5; k++) {
+      const x = 200 + k * 16
+      r(terraOven[2], x, 8 + j * 8, 16)
+      r(terraOven[1], x + 8 * (j % 2), j * 8, 1, 8)
+      r(terraOven[4], x + 2, j * 8 + 2, 6)
+    }
+  oval(W[1], 240, 73, 34, 32)
+  oval(C[4], 240, 73, 32, 30)
+  oval(W[0], 240, 74, 28, 26)
+  rect(212, 70, 57, 25, W[0], W[0])
+  for (let j = 0; j < 20; j++) {
+    const h = g.dice(12) + 5
+    r(Y[2], 220 + 2 * j, 88 - h, 2, h)
+    r(Y[4], 220 + 2 * j, 95 - h, 2, h - 4)
+  }
+  plank(202, 88, 76, 9, oak)
+  g.p(W[1], 202, 48, 216, 17, 265, 17, 278, 48)
+  g.p(M[3], 205, 46, 218, 19, 263, 19, 275, 46)
+  rect(200, 41, 81, 8, M[3], M[0], M[5], M[1])
+  for (const x of [214, 265]) r(Y[4], x, 44, 3, 2)
+  shine(240, 76, 39, 39, 0.99)
+  for (const x of [145, 288]) {
+    for (let j = 0; j < 2; j++) {
+      const y = j * 24 + 53
+      plank(x, y, 47, 6)
+      jars(g, x + 3, y - 1, 4)
+    }
+  }
+  for (const x of [185, 295]) {
+    r(W[1], x, 3, 2, 54)
+    lamp(x, 68, 2)
+  }
+  // Pastry case, tags, paper bag and till.
+  for (const x of [34, 344]) {
+    cabinet(g, x, 139, 102, 2)
+    for (let j = 0; j < 3; j++) pastry(g, x + 21 + 30 * j, 88, j)
+    plant(x + 52, 139, Y, 1, M)
+  }
+  g.shadow(240, 161, 99, 10)
+  rect(145, 110, 190, 55, W[4], W[0], W[6], W[2])
+  plank(142, 107, 196, 17, oak, 5)
+  register(g, 166, 119)
+  for (let j = 0; j < 3; j++) {
+    const x = 197 + j * 43
+    oval(W[0], x, 117, 17, 6)
+    oval(C[6], x, 116, 16, 5)
+    pastry(g, x, 113, j)
+    rect(x - 8, 121, 17, 8, C[7], W[1])
+    r(W[4], x - 4, 124, 9, 2)
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = 149 + i * 46
+    rect(x, 131, 44, 29, W[1], W[0], C[4], W[2])
+    for (let j = 0; j < 2; j++) pastry(g, x + 13 + j * 18, 147 + j * 3, i % 3)
+    r(C[5], x + 3, 134, 29)
+    l(C[6], x + 9, 134, x + 4, 139)
+  }
+  plant(319, 118, R, 1, M)
+  rug(g, 153, 181, 174, 58, cloth)
+  for (const x of [82, 398]) {
+    for (const u of [x - 32, x + 32]) {
+      g.shadow(u, 247, 14, 5)
+      for (const i of [-9, 7]) beam(u + i, 229, 4, 19)
+      rect(u - 11, 222, 23, 17, terraOven[4], W[0], R[6], R[2])
+    }
+    table(g, x - 45, 180, 90, 31)
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 10; i++) r((i + j) % 2 ? C[6] : R[5], x - 30 + i * 6, 181 + j * 6, 6, 6)
+    oval(W[1], x, 198, 17, 9)
+    oval(C[7], x, 197, 16, 8)
+    pastry(g, x, 194, x < 200 ? 1 : 2)
+    oval(W[1], x + 27, 193, 7, 5)
+    rect(x + 20, 183, 12, 12, M[5], M[0], C[7], M[2])
+    oval(C[6], x + 26, 184, 6, 3)
+    oval(W[2], x + 26, 184, 5, 2)
+    g.lamp(x, 148)
+    shine(x, 190, 53, 47, night ? 0.83 : 0.16)
+    plant(x, 289, null, 2, M)
+  }
+  g.cat(146, 265, true)
   return g.finish()
 }

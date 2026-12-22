@@ -1,8 +1,29 @@
 # Liora · Bunga untukmu
 
-Catatan desain game HP untuk pasangan LDR · Tahap 7
+Catatan desain game HP untuk pasangan LDR · Tahap 8
 
 Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memilih bunga untuk menyampaikan perasaan. Penerima merawat hadiah dalam waktu nyata. Perawatan yang baik bisa memperpanjang kesegaran bunga. Bunga juga bisa menua secara alami. Kapan melepaskan atau menyimpan tangkai menjadi keputusan penerima.
+
+## Versi 8 · Desa Liora
+
+### Jalan antarpeta
+
+- Jalan ke bawah di sisi selatan Bukit Liora untuk memasuki desa. Karakter tiba di utara Desa Liora, di bawah gerbang bertuliskan **BUKIT**, menghadap ke selatan. Untuk pulang, jalan ke atas melewati gerbang yang sama atau pilih **Ke Bukit**. Karakter muncul kembali di jalan selatan Bukit Liora sambil menghadap utara. Jalur ini menggantikan pintu pulang versi 7.
+- Desa menempati satu peta berukuran 1200 × 800 piksel, seluas 6,25 kali peta alun-alun lama yang berukuran 480 × 320 piksel. Kamera mengikuti langkah pemain. Ketuk jalan atau gerakkan joystick untuk menjelajahi gang dan lapangan.
+- **Peta Desa** menampilkan delapan tujuan bernomor dan enam atap rumah yang bisa diketuk. Titik biru menunjukkan lokasimu ketika membuka peta. Titik merah muda menunjukkan posisi pasangan jika berada di desa bersamamu. Ketuk tujuan untuk berjalan otomatis. Geser joystick untuk mengambil alih.
+
+### Jalan utama, permukiman dan ruang terbuka
+
+- Dari barat ke timur ada **Toko Roti**, **Balai Desa**, **Toko Bunga**, dan **Kantor Pos**. Keempatnya menghadap jalan utama. Balai dan toko bunga tetap bisa dimasuki. Pengirim tetap harus masuk toko bunga untuk membeli hadiah.
+- Toko makanan pertama adalah toko roti. Di dalam ada tungku, etalase, meja, teh dan kucing. Kedua pemain bisa mencicipi roti madu, donat beri atau kue stroberi gratis. Karakter tersenyum setelah mencicipi. Belum ada transaksi makanan atau inventaris makanan. Ketuk kantor pos untuk mengakses daftar hadiah dan sambungan pasangan.
+- Air mancur dan bangku taman ada di tengah desa. Ikuti salah satu gang atau jalur di sisi air mancur menuju jalan perumahan di selatan. Di barat ada Rumah Melati, Anggrek, Laut dan Teratai. Di timur ada Rumah Surya dan Mawar. Ketuk pintu untuk membaca papan nama dan mengenali ciri masing-masing rumah.
+- Dermaga kecil di **Kolam Teratai** dan **Lapangan** bergawang menyediakan tempat bertemu. Jika kedua pemain memilih tujuan yang sama di air mancur, dermaga atau lapangan, mereka berhenti berdampingan. Lapangan bisa dijelajahi dengan bebas. Permainan sepak bola, interior rumah warga, interior kantor pos serta NPC penghuni dan jadwal kegiatannya belum dibuat.
+- Gambar, koordinat dan tata desa dibuat khusus untuk Liora. Rumah dan toko menggunakan warna atap, tanaman dan lambang berbeda. Suasana berubah mengikuti jam dan cuaca lokal. Toko roti memiliki tema musik sendiri. Buka **Pemandangan** di pengaturan untuk melihat sepuluh lokasi pada empat kondisi cahaya.
+
+### Catatan pengembangan
+
+- `public/district.js` memuat ukuran peta dan posisi tujuan. `public/layout.js` memuat jalan dan titik kedatangan. `public/streets.js` menghubungkan persimpangan dan memastikan lintasan berada di jalan. Titik jalan ini bisa dipakai untuk rute warga di tahap berikutnya. Server menerima posisi pasangan sesuai ukuran tiap peta.
+- Gunakan `node art/world.mjs` untuk membuat ulang ilustrasi, lalu `node --test` untuk memeriksa gambar, jalur dan interaksi. Versi ini memakai data bunga, koin, dan galeri yang sama dengan versi 7 selama pemain menggunakan server dan profil browser yang sama.
 
 ## Versi 7 · Bukit Liora dan alun-alun
 
@@ -144,7 +165,7 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 - Ruang penerima adalah kamar pribadi dengan meja di tepi jendela. Kamar bisa menampung beberapa hadiah. Siang atau malam mengikuti jam lokal masing-masing pemain. Kondisi dan susunan bunga dibagikan. Di versi ini, paparan cahaya untuk simulasi memakai selisih zona waktu penerima ketika membuka hadiah.
 - Ketuk vas atau pot kapan saja untuk melihat rangkaian dari dekat. Tampilan awal bebas label bunga. Ketuk tangkai untuk melihat sorotan lembut, nama dan narasi di bawah rangkaian.
 
-## Parameter sementara dan batas tahap 7
+## Parameter sementara dan batas tahap 8
 
 - Upah 10 koin dan tip 0, 2 atau 5. Harga 8–15 koin. Sembilan pilihan bunga dan warna langsung tersedia. Satu buket memuat sampai tujuh tangkai. Tiga hadiah ditampilkan per halaman meja. Area penempatan meliputi sisi teduh, cahaya lembut dan dekat kaca.
 - Simulasi memperhitungkan usia, cahaya, kebutuhan air, air keruh, tanah kering dan genangan. Durasi tumbuh serta laju layu adalah parameter permainan awal. Simulasi tanaman pot saat ini mencakup satu siklus berbunga. Tahap lanjutan bisa memisahkan siklus hidup akar dan bunga untuk spesies yang bisa berbunga kembali.
@@ -154,7 +175,7 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 
 ## Riwayat dan pengujian
 
-- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0), [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0), [v6.0](https://github.com/yudhistiraariw/liora/tree/v6.0) dan [v7.0](https://github.com/yudhistiraariw/liora/tree/v7.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v6 v6.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
+- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0), [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0), [v6.0](https://github.com/yudhistiraariw/liora/tree/v6.0), [v7.0](https://github.com/yudhistiraariw/liora/tree/v7.0) dan [v8.0](https://github.com/yudhistiraariw/liora/tree/v8.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v7 v7.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
 - Jalankan `node --test` di direktori utama dengan Node.js 24 untuk memeriksa aturan perawatan, kompatibilitas buket lama, hak akses, bonus hujan, waktu lokal, perubahan langit, aransemen musik, variasi ekspresi, detail wajah, gerakan karakter, gambar latar, rute jalan, pintu antararea, pembelian di toko dan batas jendela.
 
 ## Referensi visual kuncup

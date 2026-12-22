@@ -18,7 +18,9 @@ test('Toko hanya bisa dimasuki dari alun-alun dan rak serta kasir hanya ada di d
 test('Jalan dua arah, pintu dan joystick memindahkan pemain hanya saat menuju pintu keluar', () => {
   for (const [scene, action, y] of [
     ['town', 'plaza', 1],
-    ['plaza', 'town', 1],
+    ['plaza', 'town', -1],
+    ['plaza', 'bakery', -1],
+    ['bakery', 'plaza', 1],
     ['town', 'visit', -1],
     ['room', 'town', -1],
     ['town', 'cottage', -1],
@@ -42,6 +44,7 @@ test('Kedua pemain bisa masuk lagi dengan berjalan lurus setelah keluar dari ban
   for (const [scene, from, action] of [
     ['plaza', 'florist', 'florist'],
     ['plaza', 'hall', 'hall'],
+    ['plaza', 'bakery', 'bakery'],
     ['town', 'cottage', 'cottage'],
     ['town', 'room', 'visit'],
   ]) {
@@ -71,7 +74,7 @@ test('Pembelian hanya untuk pengirim di toko, penolakan tidak menghabiskan koin'
 })
 
 test('Kaca setiap ruangan baru terbagi menjadi panel terpisah di dinding belakang', () => {
-  for (const name of ['cottage', 'hall', 'florist']) {
+  for (const name of ['cottage', 'hall', 'florist', 'bakery']) {
     const pixels = new Set()
     for (const [x, y, w, h] of glassPanes[name]) {
       assert(x >= 0 && x + w <= 480 && y >= 0 && y + h < 100)

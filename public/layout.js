@@ -1,27 +1,60 @@
 import { unit } from './views.js'
-// Points on the 480 × 320 illustration are converted once to world coordinates.
+import { homes, villagePlaces } from './district.js'
+// Convert native pixels to world coordinates once.
 // The path is defined at foot level. Leave space around lamps, beds and the bench.
 const scale = (row) => row.map((n) => (typeof n === 'number' ? Math.round(n * unit) : n))
 export const floors = {
-  plaza: [
-    [77, 183],
-    [103, 172],
-    [170, 172],
-    [202, 184],
-    [265, 184],
-    [293, 171],
-    [388, 171],
-    [400, 190],
-    [393, 209],
-    [317, 211],
-    [312, 235],
-    [264, 238],
-    [259, 277],
-    [215, 277],
-    [211, 243],
-    [158, 243],
-    [154, 211],
-    [78, 211],
+  // Connected rectangles follow the streets and leave holes for the fountain, pond and buildings.
+  plaza: {
+    lanes: [
+      [570, 99, 630, 258],
+      [121, 237, 1080, 277],
+      [85, 244, 1110, 270],
+      [188, 213, 237, 258],
+      [417, 216, 471, 258],
+      [728, 216, 782, 258],
+      [967, 213, 1015, 258],
+      [488, 224, 710, 283],
+      [511, 255, 689, 309],
+      [515, 277, 565, 397],
+      [635, 277, 685, 397],
+      [516, 350, 684, 453],
+      [466, 416, 734, 430],
+      [536, 425, 664, 502],
+      [86, 477, 1110, 510],
+      [214, 260, 249, 716],
+      [947, 260, 979, 500],
+      [86, 698, 356, 726],
+      [502, 504, 538, 585],
+      [840, 488, 912, 590],
+      [707, 566, 1043, 713],
+      [722, 562, 1029, 715],
+      [707, 553, 811, 584],
+      [944, 554, 1045, 583],
+      ...homes.map(([x, y]) => [x - 18, y + 14, x + 18, y + 58]),
+    ].map(scale),
+  },
+  bakery: [
+    [44, 158],
+    [143, 158],
+    [143, 171],
+    [339, 171],
+    [339, 158],
+    [431, 158],
+    [433, 177],
+    [350, 177],
+    [333, 199],
+    [333, 241],
+    [313, 254],
+    [267, 259],
+    [267, 280],
+    [211, 280],
+    [208, 259],
+    [165, 247],
+    [145, 234],
+    [145, 191],
+    [131, 178],
+    [44, 178],
   ].map(scale),
   florist: [
     [122, 207],
@@ -137,10 +170,19 @@ export const floors = {
 }
 // Action, label, center of tap area, walk destination, tap size and marker.
 export const spots = {
-  plaza: [
-    ['hall', 'Masuk balai desa', 136, 132, 136, 179, 59, 72, 'hall'],
-    ['florist', 'Masuk toko bunga', 336, 129, 336, 178, 56, 71, 'shop'],
-    ['town', 'Kembali ke area rumah', 243, 261, 239, 272, 89, 48, 'south'],
+  plaza: villagePlaces.map(([action, label, x, y, marker]) => {
+    if (action === 'town') return scale([action, 'Naik ke Bukit Liora', x, 103, x, y, 75, 70, marker])
+    if (action === 'fountain') return scale([action, label, x, y - 7, x, y + 33, 68, 54])
+    if (action === 'pond') return scale([action, label, x, 580, x, 578, 64, 55])
+    if (action === 'field') return scale([action, label, x, y, x, y, 48, 42])
+    return scale([action, label, x, y - 24, x, y + 18, 56, 71, marker])
+  }),
+  bakery: [
+    ['menuBread', 'Lihat etalase roti', 240, 127, 240, 179, 182, 81, 'bread'],
+    ['cupLeft', 'Teh dan donat', 83, 196, 147, 202, 96, 69],
+    ['cupRight', 'Teh dan kue', 398, 196, 330, 202, 96, 69],
+    ['cat', 'Sapa kucing', 146, 265, 173, 237, 34, 25],
+    ['plaza', 'Keluar ke desa', 240, 269, 240, 273, 79, 52, 'south'],
   ].map(scale),
   florist: [
     ['counter', 'Pilih bunga di kasir', 240, 126, 239, 176, 160, 77, 'shop'],
@@ -180,15 +222,17 @@ export function arrival(scene, from, role) {
   const receiver = role === 'receiver'
   const offset = receiver ? 12 : -12
   if (scene === 'town') {
-    if (from === 'plaza') return scale([226 + offset, 236])
+    if (from === 'plaza') return scale([226 + offset, 220])
     if (from === 'cottage') return scale([236 + offset, 190])
     if (from === 'room') return scale([399 + offset, 192])
     return receiver ? [865, 682] : [760, 670]
   }
   if (scene === 'plaza') {
-    if (from === 'hall') return scale([136 + offset, 198])
-    if (from === 'florist') return scale([336 + offset, 198])
-    return scale([240 + offset, 220])
+    const door = villagePlaces.find(
+      ([key]) => key === from && ['bakery', 'hall', 'florist'].includes(key),
+    )
+    if (door) return scale([door[2] + offset, door[3] + 44])
+    return scale([600 + offset, 178])
   }
   if (scene === 'room') return receiver ? [599, 700] : [807, 685]
   return scale([240 + offset, 222])
@@ -203,9 +247,15 @@ export function passage(scene, p, vertical) {
       ty = spot[5],
       marker = spot[8]
     const down = marker === 'south'
-    if (!down && !['hall', 'cottage', 'home', 'exit'].includes(marker) && action !== 'florist') continue
+    if (
+      !down &&
+      !['hall', 'cottage', 'home', 'exit', 'north'].includes(marker) &&
+      !['florist', 'bakery'].includes(action)
+    )
+      continue
     if (down !== vertical > 0) continue
-    if (Math.abs(p[0] - tx) > (down ? 70 : 48)) continue
+    if (Math.abs(p[0] - tx) > (down || marker === 'north' ? 78 : 48)) continue
+    if (Math.abs(p[1] - ty) > 72) continue
     if (down ? p[1] >= ty - 17 : p[1] <= ty + 3) return action
   }
 }

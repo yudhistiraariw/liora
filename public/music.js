@@ -1,6 +1,7 @@
 // Original Liora score. A digit is a scale degree (0 = tonic), each cell an eighth note.
 // Dashes sustain the previous note. Dots leave space between phrases.
 const pieces = {
+  bakery: [86, 'harp', '2-4-52-0 1--0.124 5-64.2-1 0---..24 6-52-4-5 3-21.2-- 4--5.421 0----...'],
   plaza: [92, 'reed', '4-6-74-2 3--2.012 3-5-64-2 1---..12 4-6-789- 7-5-432- 3-2-1-21 0----...'],
   hall: [74, 'harp', '0---247- 5---4-2- 1-24-542 3---..1- 0-2-7-54 6--4-2-- 3---21-2 0----...'],
   cottage: [78, 'felt', '4---2-1- 0---.24- 3-4-542- 1---..01 2-4-7-6- 5-4-2-4- 3--2-1-- 0----...'],
@@ -43,7 +44,7 @@ export function arrangement(scene, screen, sky) {
     hazy,
     lead,
     tune: line.split(' '),
-    inside: ['desk', 'room', 'shop', 'hall', 'cottage'].includes(place),
+    inside: ['desk', 'room', 'shop', 'hall', 'cottage', 'bakery'].includes(place),
     storm: sky.weather === 'storm',
     phase: sky.phase,
   }

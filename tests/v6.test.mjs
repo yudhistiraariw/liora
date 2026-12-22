@@ -3,16 +3,17 @@ import { inflateSync } from 'node:zlib'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { village, lane, cove, plaza } from '../art/village.mjs'
-import { bedroom, desk, florist, hall, cottage } from '../art/interior.mjs'
+import { bedroom, desk, florist, hall, cottage, bakery } from '../art/interior.mjs'
 import { floors, spots, arrival } from '../public/layout.js'
 import { onFloor, route } from '../public/walk.js'
 import { windows, unit } from '../public/views.js'
 
-test('Sembilan lokasi memakai gambar piksel yang sesuai dengan sumbernya di setiap waktu dan cuaca', () => {
+test('Sepuluh lokasi memakai gambar piksel yang sesuai dengan sumbernya di setiap waktu dan cuaca', () => {
   const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8')
   for (const [name, paint] of Object.entries({
     town: village,
     plaza,
+    bakery,
     florist,
     hall,
     cottage,
@@ -24,7 +25,11 @@ test('Sembilan lokasi memakai gambar piksel yang sesuai dengan sumbernya di seti
     const modes = new Set()
     for (const light of ['day', 'night', 'rain', 'storm']) {
       const file =
-        (['room', 'desk', 'street', 'coast'].includes(name) ? 'v6-' : 'v7-') +
+        (['plaza', 'bakery'].includes(name)
+          ? 'v8-'
+          : ['room', 'desk', 'street', 'coast'].includes(name)
+            ? 'v6-'
+            : 'v7-') +
         name +
         '-' +
         light +

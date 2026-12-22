@@ -11,6 +11,8 @@ import {
   leaf as L,
   tint,
 } from './scene.mjs'
+import { homes, district } from '../public/district.js'
+import { pastry } from './treats.mjs'
 import { sea, horizon } from './water.mjs'
 
 const tile = palette('242339 323349 434359 565873 696e89 85889b acaab0 c4c6bd')
@@ -314,7 +316,17 @@ function path(g, points, w) {
       dist = Math.ceil(Math.hypot(x - u, y - v))
     for (let j = 0; j < dist; j += 2) spine.push([Math.round(x + ((u - x) * j) / dist), Math.round(y + ((v - y) * j) / dist)])
   }
-  for (const [x, y] of spine) oval(soil[3], x, y, w + dice(6), w - 4 + dice(5))
+  for (const [x, y] of spine) {
+    if (g.width === district.width) {
+      // Keep adjoining paths flush where their shoulders overlap.
+      const rx = w + dice(6),
+        ry = w - 4 + dice(5)
+      for (let j = -ry; j <= ry; j++) {
+        const dx = Math.round(rx * Math.sqrt(1 - (j / ry) ** 2))
+        for (let u = x - dx; u <= x + dx; u++) if (grass.includes(g.data[y + j]?.[u])) r(soil[3], u, y + j)
+      }
+    } else oval(soil[3], x, y, w + dice(6), w - 4 + dice(5))
+  }
   for (const [x, y] of spine) oval(soil[5], x, y, w - 2 + dice(5), w - 6 + dice(5))
   for (const [x, y] of spine)
     for (let j = 0; j < w * 0.54; j++) {
@@ -335,13 +347,14 @@ function path(g, points, w) {
 function meadow(g) {
   const { width, height, oval, r, dice, pick } = g
   r(grass[3], 0, 0, width, height)
-  for (let i = 0; i < 670; i++) {
+  const area = (width * height) / (480 * 320)
+  for (let i = 0; i < 670 * area; i++) {
     const x = dice(width),
       y = dice(height),
       a = pick([3, 4, 4, 4, 5])
     oval(grass[a], x, y, 6 + dice(24), 5 + dice(12))
   }
-  for (let i = 0; i < 9800; i++) {
+  for (let i = 0; i < 9800 * area; i++) {
     const x = dice(width),
       y = dice(height)
     const n = grass.indexOf(g.data[y][x])
@@ -354,7 +367,7 @@ function meadow(g) {
       r(grass[n + 1], x - 1, y - 1)
     }
   }
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 260 * area; i++) {
     const x = dice(width),
       y = dice(height)
     for (let j = 0; j < 2 + dice(4); j++) {
@@ -885,40 +898,353 @@ function fountain(g, x, y) {
   r(C[7], x - 2, y - 30, 2)
   for (const d of [-1, 1]) l(bay[6], x + d * 4, y - 26, x + d * 10, y - 29, x + d * 15, y - 27, x + d * 18, y - 20, x + d * 19, y)
 }
+
+// The high street sits above the old residential lanes.
+function lettering(g, x, y, label) {
+  const glyphs = {
+    R: 'e99ea99',
+    O: '6999996',
+    T: 'f666666',
+    I: 'e44444e',
+    P: 'e99e888',
+    S: '788611e',
+    B: 'e99e99e',
+    U: '9999996',
+    K: '9aceaa9',
+  }
+  const left = x - Math.floor(label.length * 3)
+  g.rect(left - 5, y - 4, 10 + label.length * 6, 15, W[1], W[0], W[6], W[4])
+  for (const [i, c] of [...label].entries())
+    for (const [j, hex] of [...glyphs[c]].entries())
+      for (let k = 0; k < 4; k++) if (parseInt(hex, 16) & (8 >> k)) g.r('w', left + i * 6 + k, y + j)
+}
+function store(g, x, y, baker) {
+  const { plank, beam, rect, r, oval, l, night, shine, flower, bush, lamp } = g
+  const a = baker ? terra : bay
+  g.shadow(x, y + 2, 92, 13)
+  rect(x - 75, y - 73, 150, 74, C[5], W[0], C[6], W[1])
+  for (let i = 0; i < 10; i++) plank(x - 74, y - 71 + i * 7, 148, 7, baker ? C : M, baker ? 5 : 4)
+  for (let i = 0; i < 15; i++) rect(x - 75 + i * 10, y - 5, 11, 8, S[4], S[1], S[6], S[2])
+  for (const i of [-74, -25, 18, 68]) beam(x + i, y - 65, 7, 66)
+  chimney(g, x + (baker ? -60 : 47), y - 129)
+  roof(g, x - 83, y - 112, 165, 52, a)
+  for (const sign of [-1, 1]) {
+    const u = x + sign * 47
+    pane(g, u - 15, y - 46, 30, 29, W)
+    if (baker) {
+      awning(g, u - 21, y - 58, 42, Y)
+      for (let j = -1; j <= 1; j++) oval(Y[3], u + j * 9, y - 21, 4, 3)
+      rect(u - 18, y - 15, 37, 5, W[4], W[0], C[6])
+    } else {
+      rect(u - 18, y - 53, 37, 6, W[4], W[0], C[6])
+      for (const d of [-1, 1]) beam(u + d * 17 - 2, y - 46, 5, 34, W, 3)
+      bush(u, y + 3, 17, 9, sign > 0 ? R : C)
+    }
+    lamp(x + sign * 21, y - 30)
+    if (baker) g.plant(u + sign * 12, y + 5, Y, 1, M)
+  }
+  door(g, x, y, 26, 45, baker ? R : W)
+  gable(g, x, y - 125, 38, 34, a)
+  rect(x - 21, y - 99, 43, 29, baker ? R[2] : M[1], W[0], W[5], W[1])
+  if (baker) {
+    pastry(g, x, y - 84)
+    for (const u of [-16, 16]) flower(x + u, y - 84, C, 1)
+  } else {
+    rect(x - 13, y - 93, 27, 17, C[6], W[0], C[7], W[4])
+    l(W[3], x - 12, y - 91, x, y - 82, x + 12, y - 91)
+    oval(R[3], x, y - 82, 3, 3)
+    for (const u of [x + 37, x + 56]) {
+      rect(u - 7, y - 21, 15, 27, R[3], W[0], R[5], R[1])
+      rect(u - 8, y - 23, 17, 5, R[4], W[0], R[5])
+      r(W[0], u - 4, y - 15, 9, 2)
+      r(C[6], u - 3, y - 10, 7, 4)
+    }
+  }
+  lettering(g, x, y - 60, baker ? 'ROTI' : 'POS')
+  if (night) shine(x, y - 68, 49, 56, 0.74)
+}
+
+function dwelling(g, x, y, index) {
+  const { r, plank, beam, plant, bush, drape, rect, lamp, tuft, flower } = g
+  const tileColor = [terra, V, M, tile, bay, terra][index],
+    petals = [C, V, Y, R, C, V][index]
+  const wood = [W, C, W, C, M, W][index],
+    dx = index % 2 ? 20 : -20
+  const w = index % 3 === 1 ? 120 : 132
+  const left = x - w / 2
+  g.shadow(x + 5, y + 3, w / 2 + 12, 11, 0.36)
+  for (let j = 0; j < 10; j++) plank(left, y - 58 + j * 6, w, 6, wood, wood === C ? 5 : 4)
+  for (let j = 0; j < w; j += 11) rect(left + j, y - 6, 12, 8, S[4], S[1], S[6], S[2])
+  for (const sign of [-1, 1]) {
+    beam(x + sign * (w / 2 - 5) - 3, y - 58, 7, 59)
+    beam(x + sign * 18 - 2, y - 54, 5, 56)
+    const u = x + sign * 39
+    pane(g, u - 12, y - 38, 24, 23, W)
+    rect(u - 15, y - 15, 31, 10, W[3], W[0], W[5])
+    tuft(u, y - 16, 15, 5)
+    for (let i = -2; i <= 2; i++) flower(u + i * 6, y - 17 + g.dice(4), petals, 2)
+    bush(x + sign * (w / 2 + 2), y + 6, 14, 9, petals)
+  }
+  chimney(g, x - dx * 2 - 4, y - 114)
+  roof(g, left - 7, y - 92, w + 13, 44, tileColor)
+  const high = index % 3 === 0
+  gable(g, x + dx, y - (high ? 118 : 102), high ? 32 : 25, high ? 33 : 23, tileColor)
+  pane(g, x + dx - 8, y - (high ? 98 : 86), 16, high ? 16 : 12, W)
+  if (index % 3 === 2) gable(g, x - dx - 5, y - 91, 14, 14, tileColor)
+  door(g, x, y, 22, 37, [M, R, bay, terra, W, V][index])
+  if (index % 2 === 0) gable(g, x, y - 63, 23, 18, tileColor)
+  else awning(g, x - 18, y - 51, 35, tileColor)
+  lamp(x - 17, y - 21)
+  plant(x + 20, y + 7, petals, 1, index % 2 ? M : W)
+  for (let i = 0; i < 5; i++) {
+    const u = x + Math.sign(dx) * (w / 2 - 4 * i)
+    tuft(u, y - 43, 6, 5)
+    drape(u, y - 44, 7 + g.dice(12), i % 2 ? petals : null)
+  }
+  for (const sign of [-1, 1]) {
+    const a = sign === 1 ? x + 26 : x - 76
+    fence(g, a, y + 19, 5)
+    bush(a + (sign === 1 ? 39 : 10), y + 18, 13, 8, petals)
+  }
+}
+function bench(g, x, y) {
+  g.shadow(x, y, 31, 5)
+  for (const u of [x - 23, x + 18]) g.beam(u, y - 25, 5, 26)
+  for (let j = 0; j < 3; j++) g.plank(x - 26, y - 27 + j * 8, 52, 7, W, 4)
+  for (const u of [x - 22, x + 20]) for (let j = 0; j < 3; j++) g.r(W[1], u, y - 24 + j * 8, 2, 2)
+}
+function garland(g, x, y, w) {
+  const { beam, l, r, p, dice } = g
+  for (const u of [x, x + w]) {
+    beam(u - 2, y - 46, 5, 47)
+    g.lamp(u, y - 42)
+  }
+  for (let j = 2; j < w - 1; j++) {
+    const v = y - 45 + Math.round(9 * Math.sin((j * Math.PI) / w))
+    r(W[1], x + j, v)
+    if (j % 12 === 6) {
+      const a = [R, Y, C, M, V][Math.floor(j / 12) % 5]
+      p(a[2], x + j - 4, v + 1, x + j + 4, v + 1, x + j, v + 11)
+      p(a[5], x + j - 3, v + 1, x + j + 3, v + 1, x + j, v + 8)
+    }
+    if (j % 12 === 0) {
+      r(Y[6], x + j - 1, v + 1, 3, 3)
+      if (g.night) g.shine(x + j, v, 10, 12, 0.53)
+    }
+  }
+}
+
+function lilyPond(g) {
+  const { oval, r, l, pick, dice, flower } = g
+  for (const [col, rad] of [
+    [grass[2], 10],
+    [S[1], 8],
+    [S[4], 6],
+    [S[2], 3],
+    [bay[2], 0],
+    [bay[3], -3],
+    [bay[4], -8],
+  ]) {
+    for (const [cx, cy, rx, ry] of [
+      [516, 629, 92, 69],
+      [465, 658, 41, 41],
+      [552, 592, 56, 43],
+    ])
+      oval(col, cx, cy, rx + rad, ry + rad)
+  }
+  for (let j = 0; j < 175; j++) {
+    const x = 425 + dice(175),
+      y = 548 + dice(146)
+    if (g.data[y][x] === bay[4]) r(pick([bay[3], bay[5], bay[5]]), x, y, 2 + dice(7))
+  }
+  for (const [x, y] of [
+    [473, 620],
+    [457, 635],
+    [497, 669],
+    [566, 599],
+    [557, 653],
+    [585, 627],
+    [556, 614],
+  ]) {
+    for (let j = 0; j < 3; j++) {
+      const u = x + dice(13) - 7,
+        v = y + dice(9) - 5
+      oval(bay[2], u, v + 2, 7, 4)
+      oval(L[3], u, v, 7, 4)
+      oval(L[5], u, v - 1, 6, 3)
+      r(bay[4], u, v, 6, 1)
+    }
+    flower(x, y - 4, pick([R, C, V]), 2)
+  }
+  for (const x of [447, 470, 491, 515, 539, 561, 589, 606]) {
+    const y = 703 - Math.round((x - 522) ** 2 / 225)
+    g.tuft(x, y, 17, 9)
+    for (let j = 0; j < 3; j++) l(L[3], x + 3 * j, y, x + 6 * j, y - 11 - dice(10))
+    flower(x - 4, y - 7, C, 1)
+  }
+  g.shadow(520, 593, 34, 6)
+  for (const x of [497, 538]) g.beam(x, 546, 6, 52, W, 2)
+  for (let j = 0; j < 10; j++) g.plank(492, 535 + j * 6, 57, 7, W, 4)
+  for (const x of [494, 546])
+    for (const y of [546, 593]) {
+      g.beam(x - 3, y - 9, 7, 14)
+      oval(W[0], x, y - 10, 5, 3)
+      oval(W[5], x, y - 10, 4, 2)
+    }
+}
+
+function common(g) {
+  const { r, oval, l, pick, dice, rect, flower, shadow } = g
+  // Worn chalk boundaries. The centre stays clear for village events.
+  const chalk = (x, y) => {
+    if (dice(8)) r(pick([grass[6], C[6], grass[7]]), x, y, 2, 1)
+  }
+  for (let i = 0; i < 350; i++) for (const y of [564, 709]) chalk(700 + i, y)
+  for (let i = 0; i < 146; i++) for (const x of [700, 875, 1049]) chalk(x, 564 + i)
+  for (let j = 0; j < 240; j++) chalk(Math.round(875 + 47 * Math.cos(j * 0.027)), Math.round(637 + 29 * Math.sin(j * 0.027)))
+  oval(C[6], 875, 637, 3, 2)
+  for (const d of [-1, 1]) {
+    const x = d === -1 ? 700 : 1050
+    for (let i = 0; i < 84; i++) chalk(x - d * 48, 596 + i)
+    for (let i = 0; i < 48; i++) for (const y of [596, 679]) chalk(x - d * i, y)
+    shadow(x + 8 * d, 660, 21, 6)
+    for (let i = 0; i < 56; i += 6) l(M[6], x, 607 + i, x + d * 16, 598 + i)
+    for (let j = 0; j < 16; j += 4) l(M[5], x + j * d, 608 - j * 0.5, x + j * d, 661 - j * 0.5)
+    for (const y of [608, 663]) {
+      l(W[0], x, y, x + 16 * d, y - 11)
+      l(C[7], x, y - 1, x + 16 * d, y - 12)
+    }
+    rect(x - 2, 604, 5, 61, C[6], W[0], C[7], C[4])
+    rect(x + 16 * d - 1, 595, 4, 58, M[5], M[0], C[6])
+  }
+  for (const [x, w] of [
+    [690, 136],
+    [927, 136],
+  ])
+    garland(g, x, 554, w)
+  for (const x of [696, 940]) {
+    fence(g, x, 753, 13)
+    for (let j = 0; j < 9; j++) g.bush(x + j * 16, 757, 12, 9, pick([R, V, C, Y]))
+    bench(g, x + 68, 744)
+  }
+  for (const x of [663, 1090]) streetlight(g, x, 741)
+}
 export function plaza(mode) {
-  const g = stage(480, 320, mode)
-  const { r, pick, dice, plank, bush, tuft, shadow, beam, shine, night, l } = g
+  const g = stage(district.width, district.height, mode)
+  const { r, oval, rect, plank, pick, dice, bush, flower, tuft, beam, shine, night } = g
   meadow(g)
+  // An uninterrupted north lane leads out of the map to Bukit Liora.
   path(
     g,
     [
-      [240, 329],
-      [238, 246],
-      [237, 192],
+      [600, -10],
+      [600, 145],
+      [600, 280],
+      [600, 489],
     ],
-    25,
+    31,
   )
   path(
     g,
     [
-      [62, 198],
-      [151, 206],
-      [229, 205],
-      [331, 196],
-      [430, 195],
+      [94, 253],
+      [213, 253],
+      [356, 260],
+      [610, 256],
+      [895, 256],
+      [1097, 253],
     ],
-    21,
+    26,
   )
-  // Cobblestones set into a broad oval around the fountain.
-  for (let j = -11; j <= 11; j++) {
-    const span = Math.round(191 * Math.sqrt(1 - (j / 11.5) ** 2))
+  path(
+    g,
+    [
+      [91, 498],
+      [223, 493],
+      [448, 494],
+      [648, 497],
+      [867, 495],
+      [1104, 488],
+    ],
+    23,
+  )
+  for (const [x, y] of [
+    [212, 199],
+    [445, 202],
+    [755, 202],
+    [988, 199],
+  ])
+    path(
+      g,
+      [
+        [x, y],
+        [x, 257],
+      ],
+      18,
+    )
+  for (const [x, y] of homes)
+    path(
+      g,
+      [
+        [x, y],
+        [x, y + 48],
+      ],
+      15,
+    )
+  path(
+    g,
+    [
+      [232, 262],
+      [232, 420],
+      [230, 545],
+      [235, 714],
+    ],
+    19,
+  )
+  path(
+    g,
+    [
+      [960, 261],
+      [962, 399],
+      [960, 492],
+    ],
+    18,
+  )
+  path(
+    g,
+    [
+      [86, 714],
+      [229, 716],
+      [361, 712],
+    ],
+    19,
+  )
+  path(
+    g,
+    [
+      [520, 504],
+      [520, 572],
+    ],
+    17,
+  )
+  path(
+    g,
+    [
+      [875, 489],
+      [875, 529],
+    ],
+    17,
+  )
+  // Stonework and petal mosaic around the spring.
+  for (let j = -23; j <= 23; j++) {
+    const span = Math.round(180 * Math.sqrt(1 - (j / 23.5) ** 2))
     for (let i = -span; i < span; ) {
       const w = 8 + dice(6),
-        u = 237 + i,
-        v = 199 + j * 6
-      const a = pick([C[4], C[5], C[4], C[5], S[6]])
+        u = 600 + i,
+        v = 323 + j * 6
+      const c = pick([C[4], C[5], C[4], C[5], S[6]])
       r(C[2], u, v, w, 6)
-      r(a, u, v, w - 1, 5)
+      r(c, u, v, w - 1, 5)
       r(C[6], u + 1, v, w - 3)
       r(C[3], u, v)
       r(C[3], u + w - 2, v + 4)
@@ -926,34 +1252,106 @@ export function plaza(mode) {
       i += w
     }
   }
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 16; i++) tree(g, i * 34 + dice(9), 27 + j * 28 + dice(15), 1.33, j - 2)
-  for (const x of [11, 47, 437, 479]) tree(g, x, 172, 1.68)
-  tree(g, 231, 106, 1.54)
-  townHall(g, 136, 158)
-  building(g, 336, 154, 150, true)
-  for (const i of [0, 1]) for (let j = 0; j < 3; j++) bush((i ? 421 : 18) + j * 18, 181, 17, 12, pick([R, V, C]))
-  for (const x of [62, 405]) streetlight(g, x, 209)
-  for (let j = 0; j < 4; j++) {
-    bush(206 + j * 17, 139, 12, 9, j % 2 ? V : R)
-    bush(210 + j * 16, 151, 11, 8, j % 2 ? C : Y)
+  for (const [rx, ry, c] of [
+    [95, 65, W[3]],
+    [94, 64, C[6]],
+    [86, 58, C[3]],
+    [85, 57, W[3]],
+    [84, 56, C[6]],
+  ]) {
+    for (let i = 0; i < 650; i++) r(c, 600 + Math.round(rx * Math.cos(i * 0.01)), 328 + Math.round(ry * Math.sin(i * 0.01)), 2, 2)
   }
-  fountain(g, 235, 161)
-  for (const x of [98, 324]) {
-    shadow(x + 25, 244, 30, 5)
-    for (const u of [x + 3, x + 42]) beam(u, 218, 5, 27)
-    for (const j of [0, 1, 2]) plank(x, 217 + j * 8, 52, 7, W, 4)
+  for (let j = 0; j < 20; j++) {
+    const x = 600 + Math.round(90 * Math.sin((j * Math.PI) / 10)),
+      y = 328 + Math.round(61 * Math.cos((j * Math.PI) / 10))
+    oval(W[3], x, y, 4, 3)
+    oval(j % 2 ? R[4] : Y[4], x, y, 3, 2)
+    r(C[6], x - 1, y, 2)
   }
-  for (let i = 0; i < 11; i++) {
-    bush(53 + i * 14, 264 + dice(8), 12, 9, pick([R, C, Y]))
-    bush(287 + i * 14, 264 + dice(8), 12, 9, pick([V, C, R]))
+  for (let j = 0; j < 5; j++)
+    for (let i = 0; i < 33; i++) {
+      const x = i * 38 + dice(8)
+      if (Math.abs(x - 600) > 79) tree(g, x, 32 + j * 33 + dice(8), 1.42, j < 2 ? -2 : -1)
+    }
+  for (let x of [543, 657]) {
+    for (let y = -4; y < 140; y += 37) tree(g, x, y, 1.12)
+    for (let i = 0; i < 4; i++) bush(x, 147 + i * 17, 16, 11, pick([R, V, Y, C]))
   }
-  fence(g, 65, 284, 13)
-  fence(g, 286, 284, 13)
-  for (const x of [17, 447]) tree(g, x, 283, 1.75)
-  for (const x of [8, 68, 127, 162, 314, 370, 435, 470]) tree(g, x, 349, 1.29)
-  waypost(g, 272, 246, true)
-  for (const x of [188, 307]) streetlight(g, x, 275)
-  for (const x of [17, 437]) for (let i = 0; i < 4; i++) tuft(x + 14 * i, 305 + dice(15), 17, 16)
-  if (night) shine(235, 166, 49, 40, 0.59)
+  for (const x of [552, 648]) {
+    beam(x - 4, 54, 9, 80)
+    g.lamp(x, 105, 2)
+    rect(x - 8, 122, 17, 13, S[4], S[1], S[6], S[2])
+  }
+  garland(g, 552, 96, 96)
+  lettering(g, 600, 49, 'BUKIT')
+  for (const x of [89, 320, 878, 1095]) tree(g, x, 189, 1.52)
+  for (const [x, y] of [
+    [143, 220],
+    [262, 220],
+    [372, 221],
+    [786, 222],
+    [922, 220],
+    [1033, 220],
+  ]) {
+    fence(g, x, y, 3)
+    for (let j = 0; j < 3; j++) bush(x + j * 13, y + 1, 10, 7, pick([C, R, Y, V]))
+  }
+  store(g, 212, 199, true)
+  townHall(g, 445, 202)
+  building(g, 755, 202, 150, true)
+  store(g, 988, 199, false)
+  for (const x of [100, 319, 861, 1080]) {
+    streetlight(g, x, 227)
+    for (let i = -1; i <= 1; i++) bush(x + i * 13, 226 + dice(4), 12, 9, pick([V, R, Y]))
+  }
+  for (const side of [-1, 1]) {
+    const x = 600 + side * 148
+    for (let j = 0; j < 7; j++) bush(x, 303 + j * 15, 18, 12, pick([V, C, R, Y]))
+    for (const y of [335, 403]) bench(g, x - side * 26, y)
+    for (const y of [312, 431]) streetlight(g, x - 7, y)
+    for (const j of [-1, 1]) {
+      const u = x + j * 13
+      g.plant(u, 438, R, 1, M)
+    }
+  }
+  fountain(g, 600, 328)
+  if (night) shine(600, 328, 66, 53, 0.93)
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = homes[i]
+    for (let j = -1; j <= 1; j++) tree(g, x + j * 45, y - 71 - dice(12), 1.13, j === 0 ? 1 : 0)
+    dwelling(g, x, y, i)
+  }
+  for (let i = 4; i < 6; i++) {
+    const [x, y] = homes[i]
+    for (let j = -1; j <= 1; j++) tree(g, x + j * 46, y - 68, 1.13)
+    dwelling(g, x, y, i)
+  }
+  for (const x of [413, 787]) {
+    for (let i = 0; i < 6; i++) bush(x, 362 + i * 14, 13, 11, pick([V, Y, C]))
+    g.plant(x, 457, Y, 1, M)
+  }
+  for (const [x, y] of [
+    [196, 463],
+    [281, 691],
+    [925, 464],
+    [277, 463],
+    [1114, 697],
+  ])
+    post(g, x, y)
+  for (const x of [93, 376, 797, 1096, 630]) streetlight(g, x, 532)
+  for (const x of [88, 374]) streetlight(g, x, 743)
+  lilyPond(g)
+  for (const x of [492, 548]) g.lamp(x, 585)
+  if (night) shine(875, 620, 245, 142, 0.22)
+  common(g)
+  for (const x of [438, 462, 575, 601]) {
+    bush(x, 548, 18, 10, pick([R, C, Y]))
+    for (let j = 0; j < 4; j++) flower(x + dice(20), 537 + dice(7), R, 1)
+  }
+  for (const x of [400, 438, 476, 510, 546, 584]) tree(g, x, 759 + dice(8), 1.2)
+  for (let i = 0; i < 23; i++) {
+    for (const x of [4, 26, 1167, 1194]) tree(g, x + dice(8), i * 38 + dice(21), 1.31, (i % 2) - 1)
+  }
+  for (let i = 0; i < 40; i++) tree(g, i * 32, 838 + dice(11), 1.2)
   return g.finish()
 }

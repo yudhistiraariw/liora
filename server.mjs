@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { extname, resolve } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
+import { worldSize } from './public/district.js'
 import { floors } from './public/layout.js'
 import { apply, emptyGame } from './public/game.js'
 
@@ -50,9 +51,9 @@ function sharePresence(pair, role, position) {
       p.length !== 2 ||
       !p.every(Number.isFinite) ||
       p[0] < 0 ||
-      p[0] > 1536 ||
+      p[0] > worldSize(scene)[0] ||
       p[1] < 0 ||
-      p[1] > 1024 ||
+      p[1] > worldSize(scene)[1] ||
       !Array.isArray(facing) ||
       ![0, 1, 2].includes(facing[0]) ||
       typeof facing[1] !== 'boolean'
