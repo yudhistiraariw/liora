@@ -1,6 +1,6 @@
 # Liora untuk Android
 
-[Unduh APK v10.0](https://github.com/yudhistiraariw/liora/releases/download/v10.0/Liora-v10.0.apk) · [Panduan bermain berdua](../Konsep.md#versi-10--android-untuk-berdua)
+[Unduh APK v10.0](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v10.0/Liora-v10.0.apk) · [Panduan bermain berdua](../Konsep.md#versi-10--android-untuk-berdua)
 
 APK universal untuk Android 8.0 ke atas. Perbarui Android System WebView atau Chrome agar mesin web mendukung modul JavaScript dan API modern. Identitas paket `id.liora.bunga`, kode versi 10 dan target API 35. Aplikasi tidak membutuhkan instalasi Node.js atau server di HP.
 

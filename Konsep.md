@@ -6,7 +6,7 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 
 ## Versi 10 · Android untuk berdua
 
-- Unduh [APK Liora v10.0](https://github.com/yudhistiraariw/liora/releases/download/v10.0/Liora-v10.0.apk) di kedua HP. Aplikasi ini untuk uji coba langsung di Android 8 atau lebih baru dengan Android System WebView atau Chrome yang diperbarui. Jika ditanya, izinkan pemasangan untuk aplikasi yang membuka APK. Izin itu bisa dinonaktifkan kembali setelah instalasi.
+- Unduh [APK Liora v10.0](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v10.0/Liora-v10.0.apk) di kedua HP. Aplikasi ini untuk uji coba langsung di Android 8 atau lebih baru dengan Android System WebView atau Chrome yang diperbarui. Jika ditanya, izinkan pemasangan untuk aplikasi yang membuka APK. Izin itu bisa dinonaktifkan kembali setelah instalasi.
 - Pada pembukaan pertama pilih **Buat kode sebagai pengirim** di HP pertama. Kirim kode 10 karakter secara pribadi. Di HP kedua masukkan kode lalu pilih **Gabung sebagai penerima**. Kode hanya bisa digunakan sekali. Jika layar awal ditutup, buka kembali melalui potret kiri atas atau **Pengaturan → Main berdua**.
 - Setelah terhubung, pengirim bisa mengantar pesanan, pergi ke desa, masuk ke toko bunga, merangkai lalu mengirim hadiah. Penerima bisa membuka hadiah di kamar, merawatnya dan mengabadikannya. Pengirim bisa berkunjung dan melihat hasil perawatan.
 - Kedua HP perlu internet untuk mode ini dan boleh memakai jaringan berbeda. Penerima bisa membuka hadiah saat pengirim sudah keluar. Waktu bunga mulai berjalan ketika pertama kali dibuka. Gerak karakter dan ekspresi terlihat saat keduanya sedang berada di tempat yang sama.
