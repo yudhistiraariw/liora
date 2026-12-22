@@ -136,7 +136,7 @@ const instruments = {
     ],
   ],
 }
-function makeSample(ctx, name) {
+export function makeSample(ctx, name) {
   const [attack, length, partials] = instruments[name]
   const base = name === 'bass' ? 45 : 64
   const hz = 440 * 2 ** ((base - 69) / 12)
@@ -251,8 +251,65 @@ function shower(ctx) {
   return b
 }
 
+// Android streams complete loops from the APK. Only theme changes and short
+// chime requests cross the bridge, never per-frame or per-beat callbacks.
+export function trackName(a) {
+  const mode = a.wet ? (a.dark ? 'rainnight' : 'rain') : a.hazy && a.phase === 'day' ? 'cloud' : a.phase
+  return a.place + '_' + mode
+}
+class AndroidMusic {
+  constructor(bridge, enabled, levels) {
+    this.bridge = bridge
+    this.enabled = enabled
+    this.levels = { music: 65, rain: 63, effects: 65, ...levels }
+    const begin = () => {
+      this.started = true
+      this.volume()
+    }
+    document.addEventListener('pointerdown', begin, { capture: true, once: true, passive: true })
+    document.addEventListener('keydown', begin, { capture: true, once: true })
+  }
+  update(a) {
+    if (this.theme?.key === a.key) return
+    this.theme = a
+    this.volume()
+  }
+  setSound(on) {
+    this.enabled = on
+    this.started = true
+    this.volume()
+  }
+  volume() {
+    const a = this.theme
+    if (!a || !this.started) return
+    const { music, rain, effects } = this.levels
+    const wet = a.wet ? Math.round(rain * (a.storm ? 1 : 0.73) * (a.inside ? 0.78 : 1)) : 0
+    const args = [
+      trackName(a),
+      this.enabled ? music : 0,
+      this.enabled ? wet : 0,
+      this.enabled ? effects : 0,
+      a.inside,
+    ]
+    const key = args.join('/')
+    if (key !== this.last) {
+      this.bridge.mix(...args)
+      this.last = key
+    }
+  }
+  chime(notes) {
+    if (!this.enabled || !this.levels.effects) return
+    if (!this.started) {
+      this.started = true
+      this.volume()
+    }
+    notes.forEach((freq, i) => this.bridge.chime(Math.round(freq), i * 85))
+  }
+}
 export class Music {
   constructor(enabled, levels) {
+    if (window.LioraAudio?.mix && window.LioraAudio?.chime)
+      return new AndroidMusic(window.LioraAudio, enabled, levels)
     this.enabled = enabled
     this.levels = { music: 65, rain: 63, effects: 65, ...levels }
     this.samples = {}

@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -25,16 +26,22 @@ import java.io.IOException;
 import java.util.Collections;
 
 public final class MainActivity extends Activity {
-    // APK files and the pairing API share an HTTPS origin. No JavaScript bridge or file://.
+    // APK files and pairing share an HTTPS origin. Only the audio controls are exposed to JS.
     private static final String ORIGIN = "https://liora-berdua.willedhorn128.chatgpt.site";
     private static final String START = ORIGIN + "/app/index.html";
     private static final int WEATHER = 31;
     private WebView game;
+    private GameAudio audio;
     private GeolocationPermissions.Callback weatherCallback;
     private String weatherOrigin;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        // High-refresh devices can otherwise ask WebView for 120 full-screen
+        // composites a second. Keep the display hint local to this activity.
+        WindowManager.LayoutParams params = getWindow().getAttributes();
+        params.preferredRefreshRate = 60f;
+        getWindow().setAttributes(params);
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(0xff382431);
         game = new WebView(this);
@@ -71,7 +78,7 @@ public final class MainActivity extends Activity {
                 try {
                     String encoding = mime.startsWith("text/") ? "UTF-8" : null;
                     return new WebResourceResponse(mime, encoding, 200, "OK",
-                        Collections.singletonMap("Cache-Control", "no-store"), getAssets().open(name));
+                        Collections.singletonMap("Cache-Control", name.equals("index.html") ? "no-store" : "no-cache"), getAssets().open(name));
                 } catch (IOException e) {
                     return missing();
                 }
@@ -103,6 +110,8 @@ public final class MainActivity extends Activity {
                 }
             }
         });
+        audio = new GameAudio(this);
+        game.addJavascriptInterface(audio, "LioraAudio");
         game.loadUrl(START);
     }
 
@@ -136,15 +145,19 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        audio.visible(false);
         game.onPause();
         super.onPause();
     }
     @Override protected void onResume() {
         super.onResume();
         game.onResume();
+        audio.visible(true);
     }
     @Override protected void onDestroy() {
         weatherCallback = null;
+        game.removeJavascriptInterface("LioraAudio");
+        audio.close();
         ((ViewGroup) game.getParent()).removeView(game);
         game.destroy();
         super.onDestroy();

@@ -1,12 +1,18 @@
 # Liora untuk Android
 
-[Unduh APK v10.0](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v10.0/Liora-v10.0.apk) · [Panduan bermain berdua](../Konsep.md#versi-10--android-untuk-berdua)
+[Unduh APK v10.1](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v10.1/Liora-v10.1.apk) · [Panduan bermain berdua](../Konsep.md#versi-10--android-untuk-berdua)
 
-APK universal untuk Android 8.0 ke atas. Perbarui Android System WebView atau Chrome agar mesin web mendukung modul JavaScript dan API modern. Identitas paket `id.liora.bunga`, kode versi 10 dan target API 35. Aplikasi tidak membutuhkan instalasi Node.js atau server di HP.
+APK universal untuk Android 8.0 ke atas. Perbarui Android System WebView atau Chrome agar mesin web mendukung modul JavaScript dan API modern. Identitas paket `id.liora.bunga`, kode versi 11 dan target API 35. Aplikasi tidak membutuhkan instalasi Node.js atau server di HP.
+
+### Pembaruan dari v10.0
+
+Buka APK baru dan pilih **Perbarui**. Jangan copot aplikasi atau menghapus datanya. Origin WebView, nama paket dan sertifikat APK resmi tetap sama. Sesi pasangan dan galeri lokal tetap menggunakan penyimpanan sebelumnya.
+
+**Pengaturan → Mode ringan** aktif secara bawaan pada Android. Saat berjalan, beberapa efek latar diperlambat dan kelopak beterbangan dijeda. Jendela aplikasi meminta 60 Hz. Sistem perangkat menentukan frekuensi yang dipakai. Pengaturan ini tidak mengubah jam permainan, laju tumbuh bunga atau sinkronisasi pasangan.
 
 ## Membuat APK dari kode sumber
 
-Gunakan Linux, Bash, zip, JDK 17 atau 21, Android SDK Platform 35 dan Build Tools 35.0.0. Jalankan dari direktori utama. Jika SDK disusun berbeda, atur `BUILD_TOOLS` ke direktori alat dan `ANDROID_JAR` ke berkas platform.
+Gunakan Linux, Bash, zip, Node.js 24, FFmpeg dengan libvorbis, JDK 17 atau 21, Android SDK Platform 35 dan Build Tools 35.0.0. Jalankan dari direktori utama. Jika SDK disusun berbeda, atur `BUILD_TOOLS` ke direktori alat dan `ANDROID_JAR` ke berkas platform.
 
 ```bash
 export ANDROID_HOME=/lokasi/android-sdk
@@ -18,7 +24,11 @@ bash android/build.sh
 unset LIORA_STORE_PASS
 ```
 
-Berkas hasil ada di `android/build/Liora-v10.0.apk`. Skrip memeriksa tanda tangan, keselarasan ZIP dan checksum. Untuk instalasi lokal dengan USB debugging, gunakan `adb install -r android/build/Liora-v10.0.apk`.
+Berkas hasil ada di `android/build/Liora-v10.1.apk`. Skrip memeriksa tanda tangan, keselarasan ZIP dan checksum. Untuk instalasi lokal dengan USB debugging, gunakan `adb install -r android/build/Liora-v10.1.apk`.
+
+Saat build, `android/render-audio.mjs` menyusun 70 tema dari musik asli di `public/music.js`, dua rekaman hujan dan satu suara lonceng. FFmpeg mengodekan setiap rekaman sebagai Ogg Vorbis. AAPT menyimpan OGG tanpa kompresi ZIP agar MediaPlayer dan SoundPool bisa membuka langsung bagian APK yang diperlukan. Untuk build berulang dengan musik yang sama, jalankan `node android/render-audio.mjs /lokasi/cache-suara` sekali lalu atur `LIORA_AUDIO_DIR` ke direktori tersebut. Buat ulang cache setelah mengubah musik.
+
+`GameAudio.java` menerima perubahan tema, volume dan efek pendek dari WebView. MediaPlayer memutar musik dan hujan melalui utas terpisah. Saat aplikasi dijeda, pemutaran ikut berhenti. Versi browser tetap menggunakan Web Audio.
 
 Kunci penandatanganan harus disimpan privat bersama cadangannya. Pakai kunci dan nama paket yang sama untuk pembaruan agar sesi dan galeri tidak terhapus. Untuk percobaan sendiri, kunci baru dapat dibuat dengan `keytool -genkeypair -keystore "$LIORA_KEYSTORE" -alias liora -keyalg RSA -keysize 3072 -validity 10000 -storetype PKCS12`. Kunci lain tidak dapat menimpa aplikasi dengan tanda tangan berbeda.
 

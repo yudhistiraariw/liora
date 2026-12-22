@@ -76,6 +76,9 @@ let toastTimer,
   lastMinute
 const localFile = location.protocol === 'file:'
 const android = location.pathname === '/app/index.html'
+document.documentElement.classList.toggle('android', android)
+const lightMode = () => get('light', android)
+document.documentElement.classList.toggle('light-mode', lightMode())
 let draftKind = 0,
   variety = 0,
   stems = []
@@ -248,7 +251,10 @@ function dialog(id, title, content, back = 'close', cls = '') {
 }
 function close() {
   $('#toast').classList.remove('show')
-  if (ride) cancelAnimationFrame(ride.frame)
+  if (ride) {
+    cancelAnimationFrame(ride.frame)
+    ride.stopRain()
+  }
   ride = null
   screen = ''
   overlay.innerHTML = ''
@@ -257,17 +263,17 @@ function close() {
 }
 
 function clock() {
-  return new Date()
-    .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-    .replace('.', ':')
+  const stamp = new Date()
+  return String(stamp.getHours()).padStart(2, '0') + ':' + String(stamp.getMinutes()).padStart(2, '0')
 }
 function drawHUD() {
   const town = scene === 'town'
   const sky = climate()
   const game = $('#game')
-  game.dataset.phase = sky.phase
-  game.dataset.weather = sky.weather
-  game.dataset.overcast = sky.overcast ? 'yes' : 'no'
+  if (game.dataset.phase !== sky.phase) game.dataset.phase = sky.phase
+  if (game.dataset.weather !== sky.weather) game.dataset.weather = sky.weather
+  const overcast = sky.overcast ? 'yes' : 'no'
+  if (game.dataset.overcast !== overcast) game.dataset.overcast = overcast
   updateMusic()
   const weatherButton =
     '<button class="tile forecast" data-act="weather" aria-label="Cuaca lokal · ' +
@@ -516,9 +522,10 @@ function menu() {
       textButton('role', 'Peran pemain') +
       textButton('pair', 'Main berdua') +
       textButton('mixer', 'Musik dan suara') +
+      textButton('light', 'Mode ringan · ' + (lightMode() ? 'Aktif' : 'Nonaktif')) +
       textButton('guide', 'Cara bermain') +
       (android
-        ? '<p class="small textcenter">Liora · Android 10.0.0</p>'
+        ? '<p class="small textcenter">Liora · Android 10.1.0</p>'
         : '<div class="center small"><a target="_blank" rel="noopener" href="' +
           (localFile ? 'public/' : '') +
           'karakter.html">Lembar karakter</a> · <a target="_blank" rel="noopener" href="' +
@@ -677,10 +684,13 @@ async function startRide() {
     '<div class="road"><div class="street"></div><div class="lane"></div><div class="headlamp"></div><img alt="" class="bike" src="img/rider.png"><div class="route-tag">Pagar ' +
     targets[target] +
     '<div class="progress"><i></i></div></div><button class="btn gold brake" data-act="brake">Rem</button></div>'
-  rainLayer($('.road'), 'road')
+  const stopRain = rainLayer($('.road'), 'road')
   const speed = 0.37 + Math.random() * 0.07
   ride = {
     speed,
+    stopRain,
+    street: $('.street'),
+    progress: $('.progress i'),
     trip: state.trips,
     start: performance.now(),
     duration: 12 + Math.random() * 4,
@@ -699,6 +709,7 @@ async function startRide() {
         '</div>',
     )
   }
+  ride.gates = [...lane.children]
   drive(performance.now())
 }
 function drive(t) {
@@ -711,10 +722,19 @@ function drive(t) {
   ride.elapsed = elapsed
   const unit = Math.min(innerHeight, innerWidth * 1.3)
   const targetX = innerWidth * 0.29 + (ride.duration - elapsed) * unit * ride.speed
-  $('.street').style.backgroundPositionX = targetX - innerHeight * (452 / 320) + 'px'
-  $('.progress i').style.width = 100 * Math.min(elapsed / ride.duration, 1) + '%'
-  document.querySelectorAll('.gate').forEach((gate, i) => {
-    gate.style.left = targetX - (2 - i) * innerHeight * (336 / 320) + 'px'
+  // Scroll the tiled street on the compositor, wrapping by exactly one tile.
+  const period = innerHeight * (672 / 320)
+  if (ride.period !== period) {
+    ride.period = period
+    ride.street.style.width = 'calc(100% + ' + (period + 1) + 'px)'
+  }
+  const shift = targetX - innerHeight * (452 / 320)
+  ride.street.style.transform =
+    'translate3d(' + (shift - Math.ceil(shift / period) * period).toFixed(2) + 'px,0,0)'
+  ride.progress.style.transform = 'scaleX(' + Math.min(elapsed / ride.duration, 1) + ')'
+  ride.gates.forEach((gate, i) => {
+    const x = targetX - (2 - i) * innerHeight * (336 / 320)
+    gate.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)'
   })
   if ((stop != null && t - ride.start >= (stop + 1.4) * 1000) || elapsed >= ride.duration + 1) {
     const difference = Math.abs(ride.duration - elapsed)
@@ -726,6 +746,7 @@ function drive(t) {
   ride.frame = requestAnimationFrame(drive)
 }
 async function finishRide() {
+  ride.stopRain()
   const { tip, trip } = ride
   try {
     await mutate({ type: 'pay', tip, trip })
@@ -1587,6 +1608,12 @@ async function act(key, value) {
     case 'join':
     case 'resume':
       return connect(key)
+    case 'light': {
+      const on = !lightMode()
+      set('light', on)
+      document.documentElement.classList.toggle('light-mode', on)
+      return menu()
+    }
     case 'weather':
       return chooseWeather(dialog)
     case 'coast':

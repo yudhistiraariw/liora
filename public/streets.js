@@ -5,10 +5,11 @@ const distance = ([x, y], [u, v]) => Math.hypot(x - u, y - v)
 const contains = ([x, y], [a, b, c, d]) => x >= a && x <= c && y >= b && y <= d
 
 export function nearestStreet(p, lanes) {
+  // Most joystick updates are inside a lane. Project only at a boundary.
+  for (const rect of lanes) if (contains(p, rect)) return p
   let best,
     shortest = Infinity
   for (const rect of lanes) {
-    if (contains(p, rect)) return p
     const [a, b, c, d] = rect
     const point = [Math.max(a, Math.min(c, p[0])), Math.max(b, Math.min(d, p[1]))]
     const delta = distance(p, point)

@@ -1,4 +1,4 @@
-import { worldSize, district } from './district.js'
+import { worldSize } from './district.js'
 import { unit, windows, glassPanes } from './views.js'
 
 const scaled = (points) => points.map((row) => row.map((n) => n * unit))
@@ -377,17 +377,41 @@ function oven(ctx, t) {
     }
   ctx.restore()
 }
+// Bounds in the native pixel grid. Avoid clearing an entire village or
+// uploading a full-screen texture to animate a clock or a few leaves.
+const sceneBounds = {
+  town: [0, 0, 480, 245],
+  plaza: [416, 78, 440, 610],
+  bakery: [98, 68, 345, 128],
+  cottage: [16, 16, 44, 58],
+  florist: [126, 8, 244, 72],
+  room: [28, 8, 401, 106],
+  desk: [60, 0, 418, 164],
+}
+function sliceLayer(canvas, scene, [x, y, w, h], density) {
+  const [worldW, worldH] = worldSize(scene)
+  canvas.width = Math.ceil(w * density)
+  canvas.height = Math.ceil(h * density)
+  Object.assign(canvas.style, {
+    left: ((x * unit) / worldW) * 100 + '%',
+    top: ((y * unit) / worldH) * 100 + '%',
+    width: ((w * unit) / worldW) * 100 + '%',
+    height: ((h * unit) / worldH) * 100 + '%',
+  })
+  const ctx = canvas.getContext('2d')
+  ctx.scale(canvas.width / (w * unit), canvas.height / (h * unit))
+  ctx.translate(-x * unit, -y * unit)
+  return ctx
+}
 export function animateScenery(parent, scene, night) {
   const stopRain = rainLayer(parent, scene)
   const view = views[scene]
+  if (!sceneBounds[scene]) return stopRain
   const canvas = document.createElement('canvas')
   canvas.className = 'weather'
   const [worldW, worldH] = worldSize(scene)
-  canvas.width = scene === 'plaza' ? district.width : 768
-  canvas.height = scene === 'plaza' ? district.height : 512
   parent.prepend(canvas)
-  const ctx = canvas.getContext('2d')
-  ctx.scale(canvas.width / worldW, canvas.height / worldH)
+  const ctx = sliceLayer(canvas, scene, sceneBounds[scene], scene === 'plaza' ? 1 : 1.5)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const game = document.querySelector('#game')
   let id,
@@ -401,7 +425,10 @@ export function animateScenery(parent, scene, night) {
       ? previous < 0 ||
         lastWeather !== weather ||
         (['plaza', 'room'].includes(scene) && minute !== currentMinute)
-      : ms - previous > 48
+      : ms - previous >=
+        (parent.classList.contains('moving') && document.documentElement.classList.contains('light-mode')
+          ? 145
+          : 78)
     if (update && !document.hidden && !parent.closest('[inert]')) {
       const t = reduce.matches ? 0 : ms / 1000
       ctx.clearRect(0, 0, worldW, worldH)
@@ -489,7 +516,8 @@ export function windowWeather(ctx, scene, sky, t) {
   const win = masks[scene]
   if (!win || !sky.overcast) return
   ctx.save()
-  ctx.clip(new Path2D([win.open, ...win.panes].join(' ')))
+  win.mask ??= new Path2D([win.open, ...win.panes].join(' '))
+  ctx.clip(win.mask)
   const grad = ctx.createLinearGradient(0, 0, 0, scene === 'desk' ? 500 : 334)
   grad.addColorStop(0, sky.night ? '#04082549' : '#17285626')
   grad.addColorStop(1, sky.night ? '#1015422d' : '#485c820a')
@@ -520,66 +548,75 @@ export function windowWeather(ctx, scene, sky, t) {
   )
   ctx.restore()
   ctx.restore()
-  if (sky.rain)
-    win.panes.forEach((pane, i) => {
+  if (sky.rain) {
+    win.paths ??= win.panes.map((pane) => new Path2D(pane))
+    win.paths.forEach((pane, i) => {
       ctx.save()
-      ctx.clip(new Path2D(pane))
+      ctx.clip(pane)
       droplets(ctx, win.bounds[i], t)
       ctx.restore()
     })
+  }
 }
 
+// The particle seed and visual depth of each drop never change while it falls.
+const drops = Array.from({ length: 1320 }, (_, i) => ({
+  u: rand(i + 825),
+  v: rand(i + 91),
+  speed: 420 + ((i * 197) % 530),
+  height: 12 + ((i * 23) % 24),
+}))
 export function precipitation(ctx, width, height, weather, t, street = '') {
   const snow = weather === 'snow'
   if (!snow && !['rain', 'storm'].includes(weather)) return
   const road = street === 'road'
   const village = street === 'plaza'
   const [spanW, spanH] = worldSize(street)
-  const count = (weather === 'storm' ? 510 : snow ? 125 : 310) * (village ? 4 : 1)
+  const count = Math.floor((weather === 'storm' ? 330 : snow ? 112 : 230) * (village ? 4 : 1))
+  const lean = road ? 0.43 : 0.22
   ctx.save()
   ctx.scale(width / spanW, height / spanH)
-  ctx.lineWidth = street ? 1.85 : 2.35
-  for (let i = 0; i < count; i++) {
-    const speed = 420 + ((i * 197) % 530)
-    const y = ((rand(i + 91) * (spanH + 50) + speed * t * (snow ? 0.11 : 1)) % (spanH + 50)) - 20
-    const x =
-      ((rand(i + 825) + 1) * (spanW + 44) - (snow ? 20 * sin(t + i) : y * (road ? 0.43 : 0.22))) %
-      (spanW + 44)
-    ctx.globalAlpha = 0.2 + (0.47 * ((i * 79) % 31)) / 31
-    if (snow) {
-      ctx.fillStyle = '#fff'
-      ctx.fillRect(x, y, 6, 6)
-    } else {
-      const h = 12 + ((i * 23) % 24)
-      ctx.strokeStyle = i % 5 ? '#ddf8ff' : '#84c2f6'
-      ctx.beginPath()
-      ctx.moveTo(x, y)
-      ctx.lineTo(x - (road ? 0.43 : 0.22) * h, y + h)
-      ctx.stroke()
+  ctx.lineWidth = street ? 2.05 : 2.45
+  // Four depths, four strokes instead of a path per raindrop.
+  for (let depth = 0; depth < 4; depth++) {
+    ctx.globalAlpha = 0.25 + depth * 0.122
+    ctx.strokeStyle = depth === 1 ? '#8ecbf7' : '#ddf8ff'
+    ctx.fillStyle = '#fff'
+    ctx.beginPath()
+    for (let i = depth; i < count; i += 4) {
+      const d = drops[i]
+      const y = ((d.v * (spanH + 50) + d.speed * t * (snow ? 0.11 : 1)) % (spanH + 50)) - 20
+      const x = ((d.u + 1) * (spanW + 44) - (snow ? 20 * sin(t + i) : y * lean)) % (spanW + 44)
+      if (snow) ctx.fillRect(x, y, 6, 6)
+      else {
+        ctx.moveTo(x, y)
+        ctx.lineTo(x - lean * d.height, y + d.height)
+      }
     }
-    if (street && !snow && i % 6 === 1) {
-      const lane = Math.floor(i / 6) % 3
-      const life = (t * 2.3 + i * 7.39) % 1
-      ctx.globalAlpha = (1 - life) * 0.8
-      ctx.strokeStyle = '#e2f6ff'
+    if (!snow) ctx.stroke()
+  }
+  if (street && !snow) {
+    ctx.strokeStyle = '#e2f6ff'
+    for (let group = 0; group < 3; group++) {
+      ctx.globalAlpha = 0.7 - group * 0.22
       ctx.beginPath()
-      ctx.ellipse(
-        road
+      for (let i = 1; i < count; i += 9) {
+        const life = (t * 2.3 + i * 7.39) % 1
+        if (Math.floor(3 * life) !== group) continue
+        const x = road
           ? (i * 571 + 1600 - ((t * 237) % 1600)) % 1600
           : village
             ? (100 + ((i * 571) % 1000)) * unit
-            : 270 + ((i * 571) % 940),
-        road
+            : 270 + ((i * 571) % 940)
+        const y = road
           ? 808 + ((i * 151) % 221)
           : village
-            ? ([237, 474, 251][lane] + ((i * 353) % 24)) * unit
-            : 538 + ((i * 353) % 234),
-        life * 17 + 1,
-        life * 5 + 1,
-        0,
-        0,
-        tau,
-      )
+            ? ([237, 474, 251][Math.floor(i / 9) % 3] + ((i * 353) % 24)) * unit
+            : 538 + ((i * 353) % 234)
+        const radius = life * 17 + 1
+        ctx.moveTo(x + radius, y)
+        ctx.ellipse(x, y, radius, life * 5 + 1, 0, 0, tau)
+      }
       ctx.stroke()
     }
   }
@@ -590,10 +627,20 @@ export function rainLayer(parent, scene) {
   const canvas = document.createElement('canvas')
   canvas.className = 'downpour'
   const indoor = !!masks[scene]
-  canvas.width = indoor ? 1536 : scene === 'plaza' ? district.width : 768
-  canvas.height = indoor ? 1024 : scene === 'plaza' ? district.height : 512
   parent.append(canvas)
-  const ctx = canvas.getContext('2d')
+  let ctx
+  if (indoor) {
+    const bounds = masks[scene].bounds
+    const left = Math.min(...bounds.map((r) => r[0])) / unit
+    const top = Math.min(...bounds.map((r) => r[1])) / unit
+    const right = Math.max(...bounds.map((r) => r[0] + r[2])) / unit
+    const bottom = Math.max(...bounds.map((r) => r[1] + r[3])) / unit
+    ctx = sliceLayer(canvas, scene, [left, top, right - left, bottom - top], 2)
+  } else {
+    canvas.width = scene === 'plaza' ? 840 : 576
+    canvas.height = scene === 'plaza' ? 560 : 384
+    ctx = canvas.getContext('2d')
+  }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const game = document.querySelector('#game')
   let last = -Infinity,
@@ -605,11 +652,18 @@ export function rainLayer(parent, scene) {
     const wet = ['rain', 'storm', 'snow'].includes(weather)
     if (
       old !== sky ||
-      (wet && ms - last > 40 && !reduce.matches && !document.hidden && !parent.closest('[inert]'))
+      (wet &&
+        ms - last >= (document.documentElement.classList.contains('light-mode') ? 63 : 48) &&
+        !reduce.matches &&
+        !document.hidden &&
+        !parent.closest('[inert]'))
     ) {
       old = sky
       last = ms
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      const needed = wet || (indoor && overcast === 'yes')
+      canvas.hidden = !needed
+      if (!needed) return
+      ctx.clearRect(0, 0, indoor ? 1536 : canvas.width, indoor ? 1024 : canvas.height)
       if (indoor) {
         windowWeather(
           ctx,
@@ -626,8 +680,29 @@ export function rainLayer(parent, scene) {
         precipitation(ctx, canvas.width, canvas.height, weather, ms / 1000, scene)
       }
     }
-    if (parent.isConnected) id = requestAnimationFrame(draw)
+    if (wet && !reduce.matches && parent.isConnected) id = requestAnimationFrame(draw)
+  }
+  const reset = () => {
+    cancelAnimationFrame(id)
+    old = ''
+    draw(performance.now())
+  }
+  // Dry weather needs no animation loop. Wake up on climate changes.
+  const observer = new MutationObserver(() => {
+    if (!parent.isConnected) {
+      stop()
+      return
+    }
+    if (old !== game.dataset.phase + game.dataset.weather) reset()
+  })
+  observer.observe(game, {
+    attributes: true,
+    attributeFilter: ['data-weather', 'data-phase', 'data-overcast'],
+  })
+  function stop() {
+    observer.disconnect()
+    cancelAnimationFrame(id)
   }
   draw(performance.now())
-  return () => cancelAnimationFrame(id)
+  return stop
 }

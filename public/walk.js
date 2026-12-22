@@ -22,30 +22,71 @@ function nearestOnSegment([x, y], [ax, ay], [bx, by]) {
   const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
   return [ax + t * dx, ay + t * dy]
 }
-export function onFloor(p, points) {
-  if (points.lanes) return nearestStreet(p, points.lanes)
+function insideFloor(x, y, points) {
   let inside = false
-  let best,
-    shortest = Infinity
-  const [x, y] = p
-  for (let i = 0; i < points.length; i++) {
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
     const a = points[i],
-      b = points[(i + 1) % points.length]
+      b = points[j]
     if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0])
       inside = !inside
-    const near = nearestOnSegment(p, a, b)
-    const d = distance(p, near)
+  }
+  return inside
+}
+export function onFloor(p, points) {
+  if (points.lanes) return nearestStreet(p, points.lanes)
+  if (insideFloor(p[0], p[1], points)) return p
+  let best,
+    shortest = Infinity
+  for (let i = 0; i < points.length; i++) {
+    const near = nearestOnSegment(p, points[i], points[(i + 1) % points.length])
+    const d = (p[0] - near[0]) ** 2 + (p[1] - near[1]) ** 2
     if (d < shortest) {
       best = near
       shortest = d
     }
   }
-  return inside ? p : best
+  return best
 }
+// Test one midpoint between each pair of polygon crossings, including boundary walks.
+// No per-pixel route sampling on the input thread.
+function straight(a, b, floor) {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1]
+  const cuts = [0, 1]
+  for (let i = 0; i < floor.length; i++) {
+    const u = floor[i],
+      v = floor[(i + 1) % floor.length],
+      x = v[0] - u[0],
+      y = v[1] - u[1]
+    const det = dx * y - dy * x
+    if (Math.abs(det) < 1e-9) continue
+    const ax = u[0] - a[0],
+      ay = u[1] - a[1]
+    const f = (ax * y - ay * x) / det,
+      g = (ax * dy - ay * dx) / det
+    if (f > 0 && f < 1 && g >= -1e-9 && g <= 1 + 1e-9) cuts.push(f)
+  }
+  cuts.sort((x, y) => x - y)
+  for (let i = 1; i < cuts.length; i++) {
+    if (cuts[i] - cuts[i - 1] < 1e-9) continue
+    const t = (cuts[i - 1] + cuts[i]) * 0.5,
+      p = [a[0] + dx * t, a[1] + dy * t]
+    if (distance(p, onFloor(p, floor)) > 0.001) return false
+  }
+  return true
+}
+const visibility = new WeakMap()
 // A visibility graph keeps tap-to-walk paths inside even the narrow side streets.
 export function route(from, to, floor) {
   if (floor.lanes) return streetRoute(from, to, floor.lanes)
-  const path = [from, onFloor(to, floor), ...floor]
+  const goal = onFloor(to, floor)
+  if (straight(from, goal, floor)) return [goal]
+  let links = visibility.get(floor)
+  if (!links) {
+    links = floor.map((p, i) => floor.slice(0, i).map((q) => straight(p, q, floor)))
+    visibility.set(floor, links)
+  }
+  const path = [from, goal, ...floor]
   const cost = path.map(() => Infinity)
   const via = []
   const queue = new Set(path.keys())
@@ -60,14 +101,8 @@ export function route(from, to, floor) {
       const b = path[j],
         length = distance(a, b)
       if (cost[i] + length >= cost[j]) continue
-      let clear = true
-      for (let d = 4; d < length; d += 5) {
-        const p = [a[0] + ((b[0] - a[0]) * d) / length, a[1] + ((b[1] - a[1]) * d) / length]
-        if (distance(p, onFloor(p, floor)) > 0.01) {
-          clear = false
-          break
-        }
-      }
+      const clear =
+        i >= 2 && j >= 2 ? links[Math.max(i, j) - 2][Math.min(i, j) - 2] : straight(a, b, floor)
       if (clear) {
         cost[j] = cost[i] + length
         via[j] = i
@@ -91,6 +126,7 @@ function actor(role, p, partner = false) {
     phase = 0,
     last = '',
     emotion = null
+  let drawnX, drawnY
   const blinkOffset = role === 'sender' ? 0 : 1540
   function express(value) {
     const index = validMood(value) ? value : null
@@ -121,10 +157,11 @@ function actor(role, p, partner = false) {
       body.classList.toggle('express', row === 4)
       last = key
     }
-    el.style.transform = 'translate(' + Math.round(p[0]) + 'px,' + Math.round(p[1]) + 'px)'
-    el.style.zIndex = String(Math.round(p[1]))
-    el.dataset.x = Math.round(p[0])
-    el.dataset.y = Math.round(p[1])
+    if (drawnX !== p[0] || drawnY !== p[1]) {
+      drawnX = p[0]
+      drawnY = p[1]
+      el.style.transform = 'translate3d(' + drawnX.toFixed(2) + 'px,' + drawnY.toFixed(2) + 'px,0)'
+    }
   }
   locate(p, 0)
   return {
@@ -155,13 +192,15 @@ function stickControl(root, onMove, signal) {
   stick.innerHTML = '<i></i><span></span>'
   root.append(stick)
   const knob = stick.lastElementChild
+  let rect
   function reset() {
+    rect = null
     knob.style.translate = '0 0'
     stick.classList.remove('active')
     onMove([0, 0])
   }
   function move(e) {
-    const rect = stick.getBoundingClientRect()
+    rect ??= stick.getBoundingClientRect()
     const x = e.clientX - rect.left - rect.width / 2,
       y = e.clientY - rect.top - rect.height / 2
     const limit = rect.width * 0.32
@@ -174,6 +213,7 @@ function stickControl(root, onMove, signal) {
   stick.onpointerdown = (e) => {
     if (!e.isPrimary) return
     e.stopPropagation()
+    rect = stick.getBoundingClientRect()
     stick.classList.add('active')
     stick.setPointerCapture(e.pointerId)
     move(e)
@@ -205,6 +245,7 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
   const local = actor(role, p)
   // Preserve the travel direction at the two ends of the hill road.
   if (scene === 'town' && from === 'plaza') local.face([2, false])
+  local.el.style.zIndex = '2'
   map.append(local.el)
   const endWeather = animateScenery(map, scene, night)
   let peer, remote
@@ -252,9 +293,15 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
     joy = [0, 0],
     frame,
     prev = performance.now()
-  let width, height, scale, mapX, mapY
+  let width,
+    height,
+    scale,
+    lastX,
+    lastY,
+    nearStart = true
   const held = new Set()
   function cancel() {
+    if (!steps.length && target.hidden) return
     steps = []
     action = null
     target.hidden = true
@@ -293,18 +340,22 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
       scene === 'plaza'
         ? Math.max(width / 1920, height / 1360)
         : Math.max(width / mapWidth, height / mapHeight)
+    lastX = lastY = undefined
     camera()
   }
   function camera() {
     const focus = scene === 'room' ? p[0] - Math.min((width / scale) * 0.14, 95) : p[0]
-    mapX = clamp(width / 2 - focus * scale, width - mapWidth * scale, 0)
-    mapY = clamp(
+    const mapX = clamp(width / 2 - focus * scale, width - mapWidth * scale, 0)
+    const mapY = clamp(
       height * (scene === 'plaza' ? 0.56 : 0.72) - p[1] * scale,
       height - mapHeight * scale,
       0,
     )
+    if (lastX === mapX && lastY === mapY) return
+    lastX = mapX
+    lastY = mapY
     map.style.transform =
-      'translate3d(' + Math.round(mapX) + 'px,' + Math.round(mapY) + 'px,0) scale(' + scale + ')'
+      'translate3d(' + mapX.toFixed(2) + 'px,' + mapY.toFixed(2) + 'px,0) scale(' + scale + ')'
   }
   const observer = new ResizeObserver(resize)
   observer.observe(root)
@@ -333,8 +384,9 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
     (e) => held.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key),
     { signal },
   )
+  let moving = false
   function tick(t) {
-    const dt = Math.min(0.05, (t - prev) / 1000)
+    const dt = Math.max(0, Math.min(0.08, (t - prev) / 1000))
     prev = t
     if (!root.inert) {
       let [x, y] = joy
@@ -346,7 +398,7 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
       const speed = (scene === 'plaza' ? (steps.length && length <= 0.08 ? 518 : 413) : 320) * dt
       const old = p
       if (length > 0.08) {
-        cancel()
+        if (!target.hidden) cancel()
         const ratio = speed / Math.max(1, length)
         p = onFloor([p[0] + x * ratio, p[1] + y * ratio], floor)
       } else if (steps.length) {
@@ -356,11 +408,23 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
           p = steps.shift()
         } else p = [p[0] + ((goal[0] - p[0]) * speed) / d, p[1] + ((goal[1] - p[1]) * speed) / d]
       }
-      if (old !== p) {
+      const shifted = old[0] !== p[0] || old[1] !== p[1]
+      if (moving !== shifted) {
+        moving = shifted
+        map.classList.toggle('moving', moving)
+      }
+      if (nearStart || shifted) {
+        nearStart = false
         positions.set(key, p)
         camera()
+        for (const b of buttons) {
+          const near = (p[0] - b.goal[0]) ** 2 + (p[1] - b.goal[1]) ** 2 < 110 ** 2
+          if (near !== b.near) {
+            b.near = near
+            b.el.classList.toggle('near', near)
+          }
+        }
       }
-      for (const b of buttons) b.el.classList.toggle('near', distance(p, b.goal) < 110)
       local.locate(p, dt, t)
       if (local.reacting && distance(old, p) > 0.001) onWalk()
       const crossing = length > 0.08 && passage(scene, p, y)
@@ -383,6 +447,8 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
       // A new reaction may arrive while we are still interpolating the last step.
       peer.express(next === dest ? remote.emote : null)
       peer.locate(next, dt, t)
+      const front = next[1] > p[1] ? '3' : '1'
+      if (peer.el.style.zIndex !== front) peer.el.style.zIndex = front
     }
     if (!signal.aborted) frame = requestAnimationFrame(tick)
   }

@@ -1,12 +1,29 @@
 # Liora · Bunga untukmu
 
-Catatan desain game HP untuk pasangan LDR · Tahap 10
+Catatan desain game HP untuk pasangan LDR · Tahap 10.1
 
 Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memilih bunga untuk menyampaikan perasaan. Penerima merawat hadiah dalam waktu nyata. Perawatan yang baik bisa memperpanjang kesegaran bunga. Bunga juga bisa menua secara alami. Kapan melepaskan atau menyimpan tangkai menjadi keputusan penerima.
 
+## Versi 10.1 · Berjalan dan suara di Android
+
+[Unduh Liora v10.1 untuk Android](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v10.1/Liora-v10.1.apk) · 31,9 MB · [Catatan rilis](https://github.com/yudhistiraariw/liora/releases/tag/v10.1)
+
+Jika v10.0 sudah terpasang, buka APK baru dan pilih **Perbarui**. Jangan hapus aplikasi atau datanya agar sesi dan galeri lokal tetap tersimpan. Pasangan yang sudah terhubung tidak perlu membuat kode baru. Untuk pemain baru, ikuti panduan main berdua di bawah.
+
+- **Pengaturan → Mode ringan** aktif otomatis di Android. Saat berjalan, kelopak berhenti sejenak dan sebagian animasi latar diperbarui lebih jarang. Pilihan ini tersimpan di HP masing-masing.
+- Joystick mengukur area sentuh satu kali saat jari mulai menyentuhnya. Kamera mengikuti posisi karakter dengan langkah lebih halus dan rute ketuk untuk berjalan bisa memakai kembali jalur yang sudah dihitung.
+- Efek hujan digambar berkelompok. Area gambar untuk animasi air, dedaunan dan jendela diperkecil mengikuti letak objek.
+- Musik dan suara hujan kini diputar oleh Android. Aplikasi menyertakan 70 variasi musik untuk 10 lokasi, dua jenis suara hujan dan satu efek lonceng. Ukuran APK bertambah dari 14,5 MB menjadi 31,9 MB. Jam permainan dan server pasangan tetap sama.
+
+### Pengujian v10.1
+
+Di simulasi Chromium seluler 390 × 844 dengan skala 2, selama uji jalan tiga detik di desa saat badai, total area kanvas yang dibersihkan per detik turun dari 38,69 juta menjadi 10,04 juta piksel. Angka ini mengukur pekerjaan menggambar animasi. Kelancaran dan suara pada Redmi Note 14 4G fisik masih perlu diuji.
+
+Kontrol sentuh dan kamera diuji terpisah pada simulasi layar 1080 × 2400 saat cerah dan badai. Pengujian juga mencakup pembacaan 73 berkas suara serta dua sesi yang terhubung ke server untuk mengantar pesanan, mengirim dan merawat hadiah, mengambil foto dan membuka kembali permainan.
+
 ## Versi 10 · Android untuk berdua
 
-- Unduh [APK Liora v10.0](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v10.0/Liora-v10.0.apk) di kedua HP. Aplikasi ini untuk uji coba langsung di Android 8 atau lebih baru dengan Android System WebView atau Chrome yang diperbarui. Jika ditanya, izinkan pemasangan untuk aplikasi yang membuka APK. Izin itu bisa dinonaktifkan kembali setelah instalasi.
+- Pasang [APK terbaru](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v10.1/Liora-v10.1.apk) di kedua HP. Aplikasi ini untuk uji coba langsung di Android 8 atau lebih baru dengan Android System WebView atau Chrome yang diperbarui. Jika ditanya, izinkan pemasangan untuk aplikasi yang membuka APK. Izin itu bisa dinonaktifkan kembali setelah instalasi.
 - Pada pembukaan pertama pilih **Buat kode sebagai pengirim** di HP pertama. Kirim kode 10 karakter secara pribadi. Di HP kedua masukkan kode lalu pilih **Gabung sebagai penerima**. Kode hanya bisa digunakan sekali. Jika layar awal ditutup, buka kembali melalui potret kiri atas atau **Pengaturan → Main berdua**.
 - Setelah terhubung, pengirim bisa mengantar pesanan, pergi ke desa, masuk ke toko bunga, merangkai lalu mengirim hadiah. Penerima bisa membuka hadiah di kamar, merawatnya dan mengabadikannya. Pengirim bisa berkunjung dan melihat hasil perawatan.
 - Kedua HP perlu internet untuk mode ini dan boleh memakai jaringan berbeda. Penerima bisa membuka hadiah saat pengirim sudah keluar. Waktu bunga mulai berjalan ketika pertama kali dibuka. Gerak karakter dan ekspresi terlihat saat keduanya sedang berada di tempat yang sama.
@@ -228,7 +245,7 @@ Di **Alun-alun → Toko Bunga → Pilih Bunga**, pilih rak Klasik, Rindu atau Ja
 - Ruang penerima adalah kamar pribadi dengan meja di tepi jendela. Kamar bisa menampung beberapa hadiah. Siang atau malam mengikuti jam lokal masing-masing pemain. Kondisi dan susunan bunga dibagikan. Di versi ini, paparan cahaya untuk simulasi memakai selisih zona waktu penerima ketika membuka hadiah.
 - Ketuk vas atau pot kapan saja untuk melihat rangkaian dari dekat. Tampilan awal bebas label bunga. Ketuk tangkai untuk melihat sorotan lembut, nama dan narasi di bawah rangkaian.
 
-## Parameter sementara dan batas tahap 10
+## Parameter sementara dan batas tahap 10.1
 
 - Upah 10 koin dan tip 0, 2 atau 5. Harga 8–15 koin. Ada 24 pilihan bunga dan warna. Satu buket memuat sampai 12 tangkai. Tiga hadiah ditampilkan per halaman meja. Area penempatan meliputi sisi teduh, cahaya lembut dan dekat kaca.
 - Simulasi memperhitungkan usia, cahaya, kebutuhan air, air keruh, tanah kering dan genangan. Durasi tumbuh serta laju layu adalah parameter permainan awal. Simulasi tanaman pot saat ini mencakup satu siklus berbunga. Tahap lanjutan bisa memisahkan siklus hidup akar dan bunga untuk spesies yang bisa berbunga kembali.
@@ -238,7 +255,7 @@ Di **Alun-alun → Toko Bunga → Pilih Bunga**, pilih rak Klasik, Rindu atau Ja
 
 ## Riwayat dan pengujian
 
-- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0), [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0), [v6.0](https://github.com/yudhistiraariw/liora/tree/v6.0), [v7.0](https://github.com/yudhistiraariw/liora/tree/v7.0), [v8.0](https://github.com/yudhistiraariw/liora/tree/v8.0), [v9.0](https://github.com/yudhistiraariw/liora/tree/v9.0) dan [v10.0](https://github.com/yudhistiraariw/liora/tree/v10.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v9 v9.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
+- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0), [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0), [v6.0](https://github.com/yudhistiraariw/liora/tree/v6.0), [v7.0](https://github.com/yudhistiraariw/liora/tree/v7.0), [v8.0](https://github.com/yudhistiraariw/liora/tree/v8.0), [v9.0](https://github.com/yudhistiraariw/liora/tree/v9.0), [v10.0](https://github.com/yudhistiraariw/liora/tree/v10.0) dan [v10.1](https://github.com/yudhistiraariw/liora/tree/v10.1) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v9 v9.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
 - Jalankan `node --test` di direktori utama dengan Node.js 24 untuk memeriksa aturan perawatan, kompatibilitas buket lama, hak akses, bonus hujan, waktu lokal, perubahan langit, aransemen musik, variasi ekspresi, detail wajah, gerakan karakter, gambar latar, rute jalan, pintu antararea, pembelian di toko dan batas jendela.
 
 ## Referensi visual kuncup

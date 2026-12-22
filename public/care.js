@@ -128,8 +128,9 @@ export function startCare(g, drain, { dialog, button, chime }) {
   )
   const el = document.querySelector('.ritual')
   const canvas = el.querySelector('canvas')
+  if (document.documentElement.classList.contains('light-mode')) canvas.width = canvas.height = 480
   const ctx = canvas.getContext('2d')
-  ctx.scale(2, 2)
+  ctx.scale(canvas.width / 360, canvas.height / 360)
   const plant = document.createElement('canvas')
   plant.width = plant.height = 540
   paint(plant, g, { wrap: false, bare: !pot })
@@ -337,6 +338,10 @@ export function startCare(g, drain, { dialog, button, chime }) {
   }
   function tick(time) {
     if (!canvas.isConnected) return
+    if (time - last < (pressed || auto || transition ? 15 : 32)) {
+      requestAnimationFrame(tick)
+      return
+    }
     const dt = Math.min(0.05, (time - last) / 1000)
     last = time
     if (step && !transition) {
@@ -353,7 +358,7 @@ export function startCare(g, drain, { dialog, button, chime }) {
         chime([784])
         controls.firstElementChild.textContent = 'Siram sisi kanan'
       }
-      el.querySelector('.here')?.style.setProperty('--progress', 100 * p + '%')
+      if (old !== p) el.querySelector('.here')?.style.setProperty('--progress', 100 * p + '%')
       if (p >= 1) {
         transition = time + (reduce ? 60 : 370)
         chime([659, 880])

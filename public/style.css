@@ -2594,3 +2594,56 @@ button.count-row:hover,
   flex: 1;
   background: #eabc89;
 }
+
+/* Isolate scrolling layers from layout and expensive full-screen filters. */
+.street,
+.gate,
+.progress i,
+.joystick span {
+  will-change: transform;
+}
+.gate {
+  left: 0;
+}
+.progress i {
+  transform-origin: left;
+}
+.map {
+  contain: layout paint;
+}
+#world[inert] :is(.bubble, .actor:before, .target),
+#world[inert] ~ #air .petal {
+  animation-play-state: paused;
+}
+.light-mode .veil {
+  backdrop-filter: none;
+  background: #341f33a3;
+}
+.light-mode .map.arriving {
+  animation: none;
+}
+.light-mode .avatar,
+.light-mode .gate,
+.light-mode #game .bike,
+.light-mode .vase {
+  filter: none;
+}
+.light-mode #air .petal:nth-child(n + 7) {
+  display: none;
+}
+.light-mode .map.moving .bubble {
+  animation-play-state: paused;
+}
+.light-mode #world:has(.map.moving) ~ #air .petal {
+  animation-play-state: paused;
+}
+.light-mode .map.moving .landmark .bubble {
+  transition: none;
+}
+.light-mode .map .actor {
+  contain: layout style;
+}
+.light-mode #world[inert] .map .avatar,
+.light-mode #hud[inert] .face {
+  animation-play-state: paused;
+}
