@@ -97,7 +97,11 @@ function api(body) {
   }
   if (role === 'sender') {
     for (const k of ['petals', 'dew', 'frame', 'rounds']) delete game[k]
-    for (const g of game.gifts) g.stems = g.stems.filter((s) => !s.removed)
+    for (const g of game.gifts) {
+      // Keep the original bouquet message without sharing the recipient's keepsakes.
+      g.sentCount = g.stems.length
+      g.stems = g.stems.filter((s) => !s.removed)
+    }
   }
   return { token: key, role, code: pair.code, game, now: Date.now() }
 }

@@ -1,4 +1,5 @@
 import { flowers } from './flowers.js'
+import { maxStems } from './bouquet.js'
 
 export const emptyGame = () => ({ coins: 0, gifts: [], trips: 0, version: 0 })
 export const clamp = (n, low, high) => Math.min(high, Math.max(low, n))
@@ -91,7 +92,7 @@ export function apply(state, role, action, now = Date.now()) {
     check(action.scene === 'florist', 'Masuk ke toko bunga di alun-alun lebih dulu.')
     const { kind, stems } = action
     check([0, 1, 2].includes(kind))
-    check(Array.isArray(stems) && stems.length >= 1 && stems.length <= (kind === 0 ? 7 : 1))
+    check(Array.isArray(stems) && stems.length >= 1 && stems.length <= (kind === 0 ? maxStems : 1))
     check(typeof id === 'string' && /^[a-f0-9-]{16,40}$/.test(id))
     check(!state.gifts.some((g) => g.id === id), 'Hadiah ini sudah dikirim.')
     const clean = stems.map(({ f, x, y }) => {

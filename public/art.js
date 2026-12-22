@@ -1,11 +1,11 @@
 import { stage, active, growthArt } from './game.js'
-import { flowers } from './flowers.js'
+import { flowers, flowerCell } from './flowers.js'
 import { climate } from './climate.js'
 import { windowWeather } from './weather.js'
 
 export const images = {}
-for (const name of ['flowers', 'buds', 'opening', 'goods', 'caretools', 'v6-desk-day', 'rider'])
-  loadPicture(name)
+const plantSheets = ['flowers', 'buds', 'opening', 'v9-flowers', 'v9-buds', 'v9-opening', 'goods']
+for (const name of [...plantSheets, 'caretools', 'v6-desk-day', 'rider']) loadPicture(name)
 export function loadPicture(name) {
   if (!images[name]) {
     const img = new Image()
@@ -15,21 +15,19 @@ export function loadPicture(name) {
   return images[name]
 }
 
-export const sprite = (n, size, flower = false) =>
-  '<span aria-hidden="true" class="' +
-  (flower ? 'flower' : 'sprite') +
-  '" style="--row:' +
+export const sprite = (n, size) =>
+  '<span aria-hidden="true" class="sprite" style="--row:' +
   Math.floor(n / 3) +
   ';--col:' +
   (n % 3) +
   ';--size:' +
   size +
   'px"></span>'
-export const blossom = (n, size, atlas = 'flowers') =>
-  sprite(n, size, true).replace('class="flower"', 'class="flower ' + atlas + '"')
-export const plantReady = Promise.all(
-  ['flowers', 'buds', 'opening', 'goods'].map((name) => images[name].decode()),
-)
+export function blossom(n, size, atlas) {
+  const { name, row, col } = flowerCell(n, atlas)
+  return `<span aria-hidden="true" class="flower ${name}" style="--row:${row};--col:${col};--size:${size}px"></span>`
+}
+export const plantReady = Promise.all(plantSheets.map((name) => images[name].decode()))
 export const money = (n) => '<span class="coin">' + sprite(6, 25) + n + '</span>'
 const pixels = {
   clock: [
@@ -136,9 +134,17 @@ export function headPoint(gift, s) {
 
 function drawHead(ctx, gift, s, selected) {
   const { x, y, droop } = headPoint(gift, s)
-  const scales = [1, 1.16, 0.94, 1.25, 0.95, 1, 1.24, 1, 1.02]
+  const scales = [
+    1, 1.16, 0.94, 1.25, 0.95, 1, 1.24, 1, 1.02, 1.05, 1.02, 1.06, 1.04, 1.1, 1.1, 1.06, 1.1, 1.05, 1.03,
+    1.05, 1.14, 1.11, 1.04, 1.2,
+  ]
   const many = gift.stems.filter(active).length
-  const radius = Math.min((many === 1 ? 63 : many < 5 ? 48 : 40) * scales[s.f], x - 1, 359 - x, y - 1)
+  const radius = Math.min(
+    (many === 1 ? 63 : many < 5 ? 48 : many < 8 ? 40 : 33) * scales[s.f],
+    x - 1,
+    359 - x,
+    y - 1,
+  )
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate((x - 180) * 0.002 + (droop ? 0.55 : 0))
@@ -148,11 +154,11 @@ function drawHead(ctx, gift, s, selected) {
   const old = s.wear / (flowers[s.f].days * 24 * (gift.kind === 2 ? 1.65 : 1))
   if (s.wilt) ctx.filter = 'sepia(.85) saturate(.6) brightness(.72)'
   else if (old > 0.7) ctx.filter = 'sepia(.34) saturate(.8)'
-  const img = images[growthArt(gift, s)]
-  const cell = img.naturalWidth / 3
+  const frame = flowerCell(s.f, growthArt(gift, s))
+  const img = images[frame.name]
+  const cell = img.naturalWidth / frame.columns
   const r = radius * (s.wilt ? 0.8 : 1)
-  if (cell)
-    ctx.drawImage(img, (s.f % 3) * cell, Math.floor(s.f / 3) * cell, cell, cell, -r, -r, 2 * r, 2 * r)
+  if (cell) ctx.drawImage(img, frame.col * cell, frame.row * cell, cell, cell, -r, -r, 2 * r, 2 * r)
   ctx.restore()
 }
 

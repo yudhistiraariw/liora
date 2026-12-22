@@ -1,8 +1,60 @@
 # Liora · Bunga untukmu
 
-Catatan desain game HP untuk pasangan LDR · Tahap 8
+Catatan desain game HP untuk pasangan LDR · Tahap 9
 
 Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memilih bunga untuk menyampaikan perasaan. Penerima merawat hadiah dalam waktu nyata. Perawatan yang baik bisa memperpanjang kesegaran bunga. Bunga juga bisa menua secara alami. Kapan melepaskan atau menyimpan tangkai menjadi keputusan penerima.
+
+## Versi 9 · Bahasa buket
+
+### Dua rak baru
+
+Di **Alun-alun → Toko Bunga → Pilih Bunga**, pilih rak Klasik, Rindu atau Janji. Sembilan bunga lama tetap di rak Klasik dengan nomor yang sama agar hadiah dari versi lama tetap terbaca. Setiap pilihan punya ilustrasi kuncup, mulai mekar dan mekar penuh, narasi untuk pasangan yang berjauhan, serta pengaturan umur, air dan cahaya. Angka perawatan masih untuk menyeimbangkan permainan.
+
+| Rak | Bunga | Makna di Liora | Koin | Bulan kelahiran |
+| --- | --- | --- | ---: | --- |
+| Rindu | Lili putih | Ketulusan hati | 14 | — |
+| Rindu | Peoni merah muda | Hidup bahagia bersama | 15 | — |
+| Rindu | Iris ungu | Kepercayaan dan harapan | 12 | — |
+| Rindu | Anyelir merah muda | Aku selalu mengingatmu | 9 | Januari |
+| Rindu | Narsis kuning | Cinta yang tiada duanya | 10 | Maret |
+| Rindu | Kamelia merah muda | Rindu padamu | 13 | — |
+| Rindu | Krisan merah | Aku mencintaimu | 9 | November |
+| Rindu | Forget-me-not biru | Kenangan cinta | 8 | — |
+| Janji | Kala putih | Keindahan yang mengagumkan | 14 | — |
+| Janji | Kembang sepatu merah | Keindahan yang lembut | 8 | — |
+| Janji | Aster ungu | Cinta yang halus | 9 | September |
+| Janji | Melati putih | Kasih yang manis | 8 | — |
+| Janji | Lili lembah | Kemanisan dan kerendahan hati | 13 | Mei |
+| Janji | Zinia koral | Kasih yang bertahan saat berjauhan | 10 | — |
+| Janji | Baby’s breath | Cinta abadi | 8 | — |
+
+### Pesan dari jumlah tangkai
+
+- Di tab **Buket**, tambahkan satu tangkai setiap kali atau buka **Makna 1–12 tangkai**. Ketuk jumlah di atas isi buket saat ini untuk melengkapinya dengan bunga yang sedang dipilih. Dua mawar yang dilengkapi satu lili memberi pesan tiga tangkai. Harga di samping pilihan adalah harga seluruh rangkaian. Koin dipotong setelah pengiriman berhasil.
+- Geser kepala bunga untuk menata sendiri. Bunga tambahan akan mencari ruang kosong. **Tata rapi** mengatur kembali posisi seluruh buket. **Urungkan** mengangkat tangkai terakhir. **Ke rak** memudahkan pemain HP memilih bunga lain.
+- Penerima langsung membaca pesan dan cerita tiap jenis bunga saat membuka hadiah. Pesan jumlah tangkai juga bisa dibaca saat melihat vas. Jumlah itu mengikuti buket saat dikirim meski tangkai layu kemudian disimpan atau dilepas. Pilihan menyimpan atau melepas tetap bersifat pribadi. Format kuncup vas dan pot masing-masing berisi satu tanaman dengan makna jenis bunganya saja.
+- Kedua pemain dapat membaca panduan jumlah tangkai di **Arti Bunga**. Satu tangkai yang memiliki banyak kuntum tetap dihitung satu.
+
+| Tangkai | Makna di Liora | Pesan saat dibuka |
+| ---: | --- | --- |
+| 1 | Cinta pada pandangan pertama | Di antara banyak wajah, mataku berhenti padamu. |
+| 2 | Saling mencintai | Dua hati di dua kota, sama-sama memilih untuk tinggal. |
+| 3 | Aku cinta kamu | Satu tangkai untuk setiap kata yang ingin kuucapkan. |
+| 4 | Percaya satu sama lain | Meski tak selalu tahu kabarmu, aku percaya pada kita. |
+| 5 | Aku mengagumimu | Aku melihat usahamu, bahkan pada hari yang terasa biasa bagimu. |
+| 6 | Aku ingin menjadi milikmu | Di mana pun aku berada, hatiku ingin pulang kepadamu. |
+| 7 | Terpikat padamu | Namamu masih membuatku tersenyum di depan layar. |
+| 8 | Aku mendukungmu | Saat langkahmu terasa berat, ada aku di sisimu. |
+| 9 | Bersama selamanya | Kuharap suatu hari, jarak tinggal cerita yang kita kenang. |
+| 10 | Sempurna di mataku | Di hari ketika kamu meragukan dirimu, kuharap kamu bisa melihat dirimu lewat mataku. |
+| 11 | Hanya kamu | Kalau boleh memilih lagi, aku tetap memilihmu. |
+| 12 | Sepenuh hati | Kutitipkan seluruh hatiku dalam selusin bunga ini. |
+
+### Rujukan dan batas penafsiran
+
+- Makna jumlah mengikuti pilihan tafsir mawar dari [Singapore Florist](https://www.singaporeflorist.com.sg/blogs/news/number-rose-meaning), [Interflora](https://www.interflora.co.uk/blog/flower-guides/rose) dan [FlowerAdvisor Indonesia](https://www.floweradvisor.co.id/blogs/floral-stories/buket-bunga-mawar-merah). Angka yang sama bisa punya makna berbeda. Liora menerapkan tafsir ini pada semua jenis dan campuran bunga sebagai pilihan desain. Video TikTok yang relevan belum dapat diverifikasi.
+- Makna jenis bunga baru diadaptasi dari [The Old Farmer’s Almanac](https://www.almanac.com/flower-meanings-language-flowers). Warna pada beberapa jenis merupakan pilihan visual. Cerita bahasa Indonesia dan pesan tiap jumlah ditulis khusus untuk Liora.
+- Perbarui daftar di `public/flowers.js`, pesan dan tata letak di `public/bouquet.js`. Untuk menggambar ulang 45 ilustrasi baru, jalankan `node art/blossoms.mjs` dari direktori utama. Uji dengan `node --test` di Node.js 24. Versi ini masih berupa game web.
 
 ## Versi 8 · Desa Liora
 
@@ -130,14 +182,14 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 ## Berkeliling dan berkunjung
 
 - **Kontrol** — Ketuk jalan atau lantai untuk memilih tujuan. Geser joystick untuk mengarahkan langkah secara langsung. Di komputer gunakan WASD atau tombol panah, lalu E untuk berinteraksi dengan benda yang sudah dekat.
-- **Kota Liora** — Pengirim bisa mendekati motor untuk mengambil pesanan, mengetuk pintu toko untuk membeli bunga, dan berjalan ke rumah beratap merah muda di sebelah kanan. Ketuk pintu biru bertanda hati untuk masuk ke kamar pasangan. Tombol di bawah layar juga bisa dipakai sebagai pintasan.
+- **Kota Liora** — Pengirim bisa mendekati motor untuk mengambil pesanan, pergi ke alun-alun untuk mengunjungi toko bunga, dan mengunjungi rumah pasangan. Ketuk pintu biru bertanda hati untuk masuk ke kamar pasangan. Tombol di bawah layar juga bisa dipakai sebagai pintasan.
 - **Kamar** — Penerima bisa berkeliling kamar dan mendekati meja di jendela. Ketuk meja untuk melihat kumpulan bunga lebih dekat, lalu ketuk Kamar untuk kembali berjalan. Mengetuk pot atau vas langsung membuka perawatan. Pengirim dapat berkunjung dan kembali lewat pintu kanan. Di mode berdua saat keduanya sedang di kamar atau sama-sama di kota, karakter pasangan ditandai hati kecil. Posisi dibagikan sementara selama kunjungan dan hilang setelah pemain pergi.
 - **Latar** — Riak laut, pantulan, layar kapal, daun yang terayun angin, serta bintang jatuh di malam hari mengikuti tampilan jendela. Perangkat dengan pengaturan pengurangan gerakan menampilkan latar tenang.
-- **Bunga** — Pilih Kuncup vas atau Kuncup pot di toko untuk membandingkan tiga ilustrasi setiap bunga. Terdapat 27 gambar kepala bunga untuk sembilan pilihan. Dalam kondisi baik, kuncup mulai membuka setelah 12 jam pertumbuhan dan mekar penuh setelah 30 jam. Kualitas air, tanah dan cahaya bisa memperlambat pertumbuhan. Buket hadiah menggunakan bunga mekar dengan kertas berlapis dan pita. Vas kaca memperlihatkan ketinggian air, sedangkan tanah di dalam pot terakota berubah mengikuti kelembapannya.
+- **Bunga** — Pilih Kuncup vas atau Kuncup pot di toko untuk membandingkan tiga ilustrasi setiap bunga. Terdapat 72 gambar kepala bunga untuk 24 pilihan. Dalam kondisi baik, kuncup mulai membuka setelah 12 jam pertumbuhan dan mekar penuh setelah 30 jam. Kualitas air, tanah dan cahaya bisa memperlambat pertumbuhan. Buket hadiah menggunakan bunga mekar dengan kertas berlapis dan pita. Vas kaca memperlihatkan ketinggian air, sedangkan tanah di dalam pot terakota berubah mengikuti kelembapannya.
 
 ## Cara mencoba
 
-- **Di browser** pilih Antar Pesanan, lalu Berangkat. Ketuk Rem sesaat sebelum motor sejajar dengan panah di depan pagar tujuan. Buka Toko Bunga dan tambahkan satu tangkai. Geser kepala bunga di meja rangkai, lalu ketuk Kirim hadiah.
+- **Di browser** pilih Antar Pesanan, lalu Berangkat. Ketuk Rem sesaat sebelum motor sejajar dengan panah di depan pagar tujuan. Pergi ke alun-alun, masuk ke Toko Bunga dan tambahkan satu tangkai. Geser kepala bunga di meja rangkai, lalu ketuk Kirim hadiah.
 - **Solo** pilih Jadi penerima. Di kamar, buka Hadiah baru dan ketuk hadiah. Ketuk foto saat membuka hadiah untuk menyimpan susunan pertama. Gunakan potret kiri atas untuk berganti peran kapan saja di kota atau kamar.
 - **Dari ZIP** ekstrak seluruh isi lebih dulu. Buka Liora.html di browser untuk mode solo. Beberapa browser HP membatasi pembukaan berkas lokal dan penyimpanan data. Gunakan versi server untuk perangkat tersebut.
 - **Berdua** buka game dari dua browser terpisah yang bisa menjangkau server yang sama. Pengirim memilih potret pemain, Main berdua, lalu Buat kode. Penerima membuka Main berdua dan memasukkan kode sekali pakai. Mode berdua dimulai dengan progresnya sendiri. Kode pasangan menghubungkan sesi di dalam game. Akses ke server mengikuti izin penyedia hosting.
@@ -165,9 +217,9 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 - Ruang penerima adalah kamar pribadi dengan meja di tepi jendela. Kamar bisa menampung beberapa hadiah. Siang atau malam mengikuti jam lokal masing-masing pemain. Kondisi dan susunan bunga dibagikan. Di versi ini, paparan cahaya untuk simulasi memakai selisih zona waktu penerima ketika membuka hadiah.
 - Ketuk vas atau pot kapan saja untuk melihat rangkaian dari dekat. Tampilan awal bebas label bunga. Ketuk tangkai untuk melihat sorotan lembut, nama dan narasi di bawah rangkaian.
 
-## Parameter sementara dan batas tahap 8
+## Parameter sementara dan batas tahap 9
 
-- Upah 10 koin dan tip 0, 2 atau 5. Harga 8–15 koin. Sembilan pilihan bunga dan warna langsung tersedia. Satu buket memuat sampai tujuh tangkai. Tiga hadiah ditampilkan per halaman meja. Area penempatan meliputi sisi teduh, cahaya lembut dan dekat kaca.
+- Upah 10 koin dan tip 0, 2 atau 5. Harga 8–15 koin. Ada 24 pilihan bunga dan warna. Satu buket memuat sampai 12 tangkai. Tiga hadiah ditampilkan per halaman meja. Area penempatan meliputi sisi teduh, cahaya lembut dan dekat kaca.
 - Simulasi memperhitungkan usia, cahaya, kebutuhan air, air keruh, tanah kering dan genangan. Durasi tumbuh serta laju layu adalah parameter permainan awal. Simulasi tanaman pot saat ini mencakup satu siklus berbunga. Tahap lanjutan bisa memisahkan siklus hidup akar dan bunga untuk spesies yang bisa berbunga kembali.
 - Gambar dan angka koin disiapkan untuk uji permainan. Harga, kecepatan motor, jumlah tangkai, dan waktu biologis perlu diuji dengan pemain. Tanpa data matahari, kota dan kamar beralih ke siang pukul 06.00 dan malam pukul 18.00. Simulasi pertumbuhan tetap memakai rentang cahaya 06.00–18.00 di zona penerima. Hujan di luar tidak menyiram tanaman dalam kamar.
 - Mode solo menyimpan progres di localStorage. Mode berdua menyimpan status pasangan di SQLite dan memperbarui tampilan sekitar dua detik sekali. Identitas sesi terikat pada penyimpanan browser. Galeri pribadi memakai IndexedDB lokal di browser penerima. Menghapus data situs dapat menghapus foto atau akses sesi. Pemulihan akun dan distribusi Android/iOS belum tersedia.
@@ -175,7 +227,7 @@ Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memil
 
 ## Riwayat dan pengujian
 
-- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0), [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0), [v6.0](https://github.com/yudhistiraariw/liora/tree/v6.0), [v7.0](https://github.com/yudhistiraariw/liora/tree/v7.0) dan [v8.0](https://github.com/yudhistiraariw/liora/tree/v8.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v7 v7.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
+- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0), [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0), [v6.0](https://github.com/yudhistiraariw/liora/tree/v6.0), [v7.0](https://github.com/yudhistiraariw/liora/tree/v7.0), [v8.0](https://github.com/yudhistiraariw/liora/tree/v8.0) dan [v9.0](https://github.com/yudhistiraariw/liora/tree/v9.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v8 v8.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
 - Jalankan `node --test` di direktori utama dengan Node.js 24 untuk memeriksa aturan perawatan, kompatibilitas buket lama, hak akses, bonus hujan, waktu lokal, perubahan langit, aransemen musik, variasi ekspresi, detail wajah, gerakan karakter, gambar latar, rute jalan, pintu antararea, pembelian di toko dan batas jendela.
 
 ## Referensi visual kuncup

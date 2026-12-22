@@ -8,6 +8,7 @@ import { startCare } from './care.js'
 import { beach, frames, beachReward } from './coast.js'
 import { tool, frameNames } from './art.js'
 import { animateScenery, rainLayer } from './weather.js'
+import { byCount, messages, maxStems, layout, appendStem } from './bouquet.js'
 import { flowers, places, formats } from './flowers.js'
 import { emptyGame, apply, price, clamp, active, stage, grow, growthArt } from './game.js'
 import {
@@ -521,7 +522,7 @@ function guide() {
     'guide',
     'Cara bermain',
     '<div class="stack"><h3>Jalan-jalan</h3><p>Ketuk jalan atau lantai untuk berjalan. Geser joystick kiri bawah, atau tekan WASD atau tombol panah. Di Bukit Liora, ketuk pintu kuning untuk masuk ke rumah pengirim atau pintu hati untuk masuk ke kamar penerima. Ketuk Ke Desa atau ikuti jalan ke bawah. Di Desa Liora, ketuk Peta Desa untuk memilih tujuan. Jalan ke atas melewati gerbang Bukit untuk pulang. Di kamar, ketuk meja untuk melihat lebih dekat. Tombol E membuka interaksi di dekatmu.</p><h3>1. Antar pesanan</h3><p>Tekan rem sebelum motor sejajar dengan tanda tujuan. Upah dasarnya 10 koin. Semakin dekat, semakin besar tipnya.</p>' +
-      '<h3>2. Kirim bunga</h3><p>Dari alun-alun, masuki Toko Bunga. Dekati kasir atau ketuk Pilih Bunga. Baca arti bunga di rak. Tambahkan tangkai dan geser kelopak untuk merangkai buket. Koin terpakai saat dikirim.</p>' +
+      '<h3>2. Kirim bunga</h3><p>Dari alun-alun, masuki Toko Bunga. Dekati kasir atau ketuk Pilih Bunga. Pilih rak Klasik, Rindu, atau Janji. Untuk buket, ketuk Makna 1–12 tangkai untuk memilih pesan atau tambahkan bunga satu per satu. Geser kelopak untuk merangkai buket. Koin terpakai saat dikirim.</p>' +
       '<h3>3. Buka hadiah</h3><p>Ketuk potret kiri atas untuk berganti peran saat main sendiri. Di kamar penerima, buka hadiah untuk memulai waktu bunga.</p>' +
       '<h3>4. Rawat dan kenang</h3><p>Ketuk vas lalu tangkai untuk membaca makna. Perhatikan air, tanah, dan cahaya. Waktu terus berjalan saat game ditutup. Cari kupu-kupu di pagi atau siang hari dan kunang-kunang saat senja atau malam. Ketuk Potret saat ia hinggap. Foto dan galeri menjadi milik penerima di browser ini.</p>' +
       '<h3>5. Jelajahi kota</h3><p>Di Desa Liora, ikuti gang ke selatan untuk menuju lapangan dan kolam. Ketuk pintu rumah untuk membaca papan namanya. Balai Desa punya bacaan bunga hari ini. Sebagai penerima, main di Tepi Laut dan pilih bingkai foto di kasir toko bunga.</p>' +
@@ -593,6 +594,7 @@ function changeRole() {
   scene = sender() ? 'town' : 'room'
   page = 0
   current = null
+  customLayout = false
   stems = []
   draft = null
   close()
@@ -734,15 +736,8 @@ function brake() {
   chime([330, 247])
 }
 
-const positions = [
-  [50, 26],
-  [30, 37],
-  [70, 37],
-  [49, 48],
-  [25, 17],
-  [74, 17],
-  [50, 15],
-]
+let customLayout = false
+let guideBack = 'shop'
 const giftDraft = () => ({ kind: draftKind, stems, water: draftKind === 2 ? 66 : 96, stale: 0 })
 function story(f, link = false) {
   const item = flowers[f]
@@ -841,31 +836,80 @@ function villageBoard() {
       '</div>',
   )
 }
+const racks = [
+  { first: 0, label: 'Klasik' },
+  { first: 9, label: 'Rindu' },
+  { first: 17, label: 'Janji' },
+]
+function flowerRack(selected, cmd, kind = 0) {
+  const rack = racks.findLastIndex((r) => selected >= r.first)
+  const tabs = racks.map(({ first, label }, i) => chip('rack:' + first, label, i === rack)).join('')
+  const first = racks[rack].first
+  const slots = flowers
+    .slice(first, racks[rack + 1]?.first)
+    .map((f, j) => {
+      const i = first + j
+      return `<button class="slot ${i === selected ? 'selected' : ''}" title="${f.name}" aria-label="${f.name}" data-act="${cmd}:${i}">${blossom(i, 44, kind ? 'buds' : 'flowers')}${cmd === 'pick' ? money(f.price) : ''}</button>`
+    })
+    .join('')
+  return '<div class="row rack-tabs">' + tabs + '</div><div class="shelf">' + slots + '</div>'
+}
+function countNote(gift) {
+  const note = byCount(gift)
+  if (!note) return ''
+  const label = gift.stems.filter(active).length < note.count ? 'Saat dikirim · ' : ''
+  return `<div class="stem-note"><b>${label}${note.count} tangkai · ${note.meaning}</b><p>${note.line}</p></div>`
+}
+function countGuide(back) {
+  guideBack = back
+  const fill = back === 'shop' && !draftKind && sender()
+  const help =
+    stems.length === maxStems
+      ? 'Buketmu sudah penuh. Ketuk Urungkan di meja rangkai untuk mengurangi jumlah tangkai.'
+      : 'Pilih total tangkai untuk melengkapi buket dengan ' +
+        flowers[variety].name.toLowerCase() +
+        '. Harga di samping adalah total buket. Koin terpakai saat dikirim.'
+  const options = messages
+    .map(([title, line], i) => {
+      const n = i + 1
+      const label = `<b>${n}</b><span><strong>${title}</strong><small>${line}</small></span>`
+      if (fill && n > stems.length)
+        return `<button class="count-row" data-act="fillcount:${n}">${label}${money(price(stems) + (n - stems.length) * flowers[variety].price)}</button>`
+      return (
+        '<div class="count-row ' +
+        (fill && n === stems.length ? 'current' : '') +
+        '">' +
+        label +
+        '</div>'
+      )
+    })
+    .join('')
+  dialog(
+    'counts',
+    'Makna Tangkai',
+    '<div class="stack small"><p>Di Liora, semua tangkai dalam satu buket dihitung bersama, termasuk bunga yang berbeda jenis. Maknanya terinspirasi dari tradisi memberi mawar dan bisa berbeda menurut budaya.</p>' +
+      (fill ? '<p class="inset">' + help + '</p>' : '') +
+      '<div class="count-list">' +
+      options +
+      '</div>' +
+      '<p>Rujukan makna mawar · <a href="https://www.singaporeflorist.com.sg/blogs/news/number-rose-meaning" target="_blank" rel="noreferrer">Singapore Florist</a> dan <a href="https://www.floweradvisor.co.id/blogs/floral-stories/buket-bunga-mawar-merah" target="_blank" rel="noreferrer">FlowerAdvisor Indonesia</a></p>' +
+      textButton('backcounts', 'Kembali', 'gold') +
+      '</div>',
+    'backcounts',
+  )
+}
 function browse(index) {
   if (!flowers[index]) return
-  const list = flowers
-    .map(
-      (f, i) =>
-        '<button class="slot ' +
-        (index === i ? 'selected' : '') +
-        '" aria-label="' +
-        f.name +
-        '" data-act="browse:' +
-        i +
-        '">' +
-        blossom(i, 43) +
-        '</button>',
-    )
-    .join('')
   dialog(
     'browse',
     'Arti Bunga',
-    '<div class="stack"><div class="shelf">' +
-      list +
-      '</div><div class="textcenter">' +
+    '<div class="stack">' +
+      flowerRack(index, 'browse') +
+      '<div class="textcenter">' +
       blossom(index, 90) +
       '</div>' +
       story(index, true) +
+      chip('counts:' + index, 'Makna 1–' + maxStems + ' tangkai') +
       textButton('close', 'Kembali ke toko', 'gold') +
       '</div>',
   )
@@ -873,23 +917,6 @@ function browse(index) {
 function shop() {
   if (!sender() || scene !== 'florist') return
   const item = flowers[variety]
-  const list = flowers
-    .map(
-      (f, i) =>
-        '<button class="slot ' +
-        (i === variety ? 'selected' : '') +
-        '" title="' +
-        f.name +
-        '" aria-label="' +
-        f.name +
-        '" data-act="pick:' +
-        i +
-        '">' +
-        blossom(i, 44, draftKind ? 'buds' : 'flowers') +
-        money(f.price) +
-        '</button>',
-    )
-    .join('')
   const formatsUI = formats.map((f, i) => chip('format:' + i, f, draftKind === i)).join('')
   const total = price(stems)
   const action =
@@ -898,13 +925,12 @@ function shop() {
       : total > state.coins
         ? 'Kurang ' + (total - state.coins) + ' koin · Antar pesanan'
         : 'Kirim hadiah'
-  const full = draftKind === 0 && stems.length === 7
+  const full = draftKind === 0 && stems.length >= maxStems
   const order =
     '<div class="stack catalog"><div class="format row">' +
     formatsUI +
-    '</div><div class="shelf">' +
-    list +
     '</div>' +
+    flowerRack(variety, 'pick', draftKind) +
     '<div class="flowerDetail">' +
     (draftKind
       ? '<div class="growth-strip">' +
@@ -918,6 +944,7 @@ function shop() {
       : '') +
     story(variety, true) +
     '</div>' +
+    (!draftKind ? chip('counts:shop', 'Makna 1–' + maxStems + ' tangkai') : '') +
     '<button class="btn gold" data-act="add" ' +
     (full ? 'disabled' : '') +
     '>' +
@@ -928,13 +955,14 @@ function shop() {
         : draftKind
           ? 'Pilih kuncup'
           : 'Tambah tangkai') +
-    ' ' +
-    money(item.price) +
+    (full ? '' : ' ' + money(item.price)) +
     '</button></div>'
   const bench =
     '<div class="stack bench"><div class="split"><h2>' +
     formats[draftKind] +
-    '</h2><span class="row small">Saldo ' +
+    '</h2>' +
+    (stems.length ? chip('backrack', 'Ke rak') : '') +
+    '<span class="row small">Saldo ' +
     money(state.coins) +
     '</span></div>' +
     '<div class="worktop">' +
@@ -942,13 +970,15 @@ function shop() {
       ? '<canvas class="plant" width="540" height="540" aria-label="Rangkaian"></canvas>'
       : '<div class="placeholder">' + sprite(7, 112) + '<b>Pilih bunga di rak</b></div>') +
     '</div>' +
+    countNote(giftDraft()) +
     '<div class="split small"><span>' +
     (draftKind
       ? 'Satu kuncup untuk dirawat.'
       : stems.length
         ? 'Geser bunga untuk menata.'
-        : 'Isi buket hingga 7 tangkai.') +
+        : 'Isi buket hingga ' + maxStems + ' tangkai.') +
     '</span>' +
+    (stems.length && !draftKind ? chip('tidy', 'Tata rapi') : '') +
     (stems.length ? chip('undo', 'Urungkan') : '') +
     '</div>' +
     '<div class="split"><span class="row">Total ' +
@@ -966,9 +996,15 @@ function shop() {
     if (!draftKind) dragPlant(giftDraft(), true)
   }
 }
+function showDraft() {
+  draft = null
+  shop()
+  if (innerWidth < 721 && stems.length) $('.scroll').scrollTop = $('.scroll').scrollHeight
+}
 async function sendGift() {
   draft ??= randomId()
   await mutate({ type: 'send', scene, id: draft, kind: draftKind, stems })
+  customLayout = false
   stems = []
   draft = null
   chime([440, 554, 659, 880])
@@ -1051,6 +1087,7 @@ async function openGift(id) {
     'opening',
     'Bunga untukmu',
     '<div class="stack opening"><canvas class="plant" width="540" height="540"></canvas>' +
+      countNote(g) +
       cards +
       '<div class="wrap">' +
       textButton('photo', sprite(8, 32) + ' Foto') +
@@ -1120,6 +1157,7 @@ function inspect() {
           )
         : '') +
       info +
+      countNote(g) +
       (g.stems.filter(active).length > 1
         ? '<div class="wrap">' +
           g.stems
@@ -1178,6 +1216,7 @@ function dragPlant(g, edit) {
     const [x, y] = point(e)
     if (Math.hypot(x - start[0], y - start[1]) < 5 && !moved) return
     moved = true
+    if (edit) customLayout = true
     const s = g.stems[index]
     s.x = clamp(x / 3.6, 15, 85)
     s.y = clamp(y / 3.6, 15, 52)
@@ -1579,27 +1618,54 @@ async function act(key, value) {
     case 'format':
       if (n !== draftKind) {
         draftKind = n
+        customLayout = false
         stems = []
         draft = null
       }
       return shop()
+    case 'backrack':
+      if (screen === 'shop') $('.scroll').scrollTop = 0
+      return
+    case 'rack':
+      if (screen === 'browse') return browse(n)
+      if (screen !== 'shop') return
+      variety = n
+      return shop()
     case 'pick':
       variety = n
       return shop()
-    case 'add': {
-      const [x, y] = positions[draftKind ? 0 : stems.length]
-      const s = { x, y, f: variety, bloom: 0 }
-      if (draftKind) stems = [s]
-      else stems.push(s)
-      draft = null
-      shop()
-      if (innerWidth < 721) $('.scroll').scrollTop = $('.scroll').scrollHeight
+    case 'counts':
+      if (scene === 'florist' && (screen === 'shop' || screen === 'browse')) return countGuide(value)
       return
-    }
+    case 'backcounts':
+      return guideBack === 'shop' ? shop() : browse(Number(guideBack))
+    case 'fillcount':
+      if (
+        screen !== 'counts' ||
+        scene !== 'florist' ||
+        !sender() ||
+        draftKind ||
+        guideBack !== 'shop' ||
+        !Number.isInteger(n) ||
+        n <= stems.length ||
+        n > maxStems
+      )
+        return
+      for (let i = stems.length; i < n; i++) appendStem(stems, variety, customLayout)
+      return showDraft()
+    case 'add':
+      if (draftKind) stems = [{ x: 50, y: 26, f: variety, bloom: 0 }]
+      else appendStem(stems, variety, customLayout)
+      return showDraft()
+    case 'tidy':
+      customLayout = false
+      layout(stems)
+      return showDraft()
     case 'undo':
       stems.pop()
-      draft = null
-      return shop()
+      if (!stems.length) customLayout = false
+      if (!customLayout) layout(stems)
+      return showDraft()
     case 'send':
       return sendGift()
     case 'prev':
