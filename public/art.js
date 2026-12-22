@@ -5,7 +5,7 @@ import { windowWeather } from './weather.js'
 
 export const images = {}
 const plantSheets = ['flowers', 'buds', 'opening', 'v9-flowers', 'v9-buds', 'v9-opening', 'goods']
-for (const name of [...plantSheets, 'caretools', 'v6-desk-day', 'rider']) loadPicture(name)
+
 export function loadPicture(name) {
   if (!images[name]) {
     const img = new Image()
@@ -27,7 +27,23 @@ export function blossom(n, size, atlas) {
   const { name, row, col } = flowerCell(n, atlas)
   return `<span aria-hidden="true" class="flower ${name}" style="--row:${row};--col:${col};--size:${size}px"></span>`
 }
-export const plantReady = Promise.all(plantSheets.map((name) => images[name].decode()))
+let plantLoad
+let plantsDecoded = false
+const pendingPlants = new Map()
+export function loadPlants() {
+  plantLoad ??= Promise.all(plantSheets.map((name) => loadPicture(name).decode()))
+    .then(() => {
+      plantsDecoded = true
+      for (const [canvas, draw] of pendingPlants) draw()
+      pendingPlants.clear()
+    })
+    .catch((error) => {
+      plantLoad = null
+      pendingPlants.clear()
+      throw error
+    })
+  return plantLoad
+}
 export const money = (n) => '<span class="coin">' + sprite(6, 25) + n + '</span>'
 const pixels = {
   clock: [
@@ -99,7 +115,8 @@ const pixels = {
     '.....aaaaaa.....',
   ],
 }
-export function icon(name, size = 28) {
+const iconSources = new Map()
+function iconSource(name) {
   const pattern = pixels[name]
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = pattern.length
@@ -111,7 +128,13 @@ export function icon(name, size = 28) {
       ctx.fillRect(x, y, 1, 1)
     }),
   )
-  return '<img alt="" class="icon" style="--size:' + size + 'px" src="' + canvas.toDataURL() + '">'
+  return canvas.toDataURL()
+}
+export function icon(name, size = 28) {
+  if (!iconSources.has(name)) iconSources.set(name, iconSource(name))
+  return (
+    '<img alt="" class="icon" style="--size:' + size + 'px" src="' + iconSources.get(name) + '">'
+  )
 }
 
 function oval(ctx, x, y, w, h, color, border) {
@@ -135,8 +158,8 @@ export function headPoint(gift, s) {
 function drawHead(ctx, gift, s, selected) {
   const { x, y, droop } = headPoint(gift, s)
   const scales = [
-    1, 1.16, 0.94, 1.25, 0.95, 1, 1.24, 1, 1.02, 1.05, 1.02, 1.06, 1.04, 1.1, 1.1, 1.06, 1.1, 1.05, 1.03,
-    1.05, 1.14, 1.11, 1.04, 1.2,
+    1, 1.16, 0.94, 1.25, 0.95, 1, 1.24, 1, 1.02, 1.05, 1.02, 1.06, 1.04, 1.1, 1.1, 1.06, 1.1, 1.05,
+    1.03, 1.05, 1.14, 1.11, 1.04, 1.2,
   ]
   const many = gift.stems.filter(active).length
   const radius = Math.min(
@@ -163,7 +186,8 @@ function drawHead(ctx, gift, s, selected) {
 }
 
 function asset(ctx, source, dest) {
-  if (images.goods.naturalWidth) ctx.drawImage(images.goods, ...source, ...dest)
+  const img = loadPicture('goods')
+  if (img.naturalWidth) ctx.drawImage(img, ...source, ...dest)
 }
 function terracotta(ctx, gift) {
   asset(ctx, [667, 43, 518, 550], [94, 163, 172, 183])
@@ -267,6 +291,12 @@ export function wrapping(ctx, front) {
 
 export function paint(canvas, gift, { wrap = !!gift.packed, selected = -1, bare = false } = {}) {
   if (!canvas) return
+  if (!plantsDecoded) {
+    // Keep the latest composition if a bouquet is rearranged during loading.
+    pendingPlants.set(canvas, () => paint(canvas, gift, { wrap, selected, bare }))
+    loadPlants().catch(() => {})
+    return
+  }
   const ctx = canvas.getContext('2d')
   ctx.setTransform(canvas.width / 360, 0, 0, canvas.height / 360, 0, 0)
   ctx.clearRect(0, 0, 360, 360)
@@ -319,7 +349,7 @@ export async function photoCanvas(gift, night, wrap, frame = 0) {
   const background = loadPicture(
     'v6-desk-' + (sky.overcast ? (night ? 'storm' : 'rain') : night ? 'night' : 'day'),
   )
-  await Promise.all([background.decode(), plantReady])
+  await Promise.all([background.decode(), loadPlants()])
   const canvas = document.createElement('canvas')
   const plant = document.createElement('canvas')
   plant.width = plant.height = canvas.width = canvas.height = 768
@@ -355,13 +385,23 @@ export function tool(index, size = 36) {
   )
 }
 export function drawTool(ctx, index, x, y, size, rotation = 0) {
-  const img = images.caretools
+  const img = loadPicture('caretools')
   if (!img.naturalWidth) return
   const w = img.naturalWidth / 3
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(rotation)
-  ctx.drawImage(img, (index % 3) * w, Math.floor(index / 3) * w, w, w, -size / 2, -size / 2, size, size)
+  ctx.drawImage(
+    img,
+    (index % 3) * w,
+    Math.floor(index / 3) * w,
+    w,
+    w,
+    -size / 2,
+    -size / 2,
+    size,
+    size,
+  )
   ctx.restore()
 }
 export const frameNames = ['Tanpa bingkai', 'Rona persik', 'Pagi di pesisir', 'Rasi bunga']

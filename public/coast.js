@@ -1,5 +1,5 @@
 import { clamp, frameCosts } from './game.js'
-import { drawTool, tool, framePhoto, frameNames, plantReady, images } from './art.js'
+import { drawTool, tool, framePhoto, frameNames, loadPlants, loadPicture, images } from './art.js'
 import { climate } from './climate.js'
 import { precipitation } from './weather.js'
 
@@ -24,7 +24,7 @@ export function frames({ dialog, state, button }) {
   ${button('coast', 'Ke tepi laut', 'gold')}</div>`,
   )
   const samples = document.querySelectorAll('.frame-grid canvas')
-  Promise.all([plantReady, images['v6-desk-day'].decode()])
+  Promise.all([loadPlants(), loadPicture('v6-desk-day').decode()])
     .then(() =>
       samples.forEach((el, i) => {
         const c = el.getContext('2d')

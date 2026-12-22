@@ -11,18 +11,7 @@ import { animateScenery, rainLayer } from './weather.js'
 import { byCount, messages, maxStems, layout, appendStem } from './bouquet.js'
 import { flowers, places, formats } from './flowers.js'
 import { emptyGame, apply, price, clamp, active, stage, grow, growthArt } from './game.js'
-import {
-  loadPicture,
-  images,
-  sprite,
-  blossom,
-  money,
-  icon,
-  paint,
-  headPoint,
-  photo,
-  plantReady,
-} from './art.js'
+import { loadPicture, sprite, blossom, money, icon, paint, headPoint, photo } from './art.js'
 
 const $ = (sel) => document.querySelector(sel)
 const world = $('#world')
@@ -56,7 +45,9 @@ const chip = (act, label, selected = false) =>
 const get = (k, fallback) => JSON.parse(localStorage.getItem('liora.' + k) || 'null') ?? fallback
 const set = (k, v) => localStorage.setItem('liora.' + k, JSON.stringify(v))
 const randomId = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => n.toString(16).padStart(2, '0')).join('')
+  Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) =>
+    n.toString(16).padStart(2, '0'),
+  ).join('')
 let account = get('account', null)
 let paired = !!account && get('online', false)
 let state = paired ? emptyGame() : get('solo', emptyGame())
@@ -181,7 +172,12 @@ function reactions() {
       moods
         .map(
           (label, i) =>
-            '<button class="inset" data-act="emote:' + i + '">' + face(role, i) + label + '</button>',
+            '<button class="inset" data-act="emote:' +
+            i +
+            '">' +
+            face(role, i) +
+            label +
+            '</button>',
         )
         .join('') +
       '</div><p class="small">Pasanganmu bisa melihatnya di tempat yang sama. Ekspresi hilang saat kamu berjalan.</p></div>',
@@ -233,6 +229,8 @@ async function mutate(action) {
 function dialog(id, title, content, back = 'close', cls = '') {
   if (screen !== id) $('#toast').classList.remove('show')
   walking?.reset()
+  world.hidden = false
+  air.hidden = false
   screen = id
   updateMusic()
   overlay.innerHTML =
@@ -253,10 +251,12 @@ function close() {
   $('#toast').classList.remove('show')
   if (ride) {
     cancelAnimationFrame(ride.frame)
-    ride.stopRain()
+    ride.stopEffects()
   }
   ride = null
   screen = ''
+  world.hidden = false
+  air.hidden = false
   overlay.innerHTML = ''
   world.inert = hud.inert = false
   drawScene()
@@ -264,7 +264,9 @@ function close() {
 
 function clock() {
   const stamp = new Date()
-  return String(stamp.getHours()).padStart(2, '0') + ':' + String(stamp.getMinutes()).padStart(2, '0')
+  return (
+    String(stamp.getHours()).padStart(2, '0') + ':' + String(stamp.getMinutes()).padStart(2, '0')
+  )
 }
 function drawHUD() {
   const town = scene === 'town'
@@ -274,6 +276,7 @@ function drawHUD() {
   if (game.dataset.weather !== sky.weather) game.dataset.weather = sky.weather
   const overcast = sky.overcast ? 'yes' : 'no'
   if (game.dataset.overcast !== overcast) game.dataset.overcast = overcast
+  if (ride?.compact) ride.art = routeArt().src
   updateMusic()
   const weatherButton =
     '<button class="tile forecast" data-act="weather" aria-label="Cuaca lokal · ' +
@@ -384,7 +387,7 @@ let walking, sceneKey, stopDesk
 function drawScene() {
   drawHUD()
   const night = isNight()
-  const key = role + scene + night
+  const key = role + scene + night + (android && lightMode())
   if (key !== sceneKey) {
     walking?.destroy()
     walking = null
@@ -441,7 +444,11 @@ function drawScene() {
   }
   visible.forEach((g, i) => {
     const position =
-      visible.length === 1 ? [21, 50, 79][g.place] : visible.length === 2 ? [28, 72][i] : [17, 50, 83][i]
+      visible.length === 1
+        ? [21, 50, 79][g.place]
+        : visible.length === 2
+          ? [28, 72][i]
+          : [17, 50, 83][i]
     const el = document.createElement('button')
     el.className = 'vase'
     el.dataset.act = 'see:' + g.id
@@ -486,7 +493,9 @@ function drawScene() {
   if (pending)
     world.insertAdjacentHTML(
       'beforeend',
-      '<button class="waiting tile gold" data-act="list">' + sprite(4, 50) + ' Hadiah baru</button>',
+      '<button class="waiting tile gold" data-act="list">' +
+        sprite(4, 50) +
+        ' Hadiah baru</button>',
     )
 }
 
@@ -525,7 +534,7 @@ function menu() {
       textButton('light', 'Mode ringan · ' + (lightMode() ? 'Aktif' : 'Nonaktif')) +
       textButton('guide', 'Cara bermain') +
       (android
-        ? '<p class="small textcenter">Liora · Android 10.1.0</p>'
+        ? '<p class="small textcenter">Liora · Android 10.2.0</p>'
         : '<div class="center small"><a target="_blank" rel="noopener" href="' +
           (localFile ? 'public/' : '') +
           'karakter.html">Lembar karakter</a> · <a target="_blank" rel="noopener" href="' +
@@ -674,22 +683,31 @@ function job(repeat = false) {
 }
 function routeArt() {
   const { night, overcast } = climate()
-  return loadPicture('v6-street-' + (overcast ? (night ? 'storm' : 'rain') : night ? 'night' : 'day'))
+  return loadPicture(
+    'v6-street-' + (overcast ? (night ? 'storm' : 'rain') : night ? 'night' : 'day'),
+  )
 }
 async function startRide() {
-  await Promise.all([routeArt().decode(), images.rider.decode()])
+  await Promise.all([routeArt().decode(), loadPicture('rider').decode()])
   screen = 'ride'
+  world.hidden = true
+  air.hidden = true
   drawHUD()
   overlay.innerHTML =
     '<div class="road"><div class="street"></div><div class="lane"></div><div class="headlamp"></div><img alt="" class="bike" src="img/rider.png"><div class="route-tag">Pagar ' +
     targets[target] +
     '<div class="progress"><i></i></div></div><button class="btn gold brake" data-act="brake">Rem</button></div>'
-  const stopRain = rainLayer($('.road'), 'road')
+  const road = $('.road')
+  const compact = android && lightMode()
+  const street = $('.street')
+  road.classList.toggle('compact-road', compact)
+  const stopRain = rainLayer(road, 'road')
   const speed = 0.37 + Math.random() * 0.07
   ride = {
     speed,
-    stopRain,
-    street: $('.street'),
+    street,
+    compact,
+    art: routeArt().src,
     progress: $('.progress i'),
     trip: state.trips,
     start: performance.now(),
@@ -709,6 +727,18 @@ async function startRide() {
         '</div>',
     )
   }
+  const currentRide = ride
+  const resize = new ResizeObserver(([entry]) => {
+    currentRide.width = entry.contentRect.width
+    currentRide.height = entry.contentRect.height
+  })
+  currentRide.width = road.clientWidth
+  currentRide.height = road.clientHeight
+  resize.observe(road)
+  currentRide.stopEffects = () => {
+    resize.disconnect()
+    stopRain()
+  }
   ride.gates = [...lane.children]
   drive(performance.now())
 }
@@ -720,20 +750,38 @@ function drive(t) {
     elapsed = stop + dt - (dt * dt) / 2.8
   }
   ride.elapsed = elapsed
-  const unit = Math.min(innerHeight, innerWidth * 1.3)
-  const targetX = innerWidth * 0.29 + (ride.duration - elapsed) * unit * ride.speed
+  const { width, height } = ride
+  const unit = Math.min(height, width * 1.3)
+  const targetX = width * 0.29 + (ride.duration - elapsed) * unit * ride.speed
   // Scroll the tiled street on the compositor, wrapping by exactly one tile.
-  const period = innerHeight * (672 / 320)
-  if (ride.period !== period) {
+  const period = height * (672 / 320)
+  if (
+    ride.period !== period ||
+    ride.viewport !== width ||
+    (ride.compact && ride.sky !== ride.art)
+  ) {
+    ride.viewport = width
+    if (ride.compact) ride.sky = ride.art
     ride.period = period
+    if (ride.compact) {
+      const source = ride.art
+      const tiles = Array.from({ length: Math.ceil(width / period) + 2 }, () => {
+        const tile = new Image()
+        tile.alt = ''
+        tile.src = source
+        tile.style.width = period + 'px'
+        return tile
+      })
+      ride.street.replaceChildren(...tiles)
+    }
     ride.street.style.width = 'calc(100% + ' + (period + 1) + 'px)'
   }
-  const shift = targetX - innerHeight * (452 / 320)
+  const shift = targetX - height * (452 / 320)
   ride.street.style.transform =
     'translate3d(' + (shift - Math.ceil(shift / period) * period).toFixed(2) + 'px,0,0)'
   ride.progress.style.transform = 'scaleX(' + Math.min(elapsed / ride.duration, 1) + ')'
   ride.gates.forEach((gate, i) => {
-    const x = targetX - (2 - i) * innerHeight * (336 / 320)
+    const x = targetX - (2 - i) * height * (336 / 320)
     gate.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)'
   })
   if ((stop != null && t - ride.start >= (stop + 1.4) * 1000) || elapsed >= ride.duration + 1) {
@@ -746,7 +794,7 @@ function drive(t) {
   ride.frame = requestAnimationFrame(drive)
 }
 async function finishRide() {
-  ride.stopRain()
+  ride.stopEffects()
   const { tip, trip } = ride
   try {
     await mutate({ type: 'pay', tip, trip })
@@ -767,7 +815,11 @@ async function finishRide() {
     '<div class="stack textcenter"><div>' +
       sprite(6, 82) +
       '</div><h2>' +
-      (tip === 5 ? 'Pas di depan rumah!' : tip ? 'Hampir tepat!' : 'Pelanggan sudah menerima bunga.') +
+      (tip === 5
+        ? 'Pas di depan rumah!'
+        : tip
+          ? 'Hampir tepat!'
+          : 'Pelanggan sudah menerima bunga.') +
       '</h2><div class="inset stack"><div class="split">Upah dasar ' +
       money(10) +
       '</div><div class="split">Tip ' +
@@ -810,7 +862,9 @@ function story(f, link = false) {
     item.text +
     '</p>' +
     (link
-      ? '<a href="' + item.source + '" rel="noreferrer" target="_blank" class="small">Sumber makna</a>'
+      ? '<a href="' +
+        item.source +
+        '" rel="noreferrer" target="_blank" class="small">Sumber makna</a>'
       : '') +
     '</div>'
   )
@@ -818,7 +872,13 @@ function story(f, link = false) {
 function atlas() {
   const [w, h] = worldSize('plaza')
   const dot = ([x, y], css = '') =>
-    '<i class="plan-dot ' + css + '" style="left:' + (x * 100) / w + '%;top:' + (y * 100) / h + '%"></i>'
+    '<i class="plan-dot ' +
+    css +
+    '" style="left:' +
+    (x * 100) / w +
+    '%;top:' +
+    (y * 100) / h +
+    '%"></i>'
   const partner = walking.partnerPosition
   let buttons = '',
     pins = ''
@@ -879,7 +939,8 @@ function breadMenu() {
 function villageBoard() {
   const date = new Date()
   const i =
-    Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000) % flowers.length
+    Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000) %
+    flowers.length
   const day = date.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })
   dialog(
     'board',
@@ -996,7 +1057,10 @@ function shop() {
         ['buds', 'opening', 'flowers']
           .map(
             (atlas, i) =>
-              '<span>' + blossom(variety, 50, atlas) + ['Kuncup', 'Mulai mekar', 'Mekar'][i] + '</span>',
+              '<span>' +
+              blossom(variety, 50, atlas) +
+              ['Kuncup', 'Mulai mekar', 'Mekar'][i] +
+              '</span>',
           )
           .join('') +
         '</div>'
@@ -1212,7 +1276,8 @@ function inspect() {
       (!sender() && !g.packed && g.stems.some((s) => active(s) && !s.wilt)
         ? chip(
             'moment',
-            '✦ Potret ' + (['night', 'dusk'].includes(climate().phase) ? 'kunang-kunang' : 'kupu-kupu'),
+            '✦ Potret ' +
+              (['night', 'dusk'].includes(climate().phase) ? 'kunang-kunang' : 'kupu-kupu'),
           )
         : '') +
       info +
@@ -1270,7 +1335,11 @@ function dragPlant(g, edit) {
     moved = false
   }
   canvas.onpointermove = (e) => {
-    if (!canvas.hasPointerCapture(e.pointerId) || !dragging || (!edit && (sender() || g.kind !== 0)))
+    if (
+      !canvas.hasPointerCapture(e.pointerId) ||
+      !dragging ||
+      (!edit && (sender() || g.kind !== 0))
+    )
       return
     const [x, y] = point(e)
     if (Math.hypot(x - start[0], y - start[1]) < 5 && !moved) return
@@ -1386,7 +1455,8 @@ function keeps() {
 function galleryStore(record) {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('liora-gallery', 1)
-    const fail = () => reject(new Error('Galeri tidak bisa diakses. Periksa ruang penyimpanan browser.'))
+    const fail = () =>
+      reject(new Error('Galeri tidak bisa diakses. Periksa ruang penyimpanan browser.'))
     request.onerror = fail
     request.onupgradeneeded = () =>
       request.result
@@ -1677,7 +1747,8 @@ async function act(key, value) {
     case 'blooms':
     case 'buds':
       if (scene !== 'florist') return
-      if (!sender()) return key === 'counter' ? frames(activity()) : browse(key === 'blooms' ? 0 : 2)
+      if (!sender())
+        return key === 'counter' ? frames(activity()) : browse(key === 'blooms' ? 0 : 2)
       if (!stems.length && key !== 'counter') draftKind = key === 'blooms' ? 0 : 1
       return shop()
     case 'format':
@@ -1700,7 +1771,8 @@ async function act(key, value) {
       variety = n
       return shop()
     case 'counts':
-      if (scene === 'florist' && (screen === 'shop' || screen === 'browse')) return countGuide(value)
+      if (scene === 'florist' && (screen === 'shop' || screen === 'browse'))
+        return countGuide(value)
       return
     case 'backcounts':
       return guideBack === 'shop' ? shop() : browse(Number(guideBack))
@@ -1909,14 +1981,6 @@ watchWeather(() => {
   drawScene()
   if (screen === 'weather') renderWeatherStatus()
 })
-plantReady
-  .then(() => {
-    if (scene === 'room' || scene === 'desk') drawScene()
-    if (screen === 'opening') paint($('.plant'), currentGift(), { wrap: currentGift().kind === 0 })
-    if (screen === 'see') inspect()
-    if (screen === 'shop' && stems.length) paint($('.plant'), giftDraft(), { wrap: !draftKind })
-  })
-  .catch(() => toast('Gambar bunga gagal dimuat. Muat ulang halaman.'))
 poll()
 
 // Send only transient coordinates, independently of saves and gallery data.

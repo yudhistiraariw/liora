@@ -124,7 +124,8 @@ function sailboat(ctx, [ox, oy, scale], night, t) {
   ctx.translate(x, y)
   ctx.scale(scale, scale)
   ctx.fillStyle = night ? '#acc8ff99' : '#eaffffcc'
-  for (let i = 0; i < 5; i++) ctx.fillRect(-18 + i * 2 + 4 * sin(i + t * 2), 4 + i * 3, 34 - i * 5, 1.7)
+  for (let i = 0; i < 5; i++)
+    ctx.fillRect(-18 + i * 2 + 4 * sin(i + t * 2), 4 + i * 3, 34 - i * 5, 1.7)
   ctx.rotate(0.069 * sin(t * 2.6 + 0.6) + 0.028 * sin(t * 1.4))
   shape(
     ctx,
@@ -291,15 +292,17 @@ function clockHands(ctx, x = 350.5, y = 40.5) {
   }
   ctx.restore()
 }
-function villageDetails(ctx, t, weather) {
+function villageDetails(ctx, t, weather, section = 'all') {
   ctx.save()
   ctx.scale(unit, unit)
   const wet = ['rain', 'storm', 'snow'].includes(weather)
   // Chimney puffs drift with the breeze, even when the campfire is out.
-  for (const [x, y] of [
+  const chimneys = [
     [184, 30],
     [436, 32],
-  ]) {
+  ]
+  for (const [x, y] of chimneys) {
+    if (section !== 'all' && section !== x) continue
     for (let i = 0; i < 5; i++) {
       const k = (t * 0.22 + i * 0.2 + x) % 1
       ctx.globalAlpha = 0.48 * (1 - k)
@@ -312,7 +315,7 @@ function villageDetails(ctx, t, weather) {
     }
   }
   ctx.globalAlpha = 1
-  if (!wet) {
+  if (!wet && (section === 'all' || section === 'fire')) {
     const phase = Math.floor(9 * t)
     for (let layer = 0; layer < 3; layer++) {
       ctx.fillStyle = ['#e84931', '#ff972b', '#fff7a5'][layer]
@@ -333,32 +336,34 @@ function villageDetails(ctx, t, weather) {
   }
   ctx.restore()
 }
-function plazaDetails(ctx, t) {
-  clockHands(ctx, 445, 104)
+function plazaDetails(ctx, t, section = 'all') {
+  if (section === 'all' || section === 'clock') clockHands(ctx, 445, 104)
   ctx.save()
   ctx.scale(unit, unit)
-  for (const sign of [-1, 1]) {
-    for (let j = 0; j < 12; j++) {
-      const u = (j / 12 + t * 1.2) % 1
-      ctx.fillStyle = j % 2 ? '#dbfff6' : '#73cbd8'
-      ctx.fillRect(
-        600 + sign * Math.round(5 + 14 * Math.sin(u * 1.58)),
-        Math.round(302 - 14 * u + 38 * u * u),
-        1,
-        2,
-      )
+  if (section === 'all' || section === 'fountain')
+    for (const sign of [-1, 1]) {
+      for (let j = 0; j < 12; j++) {
+        const u = (j / 12 + t * 1.2) % 1
+        ctx.fillStyle = j % 2 ? '#dbfff6' : '#73cbd8'
+        ctx.fillRect(
+          600 + sign * Math.round(5 + 14 * Math.sin(u * 1.58)),
+          Math.round(302 - 14 * u + 38 * u * u),
+          1,
+          2,
+        )
+      }
+      const k = (t * 2 + sign * 0.27) % 1
+      ctx.globalAlpha = 0.95 - k * 0.7
+      ctx.fillRect(600 + sign * 19 - k * 4, 328, 2 + k * 7, 1)
+      ctx.globalAlpha = 1
     }
-    const k = (t * 2 + sign * 0.27) % 1
-    ctx.globalAlpha = 0.95 - k * 0.7
-    ctx.fillRect(600 + sign * 19 - k * 4, 328, 2 + k * 7, 1)
-    ctx.globalAlpha = 1
-  }
-  for (let j = 0; j < 18; j++) {
-    const x = 451 + ((j * 59) % 144),
-      y = 610 + ((j * 23) % 58)
-    ctx.fillStyle = 'rgba(202,255,239,' + (0.36 + 0.3 * Math.sin(t * 2 + j)) + ')'
-    ctx.fillRect(x + Math.round(Math.sin(t + j) * 4), y, 6 + (j % 4), 1)
-  }
+  if (section === 'all' || section === 'pond')
+    for (let j = 0; j < 18; j++) {
+      const x = 451 + ((j * 59) % 144),
+        y = 610 + ((j * 23) % 58)
+      ctx.fillStyle = 'rgba(202,255,239,' + (0.36 + 0.3 * Math.sin(t * 2 + j)) + ')'
+      ctx.fillRect(x + Math.round(Math.sin(t + j) * 4), y, 6 + (j % 4), 1)
+    }
   ctx.restore()
 }
 function oven(ctx, t) {
@@ -403,8 +408,105 @@ function sliceLayer(canvas, scene, [x, y, w, h], density) {
   ctx.translate(-x * unit, -y * unit)
   return ctx
 }
+function outdoorDetails(parent, scene, night) {
+  const root = parent.parentElement
+  const view = views[scene]
+  const game = document.querySelector('#game')
+  const patches = new Map()
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) patches.get(entry.target).visible = entry.isIntersecting
+    },
+    { root },
+  )
+  function patch(bounds, paint) {
+    const canvas = document.createElement('canvas')
+    canvas.className = 'weather detail-patch'
+    parent.prepend(canvas)
+    const ctx = sliceLayer(canvas, scene, bounds, 1)
+    patches.set(canvas, { ctx, bounds, paint, visible: true })
+    observer.observe(canvas)
+  }
+  if (scene === 'town') {
+    patch([0, 0, 48, 103], (c, t, weather, cloudy) => {
+      c.globalAlpha = cloudy ? 0.24 : 1
+      water(c, view, night || cloudy, t)
+    })
+    for (const x of [184, 436]) {
+      patch([x - 12, 0, 48, 42], (c, t, w) => villageDetails(c, t, w, x))
+    }
+    patch([73, 197, 31, 41], (c, t, w) => villageDetails(c, t, w, 'fire'))
+  } else {
+    patch([433, 92, 25, 25], (c) => plazaDetails(c, 0, 'clock'))
+    patch([571, 285, 60, 49], (c, t) => plazaDetails(c, t, 'fountain'))
+    patch([445, 603, 166, 75], (c, t) => plazaDetails(c, t, 'pond'))
+  }
+  view.vines.forEach((v, i) => {
+    const [x, y, h] = v.map((n) => n / unit)
+    patch([x - h, y - 5, 2 * h + 5, h + 12], (c, t) => vine(c, v, night, t, i))
+  })
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  let timer
+  function update() {
+    if (!root.inert && !document.hidden && !root.hidden) {
+      const t = reduce.matches ? 0 : performance.now() / 1000
+      const { weather, overcast } = game.dataset
+      for (const {
+        ctx,
+        bounds: [x, y, w, h],
+        paint,
+        visible,
+      } of patches.values()) {
+        if (!visible) continue
+        ctx.save()
+        ctx.clearRect(x * unit, y * unit, w * unit, h * unit)
+        paint(ctx, t, weather, overcast === 'yes')
+        ctx.restore()
+      }
+    }
+    timer = setTimeout(
+      update,
+      root.inert || document.hidden || reduce.matches
+        ? 600
+        : parent.classList.contains('moving')
+          ? 180
+          : 110,
+    )
+  }
+  update()
+  return () => {
+    clearTimeout(timer)
+    observer.disconnect()
+  }
+}
+
 export function animateScenery(parent, scene, night) {
   const stopRain = rainLayer(parent, scene)
+  if (smallOutdoor(scene)) {
+    // A directly composited image retains the original 480/1200-pixel texture
+    // as the map scrolls on high-DPR phones.
+    const background = new Image()
+    background.alt = ''
+    background.className = 'outdoor-art'
+    const game = document.querySelector('#game')
+    function updateArt() {
+      const dark = game.dataset.phase === 'night'
+      const suffix =
+        game.dataset.overcast === 'yes' ? (dark ? 'storm' : 'rain') : dark ? 'night' : 'day'
+      background.src = 'img/' + (scene === 'town' ? 'v7-town-' : 'v8-plaza-') + suffix + '.png'
+    }
+    updateArt()
+    parent.prepend(background)
+    parent.classList.add('compact-map')
+    const observer = new MutationObserver(updateArt)
+    observer.observe(game, { attributes: true, attributeFilter: ['data-phase', 'data-overcast'] })
+    const stopDetails = outdoorDetails(parent, scene, night)
+    return () => {
+      observer.disconnect()
+      stopDetails()
+      stopRain()
+    }
+  }
   const view = views[scene]
   if (!sceneBounds[scene]) return stopRain
   const canvas = document.createElement('canvas')
@@ -426,7 +528,8 @@ export function animateScenery(parent, scene, night) {
         lastWeather !== weather ||
         (['plaza', 'room'].includes(scene) && minute !== currentMinute)
       : ms - previous >=
-        (parent.classList.contains('moving') && document.documentElement.classList.contains('light-mode')
+        (parent.classList.contains('moving') &&
+        document.documentElement.classList.contains('light-mode')
           ? 145
           : 78)
     if (update && !document.hidden && !parent.closest('[inert]')) {
@@ -623,7 +726,139 @@ export function precipitation(ctx, width, height, weather, t, street = '') {
   ctx.restore()
 }
 
+function smallOutdoor(scene) {
+  return (
+    ['town', 'plaza', 'road'].includes(scene) &&
+    document.documentElement.matches('.android.light-mode')
+  )
+}
+
+// The outdoor weather layer covers the phone viewport independently of map size and DPR.
+// Bake two repeating fields once, then shift their origins to animate depth and wind.
+function screenWeather(parent, scene) {
+  const root = scene === 'road' ? parent : parent.parentElement
+  const canvas = document.createElement('canvas')
+  canvas.className = 'downpour screen-weather'
+  root.append(canvas)
+  const ctx = canvas.getContext('2d')
+  const game = document.querySelector('#game')
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  let timer, fields, lastWeather
+  function field(weather, depth) {
+    const tile = document.createElement('canvas')
+    tile.width = 137 + 42 * depth
+    tile.height = 109 + 24 * depth
+    const brush = tile.getContext('2d')
+    brush.fillStyle = brush.strokeStyle = depth ? '#d4edff99' : '#cddff563'
+    brush.lineWidth = depth ? 1 : 0.7
+    brush.beginPath()
+    const n = weather === 'storm' ? 31 : weather === 'snow' ? 12 : 18
+    for (let i = 0; i < n; i++) {
+      const x = 5 + rand(i + 455 + depth) * (tile.width - 10)
+      const y = 1 + rand(i + 834 + depth) * (tile.height - 9)
+      if (weather === 'snow') brush.fillRect(x, y, depth + 1, depth + 1)
+      else {
+        brush.moveTo(x, y)
+        brush.lineTo(x - (scene === 'road' ? 3 : 1.4), y + 3 + depth * 3)
+      }
+    }
+    brush.stroke()
+    return { pattern: ctx.createPattern(tile, 'repeat'), width: tile.width, height: tile.height }
+  }
+  let viewportWidth = 1,
+    viewportHeight = 1
+  const splashes = Array.from({ length: scene === 'plaza' ? 145 : 36 }, (_, index) => {
+    const i = 1 + index * 9
+    if (scene === 'plaza')
+      return [
+        (100 + ((i * 571) % 1000)) * unit,
+        ([237, 474, 251][index % 3] + ((i * 353) % 24)) * unit,
+      ]
+    return scene === 'town'
+      ? [270 + ((i * 571) % 940), 538 + ((i * 353) % 234)]
+      : [(i * 571) % 1600, 808 + ((i * 151) % 221)]
+  })
+  function wetGround(t) {
+    const road = scene === 'road'
+    const camera = road ? null : new DOMMatrixReadOnly(parent.style.transform || undefined)
+    ctx.save()
+    ctx.scale(canvas.width / viewportWidth, canvas.height / viewportHeight)
+    if (!road) {
+      ctx.translate(camera.e, camera.f)
+      ctx.scale(camera.a, camera.d)
+    } else ctx.scale(viewportWidth / 1600, viewportHeight / 1024)
+    ctx.strokeStyle = '#e0f7ff91'
+    ctx.lineWidth = 1.7
+    ctx.beginPath()
+    splashes.forEach(([x, y], i) => {
+      if (road) x = (x + 1600 - ((t * 237) % 1600)) % 1600
+      else if (
+        x * camera.a + camera.e < -20 ||
+        x * camera.a + camera.e > viewportWidth + 20 ||
+        y * camera.d + camera.f < -10 ||
+        y * camera.d + camera.f > viewportHeight + 10
+      )
+        return
+      const age = (t * 2 + i * 0.383) % 1
+      if (age > 0.75) return
+      const radius = 1 + age * 14
+      ctx.moveTo(x + radius, y)
+      ctx.ellipse(x, y, radius, 1 + 3 * age, 0, 0, tau)
+    })
+    ctx.stroke()
+    ctx.restore()
+  }
+  function draw() {
+    clearTimeout(timer)
+    const { weather } = game.dataset
+    const wet = ['rain', 'storm', 'snow'].includes(weather)
+    canvas.hidden = !wet
+    if (!wet) return
+    if (!root.inert && !root.hidden && !document.hidden && canvas.width && canvas.height) {
+      if (weather !== lastWeather) {
+        fields = [field(weather, 0), field(weather, 1)]
+        lastWeather = weather
+      }
+      const t = reduce.matches ? 0 : performance.now() / 1000
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      fields.forEach(({ pattern, width, height }, i) => {
+        const speed = weather === 'snow' ? 9 + i * 8 : 77 + i * 71
+        const dx = -Math.floor(t * speed * (scene === 'road' ? 0.44 : 0.18)) % width
+        const dy = Math.floor(t * speed) % height
+        ctx.save()
+        ctx.translate(dx, dy)
+        ctx.fillStyle = pattern
+        ctx.fillRect(-dx, -dy, canvas.width, canvas.height)
+        ctx.restore()
+      })
+      if (weather !== 'snow') wetGround(t)
+    }
+    if (!reduce.matches) timer = setTimeout(draw, root.inert || document.hidden ? 500 : 83)
+  }
+  const resize = new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect
+    viewportWidth = Math.max(1, width)
+    viewportHeight = Math.max(1, height)
+    const scale = Math.min(0.5, 400 / Math.max(1, width, height))
+    canvas.width = Math.max(1, Math.ceil(width * scale))
+    canvas.height = Math.max(1, Math.ceil(height * scale))
+    draw()
+  })
+  resize.observe(root)
+  const observer = new MutationObserver(draw)
+  observer.observe(game, { attributes: true, attributeFilter: ['data-weather'] })
+  reduce.addEventListener('change', draw)
+  draw()
+  return () => {
+    clearTimeout(timer)
+    reduce.removeEventListener('change', draw)
+    resize.disconnect()
+    observer.disconnect()
+    canvas.remove()
+  }
+}
 export function rainLayer(parent, scene) {
+  if (smallOutdoor(scene)) return screenWeather(parent, scene)
   const canvas = document.createElement('canvas')
   canvas.className = 'downpour'
   const indoor = !!masks[scene]

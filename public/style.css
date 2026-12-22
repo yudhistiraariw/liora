@@ -1902,7 +1902,8 @@ hr {
   display: inline-block;
   flex-shrink: 0;
   aspect-ratio: 1;
-  background: url(img/caretools.png) calc(var(--col) * 50%) calc(var(--row) * 100%) / 300% 200% no-repeat;
+  background: url(img/caretools.png) calc(var(--col) * 50%) calc(var(--row) * 100%) / 300% 200%
+    no-repeat;
   vertical-align: middle;
   pointer-events: none;
 }
@@ -2646,4 +2647,54 @@ button.count-row:hover,
 .light-mode #world[inert] .map .avatar,
 .light-mode #hud[inert] .face {
   animation-play-state: paused;
+}
+
+.android .sprite:not(.way-icon) {
+  background-image: url(img/hud-icons.png);
+}
+.android .tool {
+  background-image: url(img/hud-caretools.png);
+}
+.map.compact-map {
+  background-image: none;
+}
+.outdoor-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -2;
+  transform: translateZ(0);
+}
+#game .compact-map:before {
+  z-index: -1;
+}
+.compact-map .detail-patch {
+  transform: translateZ(0);
+}
+.compact-map .landmark .bubble {
+  animation: none;
+  filter: none;
+}
+.light-mode .dock .sprite {
+  filter: none;
+}
+.compact-road .street {
+  display: flex;
+  background-image: none;
+}
+.compact-road .street img {
+  height: 100%;
+  flex: none;
+}
+.compact-road .street:before {
+  z-index: 1;
+}
+#world > .screen-weather {
+  pointer-events: none;
+  z-index: 1;
+}
+#world > .joystick {
+  z-index: 3000;
 }
