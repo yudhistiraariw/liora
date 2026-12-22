@@ -1,3 +1,10 @@
 data/
 Liora.html
 Liora.zip
+android/build/
+*.jks
+*.keystore
+*.p12
+*.apk
+*.idsig
+local.properties

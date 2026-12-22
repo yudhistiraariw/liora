@@ -2552,3 +2552,45 @@ button.count-row:hover,
     font-size: 18px;
   }
 }
+
+.pair-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  --face: clamp(52px, 17vw, 74px);
+  padding: 7px 0 0;
+  border-radius: 12px;
+  background: linear-gradient(#ffd6a5, #fff1cf);
+  border: 2px solid #efbf81;
+}
+.pair-art .face {
+  align-self: flex-end;
+}
+.pair-art .sprite {
+  transform: translateY(-6px);
+}
+.pairing .btn {
+  font-size: clamp(16px, 4.75vw, 20px);
+  padding-inline: 5px;
+}
+.pairing input {
+  width: 100%;
+  min-width: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.invite-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #975336;
+  font-size: 14px;
+}
+.invite-divider:before,
+.invite-divider:after {
+  content: '';
+  height: 2px;
+  flex: 1;
+  background: #eabc89;
+}

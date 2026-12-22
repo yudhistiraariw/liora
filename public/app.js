@@ -75,6 +75,7 @@ let toastTimer,
   draft,
   lastMinute
 const localFile = location.protocol === 'file:'
+const android = location.pathname === '/app/index.html'
 let draftKind = 0,
   variety = 0,
   stems = []
@@ -184,11 +185,21 @@ function reactions() {
   )
 }
 async function api(body) {
-  const response = await fetch('/api', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 15000)
+  let response
+  try {
+    response = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    })
+  } catch {
+    throw new Error('Belum bisa terhubung. Cek internet lalu coba lagi.')
+  } finally {
+    clearTimeout(timer)
+  }
   if (!response.headers.get('content-type')?.includes('application/json'))
     throw new Error('Server pasangan belum tersedia.')
   const data = await response.json()
@@ -506,14 +517,16 @@ function menu() {
       textButton('pair', 'Main berdua') +
       textButton('mixer', 'Musik dan suara') +
       textButton('guide', 'Cara bermain') +
-      '<div class="center small"><a target="_blank" rel="noopener" href="' +
-      (localFile ? 'public/' : '') +
-      'karakter.html">Lembar karakter</a> · <a target="_blank" rel="noopener" href="' +
-      (localFile ? 'public/' : '') +
-      'pemandangan.html">Pemandangan</a></div>' +
-      (localFile
-        ? '<a href="Konsep.md">Catatan desain</a>'
-        : '<div class="center small"><a href="/konsep" target="_blank">Catatan desain</a> · <a href="/unduh" download>Unduh proyek</a></div>') +
+      (android
+        ? '<p class="small textcenter">Liora · Android 10.0.0</p>'
+        : '<div class="center small"><a target="_blank" rel="noopener" href="' +
+          (localFile ? 'public/' : '') +
+          'karakter.html">Lembar karakter</a> · <a target="_blank" rel="noopener" href="' +
+          (localFile ? 'public/' : '') +
+          'pemandangan.html">Pemandangan</a></div>' +
+          (localFile
+            ? '<a href="Konsep.md">Catatan desain</a>'
+            : '<div class="center small"><a href="/konsep" target="_blank">Catatan desain</a> · <a href="/unduh" download>Unduh proyek</a></div>')) +
       '</div>',
   )
 }
@@ -524,7 +537,7 @@ function guide() {
     '<div class="stack"><h3>Jalan-jalan</h3><p>Ketuk jalan atau lantai untuk berjalan. Geser joystick kiri bawah, atau tekan WASD atau tombol panah. Di Bukit Liora, ketuk pintu kuning untuk masuk ke rumah pengirim atau pintu hati untuk masuk ke kamar penerima. Ketuk Ke Desa atau ikuti jalan ke bawah. Di Desa Liora, ketuk Peta Desa untuk memilih tujuan. Jalan ke atas melewati gerbang Bukit untuk pulang. Di kamar, ketuk meja untuk melihat lebih dekat. Tombol E membuka interaksi di dekatmu.</p><h3>1. Antar pesanan</h3><p>Tekan rem sebelum motor sejajar dengan tanda tujuan. Upah dasarnya 10 koin. Semakin dekat, semakin besar tipnya.</p>' +
       '<h3>2. Kirim bunga</h3><p>Dari alun-alun, masuki Toko Bunga. Dekati kasir atau ketuk Pilih Bunga. Pilih rak Klasik, Rindu, atau Janji. Untuk buket, ketuk Makna 1–12 tangkai untuk memilih pesan atau tambahkan bunga satu per satu. Geser kelopak untuk merangkai buket. Koin terpakai saat dikirim.</p>' +
       '<h3>3. Buka hadiah</h3><p>Ketuk potret kiri atas untuk berganti peran saat main sendiri. Di kamar penerima, buka hadiah untuk memulai waktu bunga.</p>' +
-      '<h3>4. Rawat dan kenang</h3><p>Ketuk vas lalu tangkai untuk membaca makna. Perhatikan air, tanah, dan cahaya. Waktu terus berjalan saat game ditutup. Cari kupu-kupu di pagi atau siang hari dan kunang-kunang saat senja atau malam. Ketuk Potret saat ia hinggap. Foto dan galeri menjadi milik penerima di browser ini.</p>' +
+      '<h3>4. Rawat dan kenang</h3><p>Ketuk vas lalu tangkai untuk membaca makna. Perhatikan air, tanah, dan cahaya. Waktu terus berjalan saat game ditutup. Cari kupu-kupu di pagi atau siang hari dan kunang-kunang saat senja atau malam. Ketuk Potret saat ia hinggap. Foto dan galeri tersimpan di perangkat penerima.</p>' +
       '<h3>5. Jelajahi kota</h3><p>Di Desa Liora, ikuti gang ke selatan untuk menuju lapangan dan kolam. Ketuk pintu rumah untuk membaca papan namanya. Balai Desa punya bacaan bunga hari ini. Sebagai penerima, main di Tepi Laut dan pilih bingkai foto di kasir toko bunga.</p>' +
       '<h3>6. Cuaca dan embun</h3><p>Ketuk Cuaca dan pilih kotamu. Saat hujan, tangkap 6 tetes di tepi laut untuk bonus kelopak dan embun. Pakai embun di Rawat agar air berkurang lebih lambat selama 12 jam.</p>' +
       '<h3>7. Ekspresi dan suara</h3><p>Ketuk wajah di kanan bawah saat berada di kota atau kamar. Pilih ekspresi untuk ditampilkan ke pasangan. Ekspresi langsung hilang saat kamu melangkah. Atur volume musik, hujan dan efek secara terpisah di Pengaturan.</p>' +
@@ -543,41 +556,65 @@ function pairDialog() {
   let text
   if (paired) {
     text = account.code
-      ? '<p>Buka game di perangkat kedua, pilih <b>Main berdua</b> lalu masukkan kode satu kali ini sebagai penerima.</p><div class="inset code pixel">' +
+      ? '<p>Kirim kode sekali pakai ini hanya ke pasanganmu. Di HP kedua, buka <b>Main berdua</b> dan masukkan kodenya.</p><div class="inset code pixel">' +
         account.code +
         '</div>' +
         textButton('copy', 'Salin kode', 'gold')
-      : '<h2>Sudah terhubung</h2><p>Peranmu sebagai ' +
+      : '<h2>' +
+        (offline ? 'Menyambungkan ulang…' : 'Sudah terhubung') +
+        '</h2><p>Peranmu sebagai ' +
         roleName().toLowerCase() +
         '. Hadiah dan kondisi bunga tersimpan di server ini.</p>'
     text += textButton('leave', 'Buka permainan solo')
   } else if (account)
     text =
-      '<p>Sesi pasanganmu tersimpan di browser ini.</p>' +
+      '<p>Sesi pasanganmu tersimpan di perangkat ini.</p>' +
       textButton('resume', 'Lanjut main berdua', 'gold')
   else
     text =
-      '<p>Gunakan dua browser yang bisa membuka server game yang sama. Progres solo tersimpan terpisah.</p>' +
+      '<p>Satu orang membuat kode. Pasangannya memasukkan kode yang sama di HP kedua. Kalian bisa bermain dari kota yang berbeda.</p>' +
       textButton('create', 'Buat kode sebagai pengirim', 'gold') +
-      '<hr><label for="invite">Sudah punya kode dari pasangan?</label><input id="invite" maxlength="10" autocomplete="off" placeholder="Kode pasangan">' +
-      textButton('join', 'Gabung sebagai penerima')
+      '<div class="invite-divider">atau</div><label for="invite">Sudah punya kode dari pasangan?</label><input id="invite" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Kode pasangan">' +
+      textButton('join', 'Gabung sebagai penerima', 'rose') +
+      (android ? chip('close', 'Main solo dulu') : '')
   dialog(
     'pair',
-    'Main berdua',
-    '<div class="stack textcenter"><div>' +
-      sprite(4, 82) +
+    android ? 'Liora · Main berdua' : 'Main berdua',
+    '<div class="stack textcenter pairing"><div class="pair-art">' +
+      face('sender', 0) +
+      sprite(4, 65) +
+      face('receiver', 1) +
       '</div>' +
       text +
-      '<p class="subtle">Akses permainan tersimpan di browser masing-masing.</p></div>',
+      '<p class="subtle">Progres solo terpisah. Sesi dan foto tersimpan di perangkat ini. Menghapus data ' +
+      (android ? 'aplikasi' : 'situs') +
+      ' bisa menghilangkan aksesmu.</p></div>',
   )
 }
-
 async function connect(type) {
-  const data = await api({
-    type: type === 'resume' ? 'read' : type,
-    token: account?.token,
-    code: $('#invite')?.value.trim().toUpperCase(),
-  })
+  const code = $('#invite')?.value.trim().toUpperCase()
+  if (type === 'join' && !/^[0-9A-F]{10}$/.test(code))
+    return toast('Masukkan 10 karakter kode pasangan.')
+  const button = $('[data-act="' + type + '"]')
+  const original = button?.textContent
+  if (button) {
+    button.disabled = true
+    button.textContent = 'Menyambungkan…'
+  }
+  let data
+  try {
+    data = await api({
+      type: type === 'resume' ? 'read' : type,
+      token: account?.token,
+      code,
+    })
+  } finally {
+    if (button) {
+      button.disabled = false
+      button.textContent = original
+    }
+  }
+  offline = false
   account = { token: data.token, role: data.role, code: data.code }
   set('account', account)
   role = data.role
@@ -587,6 +624,7 @@ async function connect(type) {
   set('online', true)
   changeRole()
   if (account.code) pairDialog()
+  else if (type === 'join') toast('Kalian sudah terhubung!')
 }
 function changeRole() {
   clearTimeout(expiry)
@@ -1801,11 +1839,15 @@ async function poll() {
     if (!paired || busy || account.token !== data.token) return
     const changed = data.game.version !== state.version || account.code !== data.code
     sync(data)
-    if (changed || offline) refresh()
+    const restored = offline
     offline = false
+    if (changed || restored) refresh()
   } catch {
-    if (!offline) toast('Sambungan terputus. Mencoba lagi…')
-    offline = true
+    if (!offline) {
+      offline = true
+      toast('Sambungan terputus. Mencoba lagi…')
+      if (screen === 'pair' && paired) pairDialog()
+    }
   } finally {
     polling = false
   }
@@ -1831,6 +1873,11 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 drawScene()
+if (android && !account && !get('welcomed', false)) {
+  pairDialog()
+  set('welcomed', true)
+} else if (android && paired && account.code) pairDialog()
+window.addEventListener('online', poll)
 watchWeather(() => {
   drawScene()
   if (screen === 'weather') renderWeatherStatus()
@@ -1877,5 +1924,5 @@ async function sharePosition(urgent = false) {
     }
   }
 }
-setInterval(sharePosition, 330)
+setInterval(sharePosition, android ? 950 : 330)
 document.addEventListener('visibilitychange', sharePosition)

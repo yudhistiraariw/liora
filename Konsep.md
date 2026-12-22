@@ -1,8 +1,19 @@
 # Liora · Bunga untukmu
 
-Catatan desain game HP untuk pasangan LDR · Tahap 9
+Catatan desain game HP untuk pasangan LDR · Tahap 10
 
 Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memilih bunga untuk menyampaikan perasaan. Penerima merawat hadiah dalam waktu nyata. Perawatan yang baik bisa memperpanjang kesegaran bunga. Bunga juga bisa menua secara alami. Kapan melepaskan atau menyimpan tangkai menjadi keputusan penerima.
+
+## Versi 10 · Android untuk berdua
+
+- Unduh [APK Liora v10.0](https://github.com/yudhistiraariw/liora/releases/download/v10.0/Liora-v10.0.apk) di kedua HP. Aplikasi ini untuk uji coba langsung di Android 8 atau lebih baru dengan Android System WebView atau Chrome yang diperbarui. Jika ditanya, izinkan pemasangan untuk aplikasi yang membuka APK. Izin itu bisa dinonaktifkan kembali setelah instalasi.
+- Pada pembukaan pertama pilih **Buat kode sebagai pengirim** di HP pertama. Kirim kode 10 karakter secara pribadi. Di HP kedua masukkan kode lalu pilih **Gabung sebagai penerima**. Kode hanya bisa digunakan sekali. Jika layar awal ditutup, buka kembali melalui potret kiri atas atau **Pengaturan → Main berdua**.
+- Setelah terhubung, pengirim bisa mengantar pesanan, pergi ke desa, masuk ke toko bunga, merangkai lalu mengirim hadiah. Penerima bisa membuka hadiah di kamar, merawatnya dan mengabadikannya. Pengirim bisa berkunjung dan melihat hasil perawatan.
+- Kedua HP perlu internet untuk mode ini dan boleh memakai jaringan berbeda. Penerima bisa membuka hadiah saat pengirim sudah keluar. Waktu bunga mulai berjalan ketika pertama kali dibuka. Gerak karakter dan ekspresi terlihat saat keduanya sedang berada di tempat yang sama.
+- Aset grafis, musik, font, logika dan permainan solo ada di APK. Server menyimpan progres mode berdua secara terpisah dari save solo dan versi web sebelumnya. Progres lama tidak dipindahkan otomatis. Foto tetap di penyimpanan aplikasi penerima. Sesi tersimpan di perangkat. Jangan hapus aplikasi atau datanya jika ingin mempertahankan foto dan akses pasangan. Belum ada pemulihan akun.
+- Aplikasi meminta izin lokasi perkiraan hanya saat pemain memilih cuaca berdasarkan lokasi. Pemain bisa mengetik kota sebagai gantinya. Tidak ada izin kontak atau galeri perangkat.
+- [Status server](https://liora-berdua.willedhorn128.chatgpt.site/health) dapat dibaca tanpa masuk. Server hanya mengembalikan data permainan kepada pemilik sesi terkait. Kode dibuat sekali dan dikonsumsi secara atomik. Setiap progres yang bersamaan diperiksa terhadap versi terbaru. Hanya posisi karakter terakhir yang disimpan, bukan GPS. Posisi pasangan berhenti ditampilkan setelah beberapa detik tanpa kabar.
+- Petunjuk teknis tersedia di [android/README.md](android/README.md). Ini build uji APK dengan tanda tangan aplikasi. Publikasi Play Store dan versi iOS belum dilakukan.
 
 ## Versi 9 · Bahasa buket
 
@@ -217,17 +228,17 @@ Di **Alun-alun → Toko Bunga → Pilih Bunga**, pilih rak Klasik, Rindu atau Ja
 - Ruang penerima adalah kamar pribadi dengan meja di tepi jendela. Kamar bisa menampung beberapa hadiah. Siang atau malam mengikuti jam lokal masing-masing pemain. Kondisi dan susunan bunga dibagikan. Di versi ini, paparan cahaya untuk simulasi memakai selisih zona waktu penerima ketika membuka hadiah.
 - Ketuk vas atau pot kapan saja untuk melihat rangkaian dari dekat. Tampilan awal bebas label bunga. Ketuk tangkai untuk melihat sorotan lembut, nama dan narasi di bawah rangkaian.
 
-## Parameter sementara dan batas tahap 9
+## Parameter sementara dan batas tahap 10
 
 - Upah 10 koin dan tip 0, 2 atau 5. Harga 8–15 koin. Ada 24 pilihan bunga dan warna. Satu buket memuat sampai 12 tangkai. Tiga hadiah ditampilkan per halaman meja. Area penempatan meliputi sisi teduh, cahaya lembut dan dekat kaca.
 - Simulasi memperhitungkan usia, cahaya, kebutuhan air, air keruh, tanah kering dan genangan. Durasi tumbuh serta laju layu adalah parameter permainan awal. Simulasi tanaman pot saat ini mencakup satu siklus berbunga. Tahap lanjutan bisa memisahkan siklus hidup akar dan bunga untuk spesies yang bisa berbunga kembali.
 - Gambar dan angka koin disiapkan untuk uji permainan. Harga, kecepatan motor, jumlah tangkai, dan waktu biologis perlu diuji dengan pemain. Tanpa data matahari, kota dan kamar beralih ke siang pukul 06.00 dan malam pukul 18.00. Simulasi pertumbuhan tetap memakai rentang cahaya 06.00–18.00 di zona penerima. Hujan di luar tidak menyiram tanaman dalam kamar.
-- Mode solo menyimpan progres di localStorage. Mode berdua menyimpan status pasangan di SQLite dan memperbarui tampilan sekitar dua detik sekali. Identitas sesi terikat pada penyimpanan browser. Galeri pribadi memakai IndexedDB lokal di browser penerima. Menghapus data situs dapat menghapus foto atau akses sesi. Pemulihan akun dan distribusi Android/iOS belum tersedia.
+- Mode solo menyimpan progres di localStorage. Mode berdua menyimpan status pasangan di SQLite dan memperbarui tampilan sekitar dua detik sekali. Identitas sesi terikat pada penyimpanan browser. Galeri pribadi memakai IndexedDB lokal di browser penerima. Menghapus data situs dapat menghapus foto atau akses sesi. Server web lokal, server APK dan galeri tiap perangkat terpisah. Pemulihan akun belum tersedia.
 - Kode sumber berada di public dan server.mjs. flowers.js memuat sumber makna, harga, dan parameter bunga. game.js menghitung waktu dan tindakan pemain. art.js menggambar vas, tangkai, pot dan foto. walk.js mengatur arah langkah, batas lantai, kamera dan interaksi. weather.js menggerakkan laut, perahu, daun, bintang dan hujan. climate.js mengambil cuaca. music.js menyusun musik dan menghasilkan audio. faces.js menampilkan ekspresi. care.js mengatur sentuhan perawatan, coast.js mengatur permainan tepi laut dan visitor.js menangani momen di jendela. app.js menangani kontrol, tampilan dan koneksi. Ilustrasi dibuat khusus untuk prototipe. Font Nunito dan Pixelify Sans disertakan bersama lisensi OFL.
 
 ## Riwayat dan pengujian
 
-- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0), [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0), [v6.0](https://github.com/yudhistiraariw/liora/tree/v6.0), [v7.0](https://github.com/yudhistiraariw/liora/tree/v7.0), [v8.0](https://github.com/yudhistiraariw/liora/tree/v8.0) dan [v9.0](https://github.com/yudhistiraariw/liora/tree/v9.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v8 v8.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
+- Tag [v1.0](https://github.com/yudhistiraariw/liora/tree/v1.0), [v2.0](https://github.com/yudhistiraariw/liora/tree/v2.0), [v3.0](https://github.com/yudhistiraariw/liora/tree/v3.0), [v4.0](https://github.com/yudhistiraariw/liora/tree/v4.0), [v5.0](https://github.com/yudhistiraariw/liora/tree/v5.0), [v6.0](https://github.com/yudhistiraariw/liora/tree/v6.0), [v7.0](https://github.com/yudhistiraariw/liora/tree/v7.0), [v8.0](https://github.com/yudhistiraariw/liora/tree/v8.0), [v9.0](https://github.com/yudhistiraariw/liora/tree/v9.0) dan [v10.0](https://github.com/yudhistiraariw/liora/tree/v10.0) menyimpan versi kode. Untuk mencoba versi lama di direktori terpisah dari salinan Git, jalankan `git worktree add ../liora-v9 v9.0`. Tag tidak menyimpan foto atau data pemain. Cadangkan data sebelum menguji versi lama dan gunakan profil browser terpisah.
 - Jalankan `node --test` di direktori utama dengan Node.js 24 untuk memeriksa aturan perawatan, kompatibilitas buket lama, hak akses, bonus hujan, waktu lokal, perubahan langit, aransemen musik, variasi ekspresi, detail wajah, gerakan karakter, gambar latar, rute jalan, pintu antararea, pembelian di toko dan batas jendela.
 
 ## Referensi visual kuncup
