@@ -1,8 +1,21 @@
 # Liora · Bunga untukmu
 
-Catatan desain game HP untuk pasangan LDR · Tahap 10.1
+Catatan desain game HP untuk pasangan LDR · Tahap 11
 
 Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memilih bunga untuk menyampaikan perasaan. Penerima merawat hadiah dalam waktu nyata. Perawatan yang baik bisa memperpanjang kesegaran bunga. Bunga juga bisa menua secara alami. Kapan melepaskan atau menyimpan tangkai menjadi keputusan penerima.
+
+## Versi 11 · Pantai Seruni
+
+[Unduh APK Android v11.0 · 32,4 MB](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v11.0/Liora-v11.0.apk)
+
+- Dari Bukit Liora, ketuk **Pantai**. Kedua pemain bisa berjalan di pasir, bertemu di dermaga dan kembali ke bukit. Waktu dan cuaca lokal menentukan tampilan pantai masing-masing.
+- Di dermaga, lempar kail, tunggu pelampung tenggelam, lalu tarik. Ketuk **Gulung** dua kali ketika penunjuk berada di zona hijau. Hasil masuk ke buku pancing milik pemain yang menangkapnya.
+- Peluang per tangkapan berhasil adalah Teri Perak 38%, Belanak Pasir 29%, Kakap Koral 18%, Ikan Kupu Senja 10%, Pari Bulan 4% dan Koi Bintang 1%.
+- Miso adalah kucing bersama. Ketuk Miso di pantai atau buka **Pengaturan → Rawat Miso**. Suapi, pecahkan gelembung untuk membilas bulunya, ajak mengejar bola benang, atau redupkan lampu dan rapikan selimutnya. Kebutuhannya berkurang mengikuti waktu nyata sejak perawatan pertama. Di mode berdua, kedua pemain melihat hasil perawatan yang sama.
+
+## Versi 10.2 · Performa pengirim
+
+Versi ini memperkecil area gambar cuaca saat berjalan, menunda pemuatan gambar perawatan bunga sampai dibutuhkan, dan menyederhanakan gambar latar rute kurir di Android. Perbaikan ini ikut masuk ke v11.0. [Arsip v10.2](https://github.com/yudhistiraariw/liora/tree/v10.2)
 
 ## Versi 10.1 · Berjalan dan suara di Android
 
@@ -23,7 +36,7 @@ Kontrol sentuh dan kamera diuji terpisah pada simulasi layar 1080 × 2400 saat c
 
 ## Versi 10 · Android untuk berdua
 
-- Pasang [APK terbaru](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v10.1/Liora-v10.1.apk) di kedua HP. Aplikasi ini untuk uji coba langsung di Android 8 atau lebih baru dengan Android System WebView atau Chrome yang diperbarui. Jika ditanya, izinkan pemasangan untuk aplikasi yang membuka APK. Izin itu bisa dinonaktifkan kembali setelah instalasi.
+- Pasang [APK terbaru](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v11.0/Liora-v11.0.apk) di kedua HP. Aplikasi ini untuk uji coba langsung di Android 8 atau lebih baru dengan Android System WebView atau Chrome yang diperbarui. Jika ditanya, izinkan pemasangan untuk aplikasi yang membuka APK. Izin itu bisa dinonaktifkan kembali setelah instalasi.
 - Pada pembukaan pertama pilih **Buat kode sebagai pengirim** di HP pertama. Kirim kode 10 karakter secara pribadi. Di HP kedua masukkan kode lalu pilih **Gabung sebagai penerima**. Kode hanya bisa digunakan sekali. Jika layar awal ditutup, buka kembali melalui potret kiri atas atau **Pengaturan → Main berdua**.
 - Setelah terhubung, pengirim bisa mengantar pesanan, pergi ke desa, masuk ke toko bunga, merangkai lalu mengirim hadiah. Penerima bisa membuka hadiah di kamar, merawatnya dan mengabadikannya. Pengirim bisa berkunjung dan melihat hasil perawatan.
 - Kedua HP perlu internet untuk mode ini dan boleh memakai jaringan berbeda. Penerima bisa membuka hadiah saat pengirim sudah keluar. Waktu bunga mulai berjalan ketika pertama kali dibuka. Gerak karakter dan ekspresi terlihat saat keduanya sedang berada di tempat yang sama.
@@ -245,7 +258,7 @@ Di **Alun-alun → Toko Bunga → Pilih Bunga**, pilih rak Klasik, Rindu atau Ja
 - Ruang penerima adalah kamar pribadi dengan meja di tepi jendela. Kamar bisa menampung beberapa hadiah. Siang atau malam mengikuti jam lokal masing-masing pemain. Kondisi dan susunan bunga dibagikan. Di versi ini, paparan cahaya untuk simulasi memakai selisih zona waktu penerima ketika membuka hadiah.
 - Ketuk vas atau pot kapan saja untuk melihat rangkaian dari dekat. Tampilan awal bebas label bunga. Ketuk tangkai untuk melihat sorotan lembut, nama dan narasi di bawah rangkaian.
 
-## Parameter sementara dan batas tahap 10.1
+## Parameter sementara dan batas tahap 11
 
 - Upah 10 koin dan tip 0, 2 atau 5. Harga 8–15 koin. Ada 24 pilihan bunga dan warna. Satu buket memuat sampai 12 tangkai. Tiga hadiah ditampilkan per halaman meja. Area penempatan meliputi sisi teduh, cahaya lembut dan dekat kaca.
 - Simulasi memperhitungkan usia, cahaya, kebutuhan air, air keruh, tanah kering dan genangan. Durasi tumbuh serta laju layu adalah parameter permainan awal. Simulasi tanaman pot saat ini mencakup satu siklus berbunga. Tahap lanjutan bisa memisahkan siklus hidup akar dan bunga untuk spesies yang bisa berbunga kembali.

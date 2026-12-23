@@ -2698,3 +2698,92 @@ button.count-row:hover,
 #world > .joystick {
   z-index: 3000;
 }
+
+/* Pantai Seruni */
+#game { --strand-art: url(img/v11-strand-day.png); }
+#game[data-phase='night'] { --strand-art: url(img/v11-strand-night.png); }
+#game[data-overcast='yes'] { --strand-art: url(img/v11-strand-rain.png); }
+#game[data-phase='night'][data-overcast='yes'] { --strand-art: url(img/v11-strand-storm.png); }
+.map.strand { background-image: var(--strand-art); }
+.way-icon.coast-rod, .fish-art {
+  background: url(img/v11-fish.png) calc(var(--fish, 2) * 20%) center / 600% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.dock .way-icon.coast-rod { background-image: url(img/v11-fish.png); background-size: 600% 100%; }
+.fish-art,.cat-art { display:inline-block; aspect-ratio:1; flex:none; image-rendering:pixelated; }
+.fish-art { width:60px; }
+.cat-art {
+  background: url(img/v11-pet.png) calc(var(--pose, 0) * 25%) center / 500% 100% no-repeat;
+  width: min(125px,24dvh);
+}
+.beach-cat { position:absolute; width:52px; left:50%; top:30%; translate:-50% -50%; }
+.cat-nook, .fishing-water {
+  position:relative; overflow:hidden; isolation:isolate; border:3px solid var(--rim); border-radius:10px;
+  min-height:95px; height:clamp(104px,23dvh,182px); image-rendering:pixelated;
+}
+.cat-nook {
+  background: var(--room-art) center 80% / 160% auto;
+  display:grid; place-content:center; justify-items:center;
+}
+.cat-nook strong,.catch-card span {
+  padding:2px 12px; background:#fff2cf; border:2px solid #694333; border-radius:8px;
+  font:800 18px var(--pixel); line-height:1.3;
+}
+.cat-nook strong { position:absolute; left:8px; bottom:7px; }
+.cat-nook .cat-art { filter:drop-shadow(0 3px #33293855); }
+.pose-1 .cat-art,.pose-2 .cat-art,.pose-3 .cat-art { animation: cat-nuzzle .36s steps(2,end) 5; }
+@keyframes cat-nuzzle { 50% { transform: translateY(-5px) rotate(3deg); } }
+.pet-stats,.pet-choices,.fish-library { display:grid; grid-template-columns:1fr 1fr; gap:9px 12px; }
+.pet-stats label { display:flex; justify-content:space-between; gap:5px; }
+.pet-stats progress { width:100%; height:12px; accent-color:#638845; }
+.pet-choices button { min-height:44px; }
+.fish-entry,.catch-card {
+  background:#faf0d3; border:2px solid #ac805a; border-radius:8px; display:grid;
+  justify-items:center; text-align:center; padding:5px 6px; align-content:center;
+}
+.fish-entry small { color:#704839; }
+.fish-entry.undiscovered .fish-art { filter:grayscale(1); opacity:.5; }
+.catch-card { padding:12px; gap:4px; background:linear-gradient(140deg,#d7ebd9,#fff2cf); }
+.catch-card .fish-art { width:min(140px,26vh); }
+.catch-card b { font:900 25px var(--pixel); }
+.catch-card.rarity-4,.catch-card.rarity-5 { background:linear-gradient(140deg,#e4cded,#ffedbb); }
+.fishing-water { background:var(--strand-art) 65% 25% / 190% auto; }
+.bobber {
+  position:absolute; width:9px; height:15px; left:38%; top:48%;
+  border:2px solid #503849; background:linear-gradient(#e56445 55%,#fff3ca 55%); opacity:0;
+}
+.bobber:after { content:''; position:absolute; left:-8px; top:9px; width:20px; height:4px; border:1px solid #fff6; border-radius:50%; }
+[data-phase="waiting"] .bobber,[data-phase="bite"] .bobber,[data-phase="reel"] .bobber { opacity:1; }
+[data-phase="waiting"] .bobber { animation:bob-float 1s steps(4,end) infinite; }
+[data-phase="bite"] .bobber { animation:bob-float .27s steps(2,end) infinite; }
+[data-phase="reel"] .bobber { rotate:22deg; }
+@keyframes bob-float { 50% { transform:translate(1px,4px); } }
+.fish-instruction { min-height:2.6em; align-content:center; }
+.reel-track { position:relative; height:23px; margin:2px 8px; background:#a86d54; border:3px solid #5b3e35; border-radius:5px; }
+.reel-zone { position:absolute; inset-block:0; width:32%; background:repeating-linear-gradient(115deg,#b3d284 0 6px,#94b76e 6px 10px); }
+.reel-needle { position:absolute; top:-5px; height:27px; width:5px; background:#fff9dc; border:1px solid #492e3e; transform:translateX(-50%); }
+@media(prefers-reduced-motion:reduce) { .cat-nook .cat-art,.fishing-water .bobber { animation:none; } }
+
+
+.care-stage { min-height:155px; height:clamp(155px,31dvh,245px); }
+.care-stage .cat-art { width:min(148px,27dvh); }
+.care-stage.sleeping { background-image:linear-gradient(#22244870,#22244870),var(--room-art); }
+.cat-target {
+  position:absolute; width:50px; height:50px; border-radius:50%;
+  translate:-50% -50%; background:#fff2c9; border:3px solid #884d48; box-shadow:0 3px #512f38;
+}
+.cat-target:before { content:''; display:block; width:25px; height:22px; }
+.care-eat .cat-target:before { background:radial-gradient(ellipse at 25% 38%,#9f5c30 0 3px,transparent 4px),radial-gradient(ellipse at 53% 22%,#ae6538 0 4px,transparent 5px),radial-gradient(ellipse at 78% 36%,#9f5c30 0 3px,transparent 4px),linear-gradient(transparent 43%,#da7749 44% 60%,#a74839 61% 85%,transparent 86%); }
+.care-wash .cat-target:before { border-radius:50%; background:radial-gradient(circle at 32% 25%,white 0 3px,#b6e9f1 4px 50%,#63a5b3 75%); border:2px solid #659ba5; }
+.care-play .cat-target:before { border-radius:50%; border:2px solid #854153; background:repeating-linear-gradient(28deg,#d67a89 0 3px,#ab526f 4px 6px); }
+.care-rest .cat-target:before { background:#e7b54b; border:2px solid #945635; clip-path:polygon(24% 0,76% 0,96% 60%,56% 60%,56% 88%,76% 88%,76% 100%,24% 100%,24% 88%,44% 88%,44% 60%,4% 60%); }
+.sleeping .cat-target:before { border-radius:6px; clip-path:none; height:16px; background:repeating-linear-gradient(45deg,#8dada6 0 4px,#a4c1b7 4px 7px); }
+.map.strand:after {
+  content:''; position:absolute; pointer-events:none; left:8%; top:34%; width:21%; height:2px;
+  background:linear-gradient(90deg,transparent,#fff4c7aa,transparent);
+  box-shadow:290px -38px 1px #e2fff56b,510px -110px 1px #effff454,810px 12px 1px #fff8de73;
+  animation:strand-tide 3.5s ease-in-out infinite alternate;
+}
+@keyframes strand-tide { to { opacity:.18; transform:translate(9px,-3px) scaleX(.8); } }
+@media(prefers-reduced-motion:reduce) { .map.strand:after { animation:none; } }
+

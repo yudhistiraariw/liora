@@ -1,3 +1,5 @@
+import { fishing, journal, landing, petRoom, playWithCat } from './shore.js'
+import { care, fishingBook, petAt } from './companions.js'
 import { villagePlaces, district, homes, worldSize } from './district.js'
 import { face, moods } from './faces.js'
 import { Music, arrangement } from './music.js'
@@ -226,7 +228,22 @@ async function mutate(action) {
   drawHUD()
 }
 
+let stopFishing
+const shoreActivity = () => ({
+  state,
+  role,
+  dialog,
+  button: textButton,
+  now: now(),
+  perform,
+  chime,
+})
+function endFishing() {
+  stopFishing?.()
+  stopFishing = null
+}
 function dialog(id, title, content, back = 'close', cls = '') {
+  endFishing()
   if (screen !== id) $('#toast').classList.remove('show')
   walking?.reset()
   world.hidden = false
@@ -248,6 +265,7 @@ function dialog(id, title, content, back = 'close', cls = '') {
   world.inert = hud.inert = true
 }
 function close() {
+  endFishing()
   $('#toast').classList.remove('show')
   if (ride) {
     cancelAnimationFrame(ride.frame)
@@ -335,6 +353,12 @@ function drawHUD() {
       box('atlas', 'atlas', 'Peta Desa') +
       walkTo('florist', 1, 'Toko Bunga', 'gold') +
       walkTo('town', 2, 'Ke Bukit')
+  } else if (scene === 'strand') {
+    title = 'Pantai Seruni'
+    actions =
+      walkTo('fishDock', 'coast-rod', 'Mancing', 'gold') +
+      walkTo('pet', 'kitty', 'Miso') +
+      walkTo('town', 2, 'Ke Bukit')
   } else if (scene === 'florist') {
     title = 'Toko Bunga'
     actions =
@@ -376,6 +400,7 @@ function drawHUD() {
         face(role, expression ?? 0) +
         '</button>') +
     outside +
+    (town ? '<button class="tile outside beach-trip" data-act="walk:strand">Pantai</button>' : '') +
     '<div class="sign"><i></i><i></i>' +
     title +
     '</div><nav class="dock">' +
@@ -410,6 +435,10 @@ function drawScene() {
         () => express(null),
         from,
       )
+      if (scene === 'strand') {
+        const basket = walking.map.querySelector('.landmark.pet')
+        basket.innerHTML = '<span class="cat-art beach-cat" aria-hidden="true"></span>'
+      }
       if (from && from !== scene) walking.map.classList.add('arriving')
       if (expression !== null) walking.express(expression)
     }
@@ -527,14 +556,15 @@ function menu() {
     'Pengaturan',
     '<div class="stack">' +
       textButton('weather', 'Cuaca lokal') +
-      (sender() && scene === 'town' ? textButton('coast', 'Tepi laut') : '') +
+      (scene === 'town' ? textButton('strand', 'Pantai Seruni') : '') +
+      textButton('pet', 'Rawat Miso') +
       textButton('role', 'Peran pemain') +
       textButton('pair', 'Main berdua') +
       textButton('mixer', 'Musik dan suara') +
       textButton('light', 'Mode ringan · ' + (lightMode() ? 'Aktif' : 'Nonaktif')) +
       textButton('guide', 'Cara bermain') +
       (android
-        ? '<p class="small textcenter">Liora · Android 10.2.0</p>'
+        ? '<p class="small textcenter">Liora · Android 11.0.0</p>'
         : '<div class="center small"><a target="_blank" rel="noopener" href="' +
           (localFile ? 'public/' : '') +
           'karakter.html">Lembar karakter</a> · <a target="_blank" rel="noopener" href="' +
@@ -1652,7 +1682,41 @@ async function act(key, value) {
     case 'town':
       scene = 'town'
       return close()
+    case 'strand':
+      if (scene !== 'town') return
+      scene = 'strand'
+      return close()
+    case 'fishDock':
+      if (scene !== 'strand') return
+      stopFishing = fishing(shoreActivity())
+      return
+    case 'landFish': {
+      if (screen !== 'fishing' || scene !== 'strand') return
+      if (fishingBook(state, role).total === n) await mutate({ type: 'fish', round: n })
+      if (fishingBook(state, role).total !== n + 1) return journal(shoreActivity())
+      chime([659, 784, 1047])
+      return landing(shoreActivity())
+    }
+    case 'journalFish':
+      if (scene === 'strand') return journal(shoreActivity())
+      return
+    case 'pet':
+      return petRoom(shoreActivity())
+    case 'catTask':
+      if (screen === 'pet' && Object.hasOwn(care, value)) return playWithCat(shoreActivity(), value)
+      return
+    case 'tend': {
+      if (screen !== 'petTask') return
+      const [task, sequence] = value.split('-')
+      const turn = Number(sequence)
+      if (!Object.hasOwn(care, task) || !Number.isInteger(turn)) return
+      if ((petAt(state, now()).turns[role] ?? 0) === turn)
+        await mutate({ type: 'tend', task, turn })
+      chime([659, 784])
+      return petRoom(shoreActivity())
+    }
     case 'cat':
+      if (scene === 'room' || scene === 'cottage') return petRoom(shoreActivity())
       chime([880, 784, 1047])
       return toast('Miaw! ♡')
     case 'guide':
@@ -1687,7 +1751,7 @@ async function act(key, value) {
     case 'weather':
       return chooseWeather(dialog)
     case 'coast':
-      scene = 'town'
+      if (scene !== 'strand') scene = 'town'
       drawScene()
       return beach(activity())
     case 'collect': {
@@ -1926,6 +1990,7 @@ function refresh() {
     if (screen === 'list') inbox()
     if (screen === 'shop') shop()
     if (screen === 'pair' && paired) pairDialog()
+    if (screen === 'pet') petRoom(shoreActivity())
   }
 }
 let polling = false,

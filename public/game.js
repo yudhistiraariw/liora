@@ -1,3 +1,4 @@
+import { saveCatch, tendCat } from './companions.js'
 import { flowers } from './flowers.js'
 import { maxStems } from './bouquet.js'
 
@@ -70,6 +71,13 @@ export function stage(gift, s) {
 
 export function apply(state, role, action, now = Date.now()) {
   const { type, id } = action
+  if (type === 'fish' || type === 'tend') {
+    check(role === 'sender' || role === 'receiver')
+    if (type === 'fish') saveCatch(state, role, action)
+    else tendCat(state, role, action, now)
+    state.version++
+    return
+  }
   check(role === (['pay', 'send'].includes(type) ? 'sender' : 'receiver'), 'Aksi ini milik pasanganmu.')
   if (type === 'pay') {
     check([0, 2, 5].includes(action.tip))

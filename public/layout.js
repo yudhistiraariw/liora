@@ -4,6 +4,16 @@ import { homes, villagePlaces } from './district.js'
 // The path is defined at foot level. Leave space around lamps, beds and the bench.
 const scale = (row) => row.map((n) => (typeof n === 'number' ? Math.round(n * unit) : n))
 export const floors = {
+  strand: [
+    [32, 172],
+    [310, 172],
+    [310, 100],
+    [334, 100],
+    [334, 172],
+    [448, 172],
+    [448, 278],
+    [32, 278],
+  ].map(scale),
   // Connected rectangles follow the streets and leave holes for the fountain, pond and buildings.
   plaza: {
     lanes: [
@@ -170,8 +180,15 @@ export const floors = {
 }
 // Action, label, center of tap area, walk destination, tap size and marker.
 export const spots = {
+  strand: [
+    ['fishDock', 'Memancing di dermaga', 322, 111, 322, 124, 34, 54, 'coast'],
+    ['pet', 'Rawat Miso', 120, 169, 122, 195, 57, 47],
+    ['coast', 'Cari kelopak atau embun', 421, 170, 408, 197, 48, 42, 'coast'],
+    ['town', 'Kembali ke Bukit Liora', 238, 272, 238, 275, 70, 48, 'south'],
+  ].map(scale),
   plaza: villagePlaces.map(([action, label, x, y, marker]) => {
-    if (action === 'town') return scale([action, 'Naik ke Bukit Liora', x, 103, x, y, 75, 70, marker])
+    if (action === 'town')
+      return scale([action, 'Naik ke Bukit Liora', x, 103, x, y, 75, 70, marker])
     if (action === 'fountain') return scale([action, label, x, y - 7, x, y + 33, 68, 54])
     if (action === 'pond') return scale([action, label, x, 580, x, 578, 64, 55])
     if (action === 'field') return scale([action, label, x, y, x, y, 48, 42])
@@ -202,7 +219,7 @@ export const spots = {
     ['town', 'Kembali ke area rumah', 240, 269, 240, 273, 79, 52, 'south'],
   ].map(scale),
   town: [
-    ['coast', 'Tepi laut', 54, 132, 87, 146, 58, 39, 'coast'],
+    ['strand', 'Jalan ke Pantai Seruni', 54, 132, 87, 146, 58, 39, 'coast'],
     ['cottage', 'Rumah pengirim', 236, 121, 236, 162, 49, 58, 'cottage'],
     ['plaza', 'Ke alun-alun desa', 245, 259, 222, 271, 95, 54, 'south'],
     ['job', 'Antar pesanan', 134, 134, 134, 161, 55, 38, 'job'],
@@ -221,7 +238,9 @@ export const spots = {
 export function arrival(scene, from, role) {
   const receiver = role === 'receiver'
   const offset = receiver ? 12 : -12
+  if (scene === 'strand') return scale([238 + offset, 236])
   if (scene === 'town') {
+    if (from === 'strand') return scale([92 + offset, 150])
     if (from === 'plaza') return scale([226 + offset, 220])
     if (from === 'cottage') return scale([236 + offset, 190])
     if (from === 'room') return scale([399 + offset, 192])

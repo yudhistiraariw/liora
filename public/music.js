@@ -19,7 +19,7 @@ const scale = [0, 2, 4, 5, 7, 9, 11]
 const pitch = (root, d) => root + 12 * Math.floor(d / 7) + scale[((d % 7) + 7) % 7]
 
 export function arrangement(scene, screen, sky) {
-  let place = scene === 'florist' ? 'shop' : scene
+  let place = scene === 'florist' ? 'shop' : scene === 'strand' ? 'coast' : scene
   if (screen === 'ride') place = 'ride'
   else if (screen === 'shop') place = 'shop'
   else if (screen === 'coast' || screen === 'reward') place = 'coast'

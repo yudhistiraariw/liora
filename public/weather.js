@@ -858,7 +858,7 @@ function screenWeather(parent, scene) {
   }
 }
 export function rainLayer(parent, scene) {
-  if (smallOutdoor(scene)) return screenWeather(parent, scene)
+  if (smallOutdoor(scene) || (scene === 'strand' && document.documentElement.matches('.android.light-mode'))) return screenWeather(parent, scene)
   const canvas = document.createElement('canvas')
   canvas.className = 'downpour'
   const indoor = !!masks[scene]

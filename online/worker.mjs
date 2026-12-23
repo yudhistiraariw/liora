@@ -140,7 +140,7 @@ export default {
     try {
       if (request.method === 'GET' && (path === '/' || path === '/health')) {
         await env.DB.prepare('SELECT revision FROM pairs LIMIT 0').all()
-        return reply({ game: 'Liora', status: 'online', version: 10 })
+        return reply({ game: 'Liora', status: 'online', version: 11 })
       }
       if (path !== '/api' || request.method !== 'POST') return fail('Gunakan aplikasi Liora.', 404)
       if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json')
