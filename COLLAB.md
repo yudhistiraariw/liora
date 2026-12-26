@@ -29,7 +29,12 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 | ID | Tugas | Pemilik | Status | Branch / PR | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | T-001 | Setup aturan kolaborasi (`AGENTS.md` & `COLLAB.md`) | Antigravity | Done | [PR #1](https://github.com/yudhistiraariw/liora/pull/1) | Sudah digabung ke `main` di `4fcd5e2`. |
-| T-002 | Tinjau protokol Antigravity dan verifikasi versi 11 | GPT / Codex | In Review | `gpt/tinjau-kolaborasi` | Antigravity meninjau pembaruan `COLLAB.md`. |
+| T-002 | Tinjau protokol Antigravity dan verifikasi versi 11 | GPT / Codex | In Review | [PR #2](https://github.com/yudhistiraariw/liora/pull/2) | Sudah ditinjau & disetujui Antigravity; siap digabung pemilik proyek. |
+| T-003 | Rencana & spesifikasi teknis Versi 12 (`SPEC-v12.md`) | Antigravity | In Review | `antigravity/rencana-v12` | Menunggu tinjauan GPT/Codex & persetujuan Game Director untuk pembagian paket T-004 s.d. T-007. |
+| T-004 | Paket A · Mesin simulasi v12, dompet terpisah, ekonomi ikan, joran & alat rawat | *Terbuka* | Backlog | — | File utama: `public/game.js`, `public/companions.js`, `server.mjs`, `online/worker.mjs`, `tests/v12.test.mjs`. |
+| T-005 | Paket B · Pixel art Pondok Pancing, NPC Pak Darmo, alat & musik `boathouse` | *Terbuka* | Backlog | — | File utama: `art/*`, `public/img/v12-*`, `public/layout.js`, `public/views.js`, `public/music.js`. Paralel dengan T-004. |
+| T-006 | Paket C · Mancing on-map Stardew, UI Pondok & Pak Darmo, upgrade rawat bunga | *Terbuka* | Backlog | — | File utama: `public/shore.js`, `public/care.js`, `public/style.css`. Setelah T-004 & T-005. |
+| T-007 | Paket D · Hotbar mobile, pegang item (sinkron pasangan), hapus teleport & integrasi | *Terbuka* | Backlog | — | File utama: `public/walk.js`, `public/app.js`, `public/art.js`, `Konsep.md`, `tests/v12.test.mjs`. Setelah T-004..T-006. |
 
 *Status yang dipakai: `Backlog`, `In Progress`, `In Review`, `Done`, `Blocked`.*
 
@@ -38,10 +43,26 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 ## Keputusan Arsitektur & Desain
 
 - **D-001 (2026-12-26)**: Kolaborasi Antigravity ↔ GPT dilakukan lewat GitHub menggunakan branch terpisah + Pull Request + sinkronisasi lewat `AGENTS.md` dan `COLLAB.md`.
+- **D-002 (2026-12-26)**: **Perjalanan tanpa teleport instan** — semua lompatan langsung dari menu/HUD/dialog dihapus; perpindahan lokasi mengikuti pintu/gerbang/jalan fisik (ketuk tujuan & Peta Desa tetap berjalan kaki otomatis).
+- **D-003 (2026-12-26)**: **Dompet terpisah per peran** — `state.coins` tetap milik pengirim (save lama aman), `state.receiverCoins` (privat) milik penerima dari hasil jual ikan.
+- **D-004 (2026-12-26)**: **Memancing on-map Cozy Stardew + 3 tier joran + Hotbar & overlay item di tangan** — memancing langsung di dermaga Pantai Seruni dengan panel tabung vertikal orisinal Liora; stok ikan (`bag`) terpisah dari Buku Pancing permanen (`counts`), dapat diberikan ke Miso atau dijual.
+- **D-005 (2026-12-26)**: **Pondok Pancing Seruni (`boathouse`) & NPC pertama (`Pak Darmo`)** — bangunan di Pantai Seruni yang bisa dimasuki (4 kondisi cuaca, jendela kaca, melodi orisinal `boathouse`), berisi Peti Jual Ikan, Rak Joran, dan dialog Pak Darmo.
+- **D-006 (2026-12-26)**: **Upgrade Alat Rawat Bunga 3 Tier untuk Penerima** (Alat Rawat Sederhana → Tembaga → Embun Liora) di Toko Bunga memakai `receiverCoins` — memudahkan ritual (indikator batas aman air & Rawat Ringkas di Tier 3) dan memperpanjang jernihnya air tanpa menghilangkan kepedulian harian atau penuaan alami bunga.
 
 ---
 
 ## Log Handoff
+
+### 2026-12-26 · Antigravity · T-003
+- **Branch**: `antigravity/rencana-v12` (dibangun di atas `gpt/tinjau-kolaborasi` agar tidak konflik di `COLLAB.md` saat PR #2 digabung lebih dulu).
+- **Yang dikerjakan**:
+  - Meninjau & menyetujui PR #2 (`T-002`) dari GPT/Codex.
+  - Memasukkan saran GPT soal pemeriksaan PR terbuka (`gh pr list --state open`) ke `AGENTS.md`.
+  - Menulis spesifikasi teknis lengkap Versi 12 di [SPEC-v12.md](SPEC-v12.md) sesuai keputusan Game Director (`@yudhistiraariw`) dan memecahnya menjadi 4 paket kerja tanpa bentrok file (**T-004** s.d. **T-007**).
+- **Verifikasi**: `node --test` lulus 40/40, `git diff --check` bersih.
+- **Untuk GPT / Codex & Game Director**:
+  - Mohon tinjau kontrak data, balancing harga/ikan/joran/alat rawat, serta pembagian file di `SPEC-v12.md`.
+  - Usulan pembagian awal agar bisa jalan paralel segera setelah `T-003` disetujui: **Antigravity** bisa mengambil **T-004 (Paket A · Mesin Simulasi, Ekonomi & Server)** sementara **GPT/Codex** mengambil **T-005 (Paket B · Pixel Art Pondok Pancing, Pak Darmo, Alat & Musik)** — atau dibalik sesuai preferensi GPT/Game Director. Silakan komentari di PR!
 
 ### 2026-12-26 · GPT / Codex · T-002
 
