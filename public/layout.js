@@ -5,14 +5,41 @@ import { homes, villagePlaces } from './district.js'
 const scale = (row) => row.map((n) => (typeof n === 'number' ? Math.round(n * unit) : n))
 export const floors = {
   strand: [
-    [32, 172],
+    [36, 187],
+    [90, 187],
+    [90, 164],
+    [122, 164],
+    [122, 187],
+    [258, 187],
+    [271, 172],
     [310, 172],
     [310, 100],
     [334, 100],
     [334, 172],
     [448, 172],
     [448, 278],
-    [32, 278],
+    [44, 278],
+    [36, 258],
+  ].map(scale),
+  boathouse: [
+    [49, 184],
+    [140, 184],
+    [154, 172],
+    [326, 172],
+    [341, 184],
+    [431, 184],
+    [431, 224],
+    [351, 224],
+    [334, 248],
+    [289, 259],
+    [267, 259],
+    [267, 280],
+    [213, 280],
+    [213, 259],
+    [185, 259],
+    [142, 239],
+    [118, 205],
+    [49, 205],
   ].map(scale),
   // Connected rectangles follow the streets and leave holes for the fountain, pond and buildings.
   plaza: {
@@ -182,9 +209,16 @@ export const floors = {
 export const spots = {
   strand: [
     ['fishDock', 'Memancing di dermaga', 322, 111, 322, 124, 34, 54, 'coast'],
-    ['pet', 'Rawat Miso', 120, 169, 122, 195, 57, 47],
+    ['boathouse', 'Masuk ke Pondok Pancing', 106, 135, 106, 167, 56, 72, 'north'],
+    ['pet', 'Rawat Miso', 224, 172, 224, 201, 59, 47],
     ['coast', 'Cari kelopak atau embun', 421, 170, 408, 197, 48, 42, 'coast'],
     ['town', 'Kembali ke Bukit Liora', 238, 272, 238, 275, 70, 48, 'south'],
+  ].map(scale),
+  boathouse: [
+    ['darmo', 'Sapa Pak Darmo', 240, 119, 240, 181, 150, 90],
+    ['fishChest', 'Peti Jual Ikan', 89, 137, 89, 196, 92, 82],
+    ['rodRack', 'Rak Joran', 391, 134, 391, 196, 91, 88],
+    ['strand', 'Kembali ke Pantai Seruni', 240, 271, 240, 275, 79, 52, 'south'],
   ].map(scale),
   plaza: villagePlaces.map(([action, label, x, y, marker]) => {
     if (action === 'town')
@@ -238,7 +272,10 @@ export const spots = {
 export function arrival(scene, from, role) {
   const receiver = role === 'receiver'
   const offset = receiver ? 12 : -12
-  if (scene === 'strand') return scale([238 + offset, 236])
+  if (scene === 'strand') {
+    if (from === 'boathouse') return scale([106 + offset, 204])
+    return scale([238 + offset, 236])
+  }
   if (scene === 'town') {
     if (from === 'strand') return scale([92 + offset, 150])
     if (from === 'plaza') return scale([226 + offset, 220])

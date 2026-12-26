@@ -1,4 +1,5 @@
 // Generate Liora's shore, pet and catch journal with Node.js 24: node art/build-strand.mjs
+import { landingHouse } from './boathouse.mjs'
 import {
   stage,
   palette,
@@ -189,7 +190,6 @@ function basket(g, x, y) {
     r(W[3], x + i, y - 4, 1, 4)
     r(C[4], x + i + 1, y - 3, 2)
   }
-  g.cat(x - 2, y - 6, true)
   g.lamp(x - 33, y - 5)
   r(W[1], x - 33, y - 17, 1, 6)
   rect(x + 20, y - 1, 7, 4, M[4], M[1], M[6])
@@ -361,7 +361,8 @@ export function strand(mode = 'day') {
     grasses(g, x, y, s)
   footprints(g)
   pier(g)
-  basket(g, 120, 170)
+  landingHouse(g)
+  basket(g, 224, 173)
   dunes(g)
   return g.finish()
 }

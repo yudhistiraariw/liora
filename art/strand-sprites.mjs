@@ -560,3 +560,171 @@ export function petStrip() {
   for (let i = 0; i < 5; i++) row.put(petPose(i), 64 * i)
   return row
 }
+
+// Each icon occupies one 48px cell, just like an entry in the fishing book.
+// The actual shaft and the fine line remain separated even at hotbar size.
+function rod(g, tier) {
+  const { l, r, p, ellipse: o, stamp } = g
+  const [wood, glint, metal] = [
+    ['y', 'F', 'u'],
+    ['d', 'f', 'Y'],
+    ['T', 'I', 'F'],
+  ][tier]
+  for (const dx of [-1, 0, 1, 2]) l('k', 10 + dx, 36, 23 + dx, 17, 32 + dx, 9, 39 + dx, 5)
+  l(wood, 10, 36, 23, 17, 32, 9, 39, 5)
+  l(glint, 11, 36, 24, 17, 33, 9, 39, 5)
+  for (const [x, y] of [
+    [17, 26],
+    [23, 17],
+    [32, 9],
+    [39, 5],
+  ]) {
+    l('b', x - 1, y, x + 2, y + 2, x + 4, y)
+    l(metal, x - 1, y - 1, x + 1, y, x + 1, y + 1)
+  }
+  if (tier === 0) {
+    for (const [x, y] of [
+      [22, 17],
+      [26, 13],
+    ]) {
+      l('g', x, y, x - 3, y - 4, x - 2, y + 1)
+      l('A', x - 2, y - 2, x - 1, y)
+    }
+  }
+  l('h', 41, 6, 40, 24, 38, 33)
+  l('w', 42, 7, 41, 23, 39, 31)
+  stamp(34, 31, [
+    '....k....',
+    '...kik...',
+    '..kiwik..',
+    '.kiwwwik.',
+    '.kwwwwwk.',
+    '.kXXXXXk.',
+    '..kRXRk..',
+    '...kkk...',
+    '....k....',
+    '..h.k....',
+    '..hkh....',
+  ])
+  p('k', 2, 41, 12, 27, 17, 30, 7, 46, 3, 44)
+  p('c', 4, 41, 12, 29, 15, 31, 7, 44)
+  l('f', 4, 41, 12, 30)
+  for (const i of [0, 3, 6]) l(i === 3 ? 'o' : metal, 4 + i, 39 - i, 8 + i, 42 - i)
+  const radius = 4 + tier
+  o('k', 18, 31, radius + 1, radius + 1)
+  o(wood, 18, 31, radius, radius)
+  o(metal, 17, 30, radius - 1, radius - 1)
+  o('n', 18, 31, radius - 2, radius - 2)
+  o(tier === 2 ? 'I' : 'j', 18, 31, radius - 3, radius - 3)
+  l('k', 18, 31, 23, 36, 26, 36)
+  r('k', 24, 34, 4, 4)
+  r(wood, 25, 35, 2, 2)
+  if (tier === 1) stamp(21, 18, ['.kk....', 'kXYkk..', '.kRXk..', '..kkXk.', '....kk.'])
+  if (tier === 2) {
+    stamp(13, 26, [
+      '.....k.....',
+      '....kFk....',
+      '....kYk....',
+      '.kkkYFYkkk.',
+      'kYFFwwFFFYk',
+      '.kkYFwFYkk.',
+      '...kYFYk...',
+      '...kYkYk...',
+      '..kFk.kFk..',
+      '..kk...kk..',
+    ])
+    stamp(13, 6, ['...Y...', '...F...', '..FwF..', 'YFwwwFY', '..FwF..', '...F...', '...Y...'])
+    stamp(29, 21, ['..I..', '..C..', 'ICwCI', '..C..', '..I..'])
+  }
+}
+
+function wateringCan(g, tier) {
+  const { r, l, p, ellipse: o, stamp } = g
+  const [lo, mid, hi, edge] = [
+    ['t', 'T', 'G', 'L'],
+    ['o', 'e', 'u', 'P'],
+    ['B', 'I', 'C', 'w'],
+  ][tier]
+  // Hollow handles. Keep the rear one visible beyond the body.
+  for (const [key, thick] of [
+    ['k', 3],
+    [mid, 1],
+  ]) {
+    for (let j = -thick; j <= thick; j++) {
+      l(key, 18 + j, 23, 18 + j, 12, 21 + j, 8, 31 + j, 8, 34 + j, 12, 34 + j, 23)
+      l(key, 20, 11 + j, 22, 8 + j, 30, 8 + j, 33, 11 + j)
+      l(key, 34, 23 + j, 41, 22 + j, 43, 25 + j, 43, 31 + j, 41, 35 + j, 34, 36 + j)
+      l(key, 43 + j, 25, 43 + j, 31)
+    }
+  }
+  l(edge, 17, 18, 17, 12, 21, 7, 30, 7)
+  l(hi, 38, 21, 41, 21, 44, 25, 44, 31)
+  p('k', 2, 20, 8, 14, 11, 17, 11, 21, 21, 28, 20, 41, 7, 24, 4, 24)
+  p(mid, 6, 21, 9, 18, 10, 22, 19, 28, 18, 37)
+  l(hi, 9, 21, 18, 29)
+  p('k', 1, 21, 7, 13, 11, 16, 5, 24)
+  p(hi, 2, 21, 7, 15, 9, 16, 5, 22)
+  for (let i = 0; i < 3; i++) r(lo, 4 + i * 2, 20 - i * 2)
+  o('k', 26, 38, 13, 5)
+  r('k', 13, 21, 27, 18)
+  o('k', 26, 21, 13, 5)
+  o(mid, 26, 37, 12, 5)
+  r(mid, 14, 21, 25, 17)
+  r(lo, 34, 22, 5, 17)
+  l(lo, 15, 39, 21, 41, 32, 41, 37, 39)
+  r(hi, 16, 24, 3, 14)
+  r(edge, 16, 26, 1, 6)
+  o(lo, 26, 22, 12, 4)
+  o(tier ? 'Y' : hi, 26, 21, 12, 4)
+  o('k', 26, 20, 10, 3)
+  o('B', 26, 21, 9, 2)
+  r('C', 20, 21, 6)
+  for (const y of [25, 38]) l(tier ? 'Y' : hi, 14, y - 1, 19, y, 33, y, 38, y - 1)
+  if (tier === 0)
+    stamp(23, 28, [
+      '.....g..',
+      '....gLg.',
+      '...gLLg.',
+      'gg.gAg..',
+      'gLggg...',
+      '.gAg....',
+      '..gg....',
+      '...g....',
+    ])
+  if (tier === 1)
+    stamp(21, 27, [
+      '...bbb...',
+      '..bXzXb..',
+      'bbRXzXRbb',
+      'bXzFFFXzb',
+      'bXXFYFXXb',
+      '.bRFFFRb.',
+      '.bXzRXzb.',
+      '.bRRbRRb.',
+      '..bb.bb..',
+    ])
+  if (tier === 2) {
+    stamp(21, 26, [
+      '.....g.....',
+      '....gCg....',
+      '...gCwCg...',
+      '..gCwCICg..',
+      '.gCwCIIBBg.',
+      '.gwwIIIBBg.',
+      '.gCIIBBBBg.',
+      '..gIBBBBg..',
+      '...ggggg...',
+    ])
+    stamp(31, 5, ['...Y...', '...F...', '..FwF..', 'YFwwwFY', '..FwF..', '...F...', '...Y...'])
+    stamp(7, 29, ['..I..', '..C..', 'ICwCI', '..C..', '..I..'])
+  }
+}
+
+export function equipment() {
+  const g = sheet(144, 96)
+  for (let tier = 0; tier < 3; tier++) {
+    g.at(tier * 48, 0, () => rod(g, tier))
+    g.at(tier * 48, 48, () => wateringCan(g, tier))
+  }
+  return g
+}
