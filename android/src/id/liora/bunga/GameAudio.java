@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 // All decoding, player state, transitions and focus changes stay off the UI thread.
 public final class GameAudio {
     private static final Pattern SCORE = Pattern.compile(
-        "(town|room|desk|cottage|bakery|shop|hall|plaza|coast|ride)_(dawn|day|dusk|night|rain|rainnight|cloud)");
+        "(town|room|desk|cottage|bakery|boathouse|shop|hall|plaza|coast|ride)_(dawn|day|dusk|night|rain|rainnight|cloud)");
     private final HandlerThread thread = new HandlerThread("Liora playback");
     private final Handler queue;
     private final AssetManager assets;
