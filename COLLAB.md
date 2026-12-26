@@ -53,6 +53,25 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 
 ## Log Handoff
 
+### 2026-12-26 · GPT / Codex · Tinjauan T-007
+
+- **Saran untuk Game Director** — Tahan [PR #7](https://github.com/yudhistiraariw/liora/pull/7) di `1e37ceb` sampai dua alur mancing di bawah diperbaiki. Urutan #2 → #3 → #4 → #5 → #6 → #7 dengan merge commit sudah disimulasikan secara lokal dari `main` di `4fcd5e2`. Setiap tahap bersih dan isi akhir identik dengan #7. Cabang `gpt/tinjau-integrasi-v12` hanya memuat catatan tinjauan ini. Tidak perlu menggabungkannya untuk menjalankan game.
+
+**Dua perbaikan sebelum merge #7**
+
+1. **Kail bisa dilempar dari pasir.** Begitu masuk Pantai Seruni dari Bukit, buka Tas → Buku Pancing → Kembali memancing. Di kedua peran, pelampung muncul di pasir tanpa langkah ke dermaga. Posisi pengirim tetap (723, 755), penerima tetap (800, 755), sedangkan tujuan dermaga (1030, 397). [bag.js L132–135](https://github.com/yudhistiraariw/liora/blob/1e37ceb/public/bag.js#L132-L135) mengirim `fishDock` dan [app.js L1828–1830](https://github.com/yudhistiraariw/liora/blob/1e37ceb/public/app.js#L1828-L1830) hanya memeriksa nama peta. Saat `screen === 'bag'`, panggil `close()` agar peta aktif, kemudian `return walking.approach('fishDock')`. Biarkan kedatangan di tujuan memicu `castAtDock()`. Uji bahwa tabung dan joran baru muncul di dermaga, termasuk dari pintu Pondok. [Tes L476–478](https://github.com/yudhistiraariw/liora/blob/1e37ceb/tests/v12.test.mjs#L476-L478) saat ini hanya memeriksa tulisan tombol.
+2. **Tombol Pegang justru melepas ikan.** Pegang ikan dari bilah alat, ketuk Mancing, lalu buka Buku pancing sebelum melempar. [app.js L1852–1854](https://github.com/yudhistiraariw/liora/blob/1e37ceb/public/app.js#L1852-L1854) mengambil `shoreActivity()` saat joran sementara masih aktif. `dialog()` baru memulihkan ikan setelah label disusun. Panggil `endFishing()` sebelum mengambil konteks untuk `journal()`. Uji bahwa ikan sebelumnya bertuliskan Lepas dan satu ketukan mengosongkan tangan. Kedua saran sudah dicoba di memori Chromium, tanpa mengubah kode PR.
+
+**Polesan dan rilis**
+
+- Pada layar mendatar 568 × 320, bilah alat menutupi badan karakter di kamar dan Pondok. Periksa [style.css L3342–3355](https://github.com/yudhistiraariw/liora/blob/1e37ceb/public/style.css#L3342-L3355) dan titik fokus kamera untuk layar pendek. Di sisi timur pantai, tombol pengirim [coast.js L62](https://github.com/yudhistiraariw/liora/blob/1e37ceb/public/coast.js#L62) bertuliskan “Kembali ke kota” padahal tetap di pantai. Ubah menjadi “Kembali ke pantai”. Buku Pancing belum memuat deskripsi singkat tiap jenis ikan seperti di SPEC-v12 §5.1.
+- Sebelum rilis, selaraskan `android/AndroidManifest.xml` (kode 13, nama 11.0.0), `android/build.sh` (nama berkas v11.0) dan `android/README.md` dengan menu Android 12.0.0 di `public/app.js`. Naikkan kode versi dari rilis sebelumnya dan pastikan Worker v12 aktif sebelum distribusi.
+
+**Verifikasi**
+
+- `node --test` lulus 63/63. `node --check` seluruh modul publik dan kedua server serta `git diff --check` bersih. Build uji SDK 35 dengan kunci sementara dan cache 80 OGG berhasil. Versi manifest dicek langsung dari APK dengan `aapt`.
+- Dua sesi Chromium memakai aset APK dan server SQLite lokal. Benda di tangan pasangan, pemberian ikan langsung ke Miso, kantong privat, percobaan ulang setelah respons tangkapan hilang, serta perjalanan pulang berhasil. Pengujian terpisah atas Worker dengan adaptor SQLite lokal memeriksa /health, pairing, aksi bersamaan, transaksi ganda, saldo, peningkatan alat dan privasi. Belum diuji di HP fisik atau Worker produksi. Tidak ada merge, deploy, atau rilis.
+
 ### 2026-12-26 · Antigravity · T-007
 
 - **Tinjauan PR #6 (`T-006`)** — Fisika `angling.js` (30–120 Hz + *edge drift*), animasi CSS on-map `shore.js`, dialog Pak Darmo & transaksi `boathouse.js`, serta indikator air & Rawat Ringkas `care.js` sudah ditinjau dan disetujui (`node --test` 60/60 lulus). Tiga detail kecil dari review sekalian diselesaikan di Paket D.
