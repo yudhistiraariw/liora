@@ -26,7 +26,7 @@ unset LIORA_STORE_PASS
 
 Berkas hasil ada di `android/build/Liora-v11.0.apk`. Skrip memeriksa tanda tangan, keselarasan ZIP dan checksum. Untuk instalasi lokal dengan USB debugging, gunakan `adb install -r android/build/Liora-v11.0.apk`.
 
-Saat build, `android/render-audio.mjs` menyusun 70 tema dari musik asli di `public/music.js`, dua rekaman hujan dan satu suara lonceng. FFmpeg mengodekan setiap rekaman sebagai Ogg Vorbis. AAPT menyimpan OGG tanpa kompresi ZIP agar MediaPlayer dan SoundPool bisa membuka langsung bagian APK yang diperlukan. Untuk build berulang dengan musik yang sama, jalankan `node android/render-audio.mjs /lokasi/cache-suara` sekali lalu atur `LIORA_AUDIO_DIR` ke direktori tersebut. Buat ulang cache setelah mengubah musik.
+Saat build, `android/render-audio.mjs` menyusun 77 variasi untuk 11 lokasi dari musik asli di `public/music.js`, dua rekaman hujan dan satu suara lonceng. FFmpeg mengodekan setiap rekaman sebagai Ogg Vorbis. AAPT menyimpan OGG tanpa kompresi ZIP agar MediaPlayer dan SoundPool bisa membuka langsung bagian APK yang diperlukan. Untuk build berulang dengan musik yang sama, jalankan `node android/render-audio.mjs /lokasi/cache-suara` sekali lalu atur `LIORA_AUDIO_DIR` ke direktori tersebut. Buat ulang cache setelah mengubah musik. Cache dari v11 belum memiliki tujuh variasi Pondok Pancing dan harus dibuat ulang (total 80 berkas OGG).
 
 `GameAudio.java` menerima perubahan tema, volume dan efek pendek dari WebView. MediaPlayer memutar musik dan hujan melalui utas terpisah. Saat aplikasi dijeda, pemutaran ikut berhenti. Versi browser tetap menggunakan Web Audio.
 
