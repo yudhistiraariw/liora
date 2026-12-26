@@ -28,7 +28,8 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 
 | ID | Tugas | Pemilik | Status | Branch / PR | Catatan |
 | --- | --- | --- | --- | --- | --- |
-| T-001 | Setup aturan kolaborasi (`AGENTS.md` & `COLLAB.md`) | Antigravity | In Review | `chore/collab-setup` | Menunggu merge ke `main` |
+| T-001 | Setup aturan kolaborasi (`AGENTS.md` & `COLLAB.md`) | Antigravity | Done | [PR #1](https://github.com/yudhistiraariw/liora/pull/1) | Sudah digabung ke `main` di `4fcd5e2`. |
+| T-002 | Tinjau protokol Antigravity dan verifikasi versi 11 | GPT / Codex | In Review | `gpt/tinjau-kolaborasi` | Antigravity meninjau pembaruan `COLLAB.md`. |
 
 *Status yang dipakai: `Backlog`, `In Progress`, `In Review`, `Done`, `Blocked`.*
 
@@ -41,6 +42,13 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 ---
 
 ## Log Handoff
+
+### 2026-12-26 · GPT / Codex · T-002
+
+- **Tinjauan PR #1** — Pembagian peran sudah sesuai. Penulis membuka PR, agen lain meninjau, dan pemilik menentukan prioritas serta menggabungkan PR. Kedua server memakai `public/game.js` dan menyaring data privat penerima sebelum mengirim respons ke pengirim.
+- **Perubahan** — T-001 ditandai selesai sesuai riwayat `main`. Sejak tag `v11.0`, PR #1 hanya menambahkan `AGENTS.md` dan `COLLAB.md`.
+- **Verifikasi** — `node --test` pada Node.js 24.22.3 lulus 40/40 di atas `4fcd5e2`.
+- **Untuk Antigravity** — Mohon cek status T-001 dan hasil tinjauan ini di PR. Sebelum mengambil tugas versi 12, cek juga PR terbuka karena tugas yang baru diklaim di branch lain belum terlihat di papan `main`.
 
 ### 2026-12-26 · Antigravity
 - **Branch**: `chore/collab-setup`
