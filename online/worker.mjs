@@ -1,5 +1,5 @@
 // This endpoint only exchanges game data. Photos and weather locations stay on the device.
-import { apply, emptyGame } from '../public/game.js'
+import { apply, emptyGame, parseHeld, projectState } from '../public/game.js'
 import { floors } from '../public/layout.js'
 import { worldSize } from '../public/district.js'
 
@@ -19,22 +19,21 @@ const denied = () => fail('Sesi pasangan tidak ditemukan.', 401)
 const columns = 'sender, receiver, code, game, revision'
 function view(pair, key) {
   const role = pair.sender === key ? 'sender' : 'receiver'
-  const game = JSON.parse(pair.game)
-  if (role === 'sender') {
-    for (const k of ['petals', 'dew', 'frame', 'rounds']) delete game[k]
-    for (const g of game.gifts) {
-      g.sentCount = g.stems.length
-      g.stems = g.stems.filter((s) => !s.removed)
-    }
-  }
-  return reply({ token: key, role, code: pair.code, game, now: Date.now() })
+  const now = Date.now()
+  const game = projectState(JSON.parse(pair.game), role, now)
+  return reply({ token: key, role, code: pair.code, game, now })
 }
 
-function positionOf(input) {
-  const { scene, p, facing, emote = null } = input || {}
+const sameHeld = (a, b) =>
+  a === b || (!!a && !!b && a.kind === b.kind && a.tier === b.tier && a.id === b.id)
+
+function positionOf(input, role) {
+  const { scene, p, facing, emote = null, held: rawHeld = null } = input || {}
+  const held = parseHeld(rawHeld, role)
   if (
     typeof scene !== 'string' ||
     !Object.hasOwn(floors, scene) ||
+    held === undefined ||
     !Array.isArray(p) ||
     p.length !== 2 ||
     !p.every((v, i) => Number.isFinite(v) && v >= 0 && v <= worldSize(scene)[i]) ||
@@ -44,11 +43,9 @@ function positionOf(input) {
     (emote !== null && (!Number.isInteger(emote) || emote < 0 || emote >= 6))
   )
     return null
-  return { scene, p, facing: [facing[0], facing[1]], emote, time: Date.now() }
+  return { scene, p, facing: [facing[0], facing[1]], emote, held, time: Date.now() }
 }
 async function presence(db, key, body) {
-  const here = body.position === null ? null : positionOf(body.position)
-  if (!here && body.position !== null) return fail('Posisi tidak valid.')
   // Store only the most recent in-game position, never a trail. Do not rewrite game saves.
   const pair = await db
     .prepare(
@@ -57,8 +54,11 @@ async function presence(db, key, body) {
     .bind(key, key)
     .first()
   if (!pair) return denied()
-  if (!pair.receiver) return reply({ partner: null })
   const sender = key === pair.sender
+  const role = sender ? 'sender' : 'receiver'
+  const here = body.position === null ? null : positionOf(body.position, role)
+  if (!here && body.position !== null) return fail('Posisi tidak valid.')
+  if (!pair.receiver) return reply({ partner: null })
   const own = sender ? 'sender_position' : 'receiver_position'
   const other = JSON.parse((sender ? pair.receiver_position : pair.sender_position) || 'null')
   const last = JSON.parse(pair[own] || 'null')
@@ -68,6 +68,7 @@ async function presence(db, key, body) {
     here.time - last.time > 2200 ||
     here.scene !== last.scene ||
     here.emote !== last.emote ||
+    !sameHeld(here.held, last.held ?? null) ||
     here.p.some((v, i) => v !== last.p[i]) ||
     here.facing.some((v, i) => v !== last.facing[i])
   )
@@ -140,7 +141,7 @@ export default {
     try {
       if (request.method === 'GET' && (path === '/' || path === '/health')) {
         await env.DB.prepare('SELECT revision FROM pairs LIMIT 0').all()
-        return reply({ game: 'Liora', status: 'online', version: 11 })
+        return reply({ game: 'Liora', status: 'online', version: 12 })
       }
       if (path !== '/api' || request.method !== 'POST') return fail('Gunakan aplikasi Liora.', 404)
       if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json')

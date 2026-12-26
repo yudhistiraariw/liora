@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { worldSize } from './public/district.js'
 import { floors } from './public/layout.js'
-import { apply, emptyGame } from './public/game.js'
+import { apply, emptyGame, parseHeld, projectState } from './public/game.js'
 
 const base = fileURLToPath(new URL('.', import.meta.url))
 const root = resolve(base, 'public')
@@ -42,11 +42,13 @@ function sharePresence(pair, role, position) {
     visitors.set(pair.sender, room)
   }
   if (position) {
-    const { p, facing, scene = 'room', emote = null } = position
+    const { p, facing, scene = 'room', emote = null, held: rawHeld = null } = position
+    const held = parseHeld(rawHeld, role)
     if (
       typeof scene !== 'string' ||
       !Object.hasOwn(floors, scene) ||
       (emote !== null && (!Number.isInteger(emote) || emote < 0 || emote >= 6)) ||
+      held === undefined ||
       !Array.isArray(p) ||
       p.length !== 2 ||
       !p.every(Number.isFinite) ||
@@ -59,7 +61,7 @@ function sharePresence(pair, role, position) {
       typeof facing[1] !== 'boolean'
     )
       throw new Error('Posisi tidak valid.')
-    room[role] = { scene, p, emote, facing: [facing[0], facing[1]], time: now }
+    room[role] = { scene, p, emote, held, facing: [facing[0], facing[1]], time: now }
   } else delete room[role]
   const other = room[role === 'sender' ? 'receiver' : 'sender']
   return {
@@ -90,20 +92,13 @@ function api(body) {
   }
   const role = pair.sender === key ? 'sender' : 'receiver'
   if (type === 'presence') return sharePresence(pair, role, body.position)
+  const now = Date.now()
   const game = JSON.parse(pair.game)
   if (type === 'action') {
-    apply(game, role, action)
+    apply(game, role, action, now)
     save.run(JSON.stringify(game), pair.sender)
   }
-  if (role === 'sender') {
-    for (const k of ['petals', 'dew', 'frame', 'rounds']) delete game[k]
-    for (const g of game.gifts) {
-      // Keep the original bouquet message without sharing the recipient's keepsakes.
-      g.sentCount = g.stems.length
-      g.stems = g.stems.filter((s) => !s.removed)
-    }
-  }
-  return { token: key, role, code: pair.code, game, now: Date.now() }
+  return { token: key, role, code: pair.code, game: projectState(game, role, now), now }
 }
 
 async function handle(req, res) {

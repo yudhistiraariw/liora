@@ -216,6 +216,8 @@
         <button data-place="desk"><img alt="" />Meja bunga</button>
         <button data-place="street"><img alt="" />Jalur kurir</button>
         <button data-place="coast"><img alt="" />Tepi laut</button>
+        <button data-place="strand"><img alt="" />Pantai Seruni</button>
+        <button data-place="boathouse"><img alt="" />Pondok Pancing</button>
       </nav>
       <figure id="frame">
         <div id="scene"><img id="view" alt="" /></div>
@@ -242,7 +244,9 @@
         room: 'Papan hijau sage, selimut kotak-kotak, dan jam dinding yang mengikuti jam perangkatmu.',
         desk: 'Dari meja bunga, kamu bisa melihat perahu layar melintas di depan mercusuar.',
         street: 'Di jalur kurir, pagar tujuan akan muncul di depan pintu saat kamu mengantar pesanan.',
-        coast: 'Saat hujan, penerima bisa menampung embun di dermaga untuk merawat bunga.',
+        coast: 'Saat hujan, penerima bisa menampung embun di sisi timur Pantai Seruni untuk merawat bunga.',
+        strand: 'Pantai Seruni dengan dermaga pemancingan, teras Miso dan Pondok Pancing di sisi barat.',
+        boathouse: 'Pondok Pancing Seruni milik Pak Darmo dengan peti jual ikan dan rak tiga tingkat joran.',
       }
       let place = 'town',
         mode = 'day',
@@ -254,11 +258,13 @@
       if (local) document.getElementById('play').href = '../Liora.html'
       const src = (key) =>
         'img/' +
-        (['plaza', 'bakery'].includes(key)
-          ? 'v8-'
-          : ['town', 'florist', 'hall', 'cottage'].includes(key)
-            ? 'v7-'
-            : 'v6-') +
+        (['strand', 'boathouse'].includes(key)
+          ? 'v12-'
+          : ['plaza', 'bakery'].includes(key)
+            ? 'v8-'
+            : ['town', 'florist', 'hall', 'cottage'].includes(key)
+              ? 'v7-'
+              : 'v6-') +
         key +
         '-' +
         mode +
@@ -299,9 +305,17 @@
         view.alt = label
         document.getElementById('note').textContent = about[place]
         if (weather)
-          stop = ['town', 'room', 'desk', 'florist', 'hall', 'plaza', 'cottage', 'bakery'].includes(
-            place,
-          )
+          stop = [
+            'town',
+            'room',
+            'desk',
+            'florist',
+            'hall',
+            'plaza',
+            'cottage',
+            'bakery',
+            'boathouse',
+          ].includes(place)
             ? weather.animateScenery(scene, place, night)
             : weather.rainLayer(scene, place === 'street' ? 'road' : 'coast')
       }

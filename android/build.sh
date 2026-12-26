@@ -16,7 +16,10 @@ if [ -z "${LIORA_AUDIO_DIR:-}" ]; then
 else
   cp -R "$LIORA_AUDIO_DIR" "$build/assets/sound"
 fi
-test "$(find "$build/assets/sound" -name '*.ogg' | wc -l)" -eq 73
+test "$(find "$build/assets/sound" -name '*.ogg' | wc -l)" -eq 80 || {
+  echo 'Audio Android belum lengkap. Buat ulang cache 77 variasi musik dan 3 efek dengan android/render-audio.mjs.' >&2
+  exit 1
+}
 "$tools/aapt2" compile --dir android/res -o "$build/res.zip"
 "$tools/aapt2" link -I "$platform" --manifest android/AndroidManifest.xml \
   --min-sdk-version 26 --target-sdk-version 35 -0 ogg -A "$build/assets" -o "$build/unsigned.apk" "$build/res.zip"
@@ -26,7 +29,7 @@ java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -source 8 -target 
 "$tools/d8" --release --min-api 26 --lib "$platform" --output "$build/bundle" "$build"/classes/id/liora/bunga/*.class
 (cd "$build/bundle" && zip -q -0 "$build/unsigned.apk" classes.dex)
 "$tools/zipalign" -f 4 "$build/unsigned.apk" "$build/aligned.apk"
-file=android/build/Liora-v11.0.apk
+file=android/build/Liora-v12.0.apk
 "$tools/apksigner" sign --ks "$LIORA_KEYSTORE" --ks-key-alias "${LIORA_ALIAS:-liora}" \
   --ks-pass env:LIORA_STORE_PASS --v4-signing-enabled false --out "$file" "$build/aligned.apk"
 "$tools/apksigner" verify --verbose --print-certs "$file"

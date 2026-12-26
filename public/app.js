@@ -1,4 +1,6 @@
-import { fishing, journal, landing, petRoom, playWithCat } from './shore.js'
+import { atSpot, bagDialog, canTravel, chosenFish, renderHotbar, restoreHeld } from './bag.js'
+import { inspectBoathouse, saleAction, saleOffer, toolShop } from './boathouse.js'
+import { fishing, journal, feedMenu, petRoom, playWithCat } from './shore.js'
 import { care, fishingBook, petAt } from './companions.js'
 import { villagePlaces, district, homes, worldSize } from './district.js'
 import { face, moods } from './faces.js'
@@ -6,13 +8,13 @@ import { Music, arrangement } from './music.js'
 import { visitor } from './visitor.js'
 import { walk } from './walk.js'
 import { climate, watchWeather, chooseWeather, renderWeatherStatus } from './climate.js'
-import { startCare } from './care.js'
+import { careOptions, startCare } from './care.js'
 import { beach, frames, beachReward } from './coast.js'
 import { tool, frameNames } from './art.js'
 import { animateScenery, rainLayer } from './weather.js'
 import { byCount, messages, maxStems, layout, appendStem } from './bouquet.js'
 import { flowers, places, formats } from './flowers.js'
-import { emptyGame, apply, price, clamp, active, stage, grow, growthArt } from './game.js'
+import { emptyGame, apply, price, clamp, active, stage, grow, growthArt, coinsOf } from './game.js'
 import { loadPicture, sprite, blossom, money, icon, paint, headPoint, photo } from './art.js'
 
 const $ = (sel) => document.querySelector(sel)
@@ -228,20 +230,84 @@ async function mutate(action) {
   drawHUD()
 }
 
-let stopFishing
+let castSession,
+  beforeCastHeld = null,
+  pinnedFish = null,
+  bagTab = 'pocket'
+let held = null
+function hold(item, redraw = true) {
+  held = item
+  if (item?.kind === 'fish') pinnedFish = item.id
+  walking?.hold(held)
+  if (redraw) drawHUD()
+  if (paired) sharePosition(true)
+}
+function releaseEmptySlot() {
+  const book = fishingBook(state, role)
+  if (pinnedFish !== null && !book.bag[pinnedFish]) pinnedFish = null
+  if (held?.kind === 'fish' && !book.bag[held.id]) hold(null, false)
+  else if (held?.kind === 'rod' && held.tier !== book.rod) hold({ kind: 'rod', tier: book.rod }, false)
+  else if (held?.kind === 'care') {
+    if (role !== 'receiver') hold(null, false)
+    else if (held.tier !== (state.careTool ?? 0)) hold({ kind: 'care', tier: state.careTool ?? 0 }, false)
+  }
+}
 const shoreActivity = () => ({
   state,
   role,
   dialog,
   button: textButton,
+  chip,
   now: now(),
+  held,
+  scene,
   perform,
   chime,
 })
-function endFishing() {
-  stopFishing?.()
-  stopFishing = null
+function openBag(tab = bagTab) {
+  endFishing()
+  bagTab = tab === 'book' ? 'book' : 'pocket'
+  return bagDialog({ ...shoreActivity(), tab: bagTab })
 }
+function endFishing(keepHeld = false) {
+  if (!castSession) return
+  castSession.stop()
+  castSession = null
+  $('#game').classList.remove('casting')
+  const restore = beforeCastHeld
+  beforeCastHeld = null
+  if (!keepHeld && held?.kind === 'rod') {
+    hold(restoreHeld(restore, state, role), false)
+  }
+}
+async function saveFish(action) {
+  busy = true
+  try {
+    if (fishingBook(state, role).total === action.round) await mutate(action)
+    const book = fishingBook(state, role)
+    if (book.total !== action.round + 1 || book.last !== action.fish)
+      throw Error('Ronde sudah berubah. Periksa Buku Pancing.')
+    return book
+  } finally {
+    busy = false
+  }
+}
+
+function castAtDock() {
+  const prev = castSession ? beforeCastHeld : held ? { ...held } : null
+  endFishing(true)
+  beforeCastHeld = prev
+  walking.reset()
+  express(null)
+  screen = 'fishing'
+  world.inert = hud.inert = true
+  $('#game').classList.add('casting')
+  walking.faceSea()
+  hold({ kind: 'rod', tier: fishingBook(state, role).rod }, false)
+  castSession = fishing({ ...shoreActivity(), overlay, save: saveFish })
+  castSession.attach(walking.map)
+}
+
 function dialog(id, title, content, back = 'close', cls = '') {
   endFishing()
   if (screen !== id) $('#toast').classList.remove('show')
@@ -287,6 +353,7 @@ function clock() {
   )
 }
 function drawHUD() {
+  releaseEmptySlot()
   const town = scene === 'town'
   const sky = climate()
   const game = $('#game')
@@ -302,19 +369,18 @@ function drawHUD() {
     '"><span class="sky-icon"></span>' +
     sky.label +
     '</button>'
-  const outside =
+  let outside =
     !sender() && scene === 'room'
       ? '<button class="tile outside" data-act="walk:town">' + sprite(2, 32) + 'Keluar</button>'
       : ''
+  const balance = coinsOf(state, role)
   const tools =
-    (sender()
-      ? '<button aria-label="Koin ' +
-        state.coins +
-        '" class="tile cash" data-act="job">' +
-        sprite(6) +
-        state.coins +
-        '</button>'
-      : '') +
+    '<button aria-label="Dompet ' +
+    balance +
+    ' koin · Buka tas" class="tile cash" data-act="bag:pocket">' +
+    sprite(6) +
+    balance +
+    '</button>' +
     square('sound', sound ? 'sound' : 'mute', sound ? 'Matikan suara' : 'Aktifkan suara') +
     square('menu', 'gear', 'Pengaturan')
   const profile =
@@ -338,15 +404,14 @@ function drawHUD() {
       box('gallery', 8, 'Galeri')
   if (town) {
     title = 'Bukit Liora'
+    if (sender())
+      outside = '<button class="tile outside beach-trip" data-act="walk:strand">Pantai</button>'
     actions =
       (sender()
-        ? box('job', 0, '<span>Antar<span class="long"> Pesanan</span></span>', 'gold')
-        : '<button class="tile gold" data-act="coast">' +
-          tool(sky.rain ? 5 : 4, 61) +
-          (sky.rain ? 'Embun' : 'Tepi Laut') +
-          '</button>') +
+        ? walkTo('job', 0, '<span>Antar<span class="long"> Pesanan</span></span>', 'gold')
+        : walkTo('strand', 'rod', 'Pantai', 'gold')) +
       toVillage +
-      box('visit', 2, sender() ? 'Kamar' : 'Pulang')
+      walkTo('visit', 2, sender() ? 'Kamar' : 'Pulang')
   } else if (scene === 'plaza') {
     title = 'Desa Liora'
     actions =
@@ -355,15 +420,23 @@ function drawHUD() {
       walkTo('town', 2, 'Ke Bukit')
   } else if (scene === 'strand') {
     title = 'Pantai Seruni'
+    outside = '<button class="tile outside" data-act="walk:boathouse">Pondok</button>'
     actions =
-      walkTo('fishDock', 'coast-rod', 'Mancing', 'gold') +
+      walkTo('fishDock', 'rod', 'Mancing', 'gold') +
       walkTo('pet', 'kitty', 'Miso') +
       walkTo('town', 2, 'Ke Bukit')
+  } else if (scene === 'boathouse') {
+    title = 'Pondok Pancing'
+    outside = '<button class="tile outside" data-act="walk:strand">Ke Pantai</button>'
+    actions =
+      walkTo('fishChest', 'chest', 'Peti') +
+      walkTo('darmo', 'darmo', 'Sapa', 'gold') +
+      walkTo('rodRack', 'rod', 'Joran')
   } else if (scene === 'florist') {
     title = 'Toko Bunga'
     actions =
       villageExit +
-      walkTo('counter', 7, sender() ? 'Pilih Bunga' : 'Bingkai', 'gold') +
+      walkTo('counter', 7, sender() ? 'Pilih Bunga' : 'Alat & Bingkai', 'gold') +
       box('browse', 'book', 'Arti Bunga')
   } else if (scene === 'bakery') {
     title = 'Toko Roti'
@@ -398,9 +471,9 @@ function drawHUD() {
       ? ''
       : '<button class="tile emotions" data-act="emotes" aria-label="Ekspresi" title="Ekspresi">' +
         face(role, expression ?? 0) +
-        '</button>') +
+        '</button>' +
+        renderHotbar({ state, role, held, pinnedFish })) +
     outside +
-    (town ? '<button class="tile outside beach-trip" data-act="walk:strand">Pantai</button>' : '') +
     '<div class="sign"><i></i><i></i>' +
     title +
     '</div><nav class="dock">' +
@@ -435,7 +508,12 @@ function drawScene() {
         () => express(null),
         from,
       )
+      walking.hold(held)
       if (scene === 'strand') {
+        if (castSession) {
+          walking.faceSea()
+          castSession.attach(walking.map)
+        }
         const basket = walking.map.querySelector('.landmark.pet')
         basket.innerHTML = '<span class="cat-art beach-cat" aria-hidden="true"></span>'
       }
@@ -499,7 +577,7 @@ function drawScene() {
         msg +
         '</h2>' +
         (sender()
-          ? textButton('plaza', 'Ke alun-alun', 'gold')
+          ? textButton('back-room', 'Kembali ke kamar', 'gold')
           : solo()
             ? textButton('switch', 'Jadi pengirim', 'gold')
             : textButton('pair', 'Pasangan')) +
@@ -556,15 +634,13 @@ function menu() {
     'Pengaturan',
     '<div class="stack">' +
       textButton('weather', 'Cuaca lokal') +
-      (scene === 'town' ? textButton('strand', 'Pantai Seruni') : '') +
-      textButton('pet', 'Rawat Miso') +
       textButton('role', 'Peran pemain') +
       textButton('pair', 'Main berdua') +
       textButton('mixer', 'Musik dan suara') +
       textButton('light', 'Mode ringan · ' + (lightMode() ? 'Aktif' : 'Nonaktif')) +
       textButton('guide', 'Cara bermain') +
       (android
-        ? '<p class="small textcenter">Liora · Android 11.0.0</p>'
+        ? '<p class="small textcenter">Liora · Android 12.0.0</p>'
         : '<div class="center small"><a target="_blank" rel="noopener" href="' +
           (localFile ? 'public/' : '') +
           'karakter.html">Lembar karakter</a> · <a target="_blank" rel="noopener" href="' +
@@ -580,13 +656,13 @@ function guide() {
   dialog(
     'guide',
     'Cara bermain',
-    '<div class="stack"><h3>Jalan-jalan</h3><p>Ketuk jalan atau lantai untuk berjalan. Geser joystick kiri bawah, atau tekan WASD atau tombol panah. Di Bukit Liora, ketuk pintu kuning untuk masuk ke rumah pengirim atau pintu hati untuk masuk ke kamar penerima. Ketuk Ke Desa atau ikuti jalan ke bawah. Di Desa Liora, ketuk Peta Desa untuk memilih tujuan. Jalan ke atas melewati gerbang Bukit untuk pulang. Di kamar, ketuk meja untuk melihat lebih dekat. Tombol E membuka interaksi di dekatmu.</p><h3>1. Antar pesanan</h3><p>Tekan rem sebelum motor sejajar dengan tanda tujuan. Upah dasarnya 10 koin. Semakin dekat, semakin besar tipnya.</p>' +
-      '<h3>2. Kirim bunga</h3><p>Dari alun-alun, masuki Toko Bunga. Dekati kasir atau ketuk Pilih Bunga. Pilih rak Klasik, Rindu, atau Janji. Untuk buket, ketuk Makna 1–12 tangkai untuk memilih pesan atau tambahkan bunga satu per satu. Geser kelopak untuk merangkai buket. Koin terpakai saat dikirim.</p>' +
-      '<h3>3. Buka hadiah</h3><p>Ketuk potret kiri atas untuk berganti peran saat main sendiri. Di kamar penerima, buka hadiah untuk memulai waktu bunga.</p>' +
-      '<h3>4. Rawat dan kenang</h3><p>Ketuk vas lalu tangkai untuk membaca makna. Perhatikan air, tanah, dan cahaya. Waktu terus berjalan saat game ditutup. Cari kupu-kupu di pagi atau siang hari dan kunang-kunang saat senja atau malam. Ketuk Potret saat ia hinggap. Foto dan galeri tersimpan di perangkat penerima.</p>' +
-      '<h3>5. Jelajahi kota</h3><p>Di Desa Liora, ikuti gang ke selatan untuk menuju lapangan dan kolam. Ketuk pintu rumah untuk membaca papan namanya. Balai Desa punya bacaan bunga hari ini. Sebagai penerima, main di Tepi Laut dan pilih bingkai foto di kasir toko bunga.</p>' +
-      '<h3>6. Cuaca dan embun</h3><p>Ketuk Cuaca dan pilih kotamu. Saat hujan, tangkap 6 tetes di tepi laut untuk bonus kelopak dan embun. Pakai embun di Rawat agar air berkurang lebih lambat selama 12 jam.</p>' +
-      '<h3>7. Ekspresi dan suara</h3><p>Ketuk wajah di kanan bawah saat berada di kota atau kamar. Pilih ekspresi untuk ditampilkan ke pasangan. Ekspresi langsung hilang saat kamu melangkah. Atur volume musik, hujan dan efek secara terpisah di Pengaturan.</p>' +
+    '<div class="stack"><h3>Jalan-jalan</h3><p>Ketuk jalan atau lantai untuk berjalan. Geser joystick kiri bawah, atau tekan WASD atau tombol panah. Setiap perpindahan tempat melewati pintu, gerbang, atau jalan setapak tanpa lompatan instan. Di Bukit Liora, pintu kuning menuju rumah pengirim, pintu hati menuju kamar penerima, jalur barat laut ke Pantai Seruni, dan jalan selatan ke Desa Liora. Di Desa Liora, Peta Desa membantu mengarahkan langkah ke tujuan. Tombol E membuka interaksi di dekatmu.</p>' +
+      '<h3>1. Bilah alat & Tas</h3><p>Gunakan bilah alat di bawah layar untuk memegang joran, alat rawat bunga (penerima), atau ikan hasil tangkapan. Ketuk ikon Tas atau dompet koin di kanan atas untuk melihat Kantong dan Buku Pancing pribadimu. Pasangan di tempat yang sama bisa melihat benda yang sedang kamu pegang.</p>' +
+      '<h3>2. Pantai Seruni & Pondok Pancing</h3><p>Di dermaga Pantai Seruni, lempar kail dan tunggu pelampung tenggelam lalu tarik. Tahan layar atau Spasi untuk menjaga ikan di zona hijau hingga penuh. Masuk ke Pondok Pancing di sisi barat pantai untuk menyapa Pak Darmo, menjual ikan di Peti Jual, dan meningkatkan joranmu.</p>' +
+      '<h3>3. Miso, kucing bersama</h3><p>Sapa Miso di teras Pantai Seruni atau di rumah untuk merawatnya. Pegang ikan lalu sapa Miso untuk langsung menyuapinya dengan bonus kenyang dan senang lebih besar.</p>' +
+      '<h3>4. Antar pesanan & kirim bunga</h3><p>Sebagai pengirim, dekati motor di Bukit Liora atau meja pesanan di rumahmu untuk mengantar pesanan. Koin dari kurir dan jual ikan bisa dipakai membeli bunga di Toko Bunga Desa Liora serta meningkatkan joran.</p>' +
+      '<h3>5. Rawat bunga, alat rawat & kenangan</h3><p>Sebagai penerima, buka hadiah di kamar lalu rawat air, tanah, dan cahayanya. Koin hasil jual ikanmu bisa dipakai di kasir Toko Bunga untuk meningkatkan Alat Rawat hingga Embun Liora (membuka Rawat Ringkas dan penyiraman pot anti-tergenang). Saat hujan, kumpulkan kelopak dan embun di sisi timur Pantai Seruni.</p>' +
+      '<h3>6. Ekspresi dan suara</h3><p>Ketuk wajah di kanan bawah untuk menunjukkan ekspresi ke pasangan di tempat yang sama. Atur volume musik, hujan, dan efek di Pengaturan.</p>' +
       textButton('close', 'Mengerti', 'gold') +
       '</div>',
     'menu',
@@ -673,6 +749,9 @@ async function connect(type) {
   else if (type === 'join') toast('Kalian sudah terhubung!')
 }
 function changeRole() {
+  held = null
+  pinnedFish = null
+  beforeCastHeld = null
   clearTimeout(expiry)
   expression = null
   scene = sender() ? 'town' : 'room'
@@ -857,9 +936,7 @@ async function finishRide() {
       '</div><div class="split"><b>Saldo sekarang</b>' +
       money(state.coins) +
       '</div></div>' +
-      (scene === 'florist'
-        ? textButton('close', 'Kembali ke toko', 'gold')
-        : textButton('plaza', 'Ke alun-alun', 'gold')) +
+      textButton('close', 'Selesai', 'gold') +
       textButton('job', 'Antar lagi') +
       '</div>',
   )
@@ -1073,7 +1150,7 @@ function shop() {
     stems.length === 0
       ? 'Pilih bunga'
       : total > state.coins
-        ? 'Kurang ' + (total - state.coins) + ' koin · Antar pesanan'
+        ? 'Kurang ' + (total - state.coins) + ' koin'
         : 'Kirim hadiah'
   const full = draftKind === 0 && stems.length >= maxStems
   const order =
@@ -1137,12 +1214,14 @@ function shop() {
     '<div class="split"><span class="row">Total ' +
     money(total) +
     '</span><button class="btn gold" ' +
-    (!total ? 'disabled' : '') +
-    ' data-act="' +
-    (total > state.coins ? 'job' : 'send') +
-    '">' +
+    (!total || total > state.coins ? 'disabled' : '') +
+    ' data-act="send">' +
     action +
-    '</button></div></div>'
+    '</button></div>' +
+    (total > state.coins
+      ? '<p class="small subtle">Antar pesanan di Bukit Liora atau jual ikan di Pondok Pancing untuk menambah koin.</p>'
+      : '') +
+    '</div>'
   dialog('shop', 'Toko Bunga', '<div class="shop">' + order + bench + '</div>', 'close', 'wide')
   if (stems.length) {
     paint($('.plant'), giftDraft(), { wrap: draftKind === 0 })
@@ -1167,10 +1246,8 @@ async function sendGift() {
     '<div class="stack textcenter"><div>' +
       sprite(4, 98) +
       '</div><p>Bungamu menunggu di kamar pasangan. Waktunya mulai berjalan saat hadiah dibuka.</p>' +
-      (solo()
-        ? textButton('switch', 'Jadi penerima', 'gold')
-        : textButton('visit', 'Lihat kamar', 'gold')) +
-      textButton('plaza', 'Kembali ke alun-alun') +
+      (solo() ? textButton('switch', 'Jadi penerima', 'gold') : '') +
+      textButton('close', 'Kembali ke toko', solo() ? '' : 'gold') +
       '</div>',
   )
 }
@@ -1434,6 +1511,7 @@ function careMenu() {
             : 'Air sebaiknya diganti setiap hari. ') +
           'Cuci vas dan potong sedikit ujung batang. Jauhkan dari panas langsung.') +
       '</p>' +
+      careOptions(g, state.careTool, textButton) +
       textButton(
         'care',
         pot ? tool(3) + 'Cek & siram tanah' : tool(2) + 'Cuci vas & ganti air',
@@ -1576,6 +1654,8 @@ async function act(key, value) {
       'start',
       'plaza',
       'bakery',
+      'strand',
+      'boathouse',
       'hall',
       'florist',
       'cottage',
@@ -1653,17 +1733,18 @@ async function act(key, value) {
       express(0)
       return toast(treats[n][1])
     case 'plaza':
+      if (!canTravel(scene, 'plaza')) return
       scene = 'plaza'
       return close()
     case 'bakery':
     case 'hall':
     case 'florist':
-      if (scene !== 'plaza') return
+      if (!canTravel(scene, key)) return
       scene = key
       if (key === 'florist') chime([784, 1047, 1319])
       return close()
     case 'cottage':
-      if (scene !== 'town') return
+      if (!canTravel(scene, 'cottage')) return
       scene = 'cottage'
       return close()
     case 'board':
@@ -1673,34 +1754,104 @@ async function act(key, value) {
       if (scene === 'cottage') return inbox()
       return
     case 'desk':
+      if (!canTravel(scene, 'desk')) return
       scene = 'desk'
       return close()
     case 'back-room':
+      if (!canTravel(scene, 'room') || scene !== 'desk') return
+      scene = 'room'
+      return close()
     case 'visit':
+      if (!canTravel(scene, 'room') || scene !== 'town') return
       scene = 'room'
       return close()
     case 'town':
+      if (!canTravel(scene, 'town')) return
       scene = 'town'
       return close()
+    case 'boathouse':
+      if (!canTravel(scene, 'boathouse')) return
+      scene = 'boathouse'
+      return close()
+    case 'bag':
+      return openBag(value)
+    case 'slot': {
+      const book = fishingBook(state, role)
+      if (value === 'rod') {
+        hold(held?.kind === 'rod' ? null : { kind: 'rod', tier: book.rod })
+      } else if (value === 'care') {
+        if (sender()) return
+        hold(held?.kind === 'care' ? null : { kind: 'care', tier: state.careTool ?? 0 })
+      } else if (value === 'fish') {
+        const fishId = chosenFish(book.bag, held, pinnedFish)
+        if (fishId === null) return openBag('pocket')
+        hold(held?.kind === 'fish' && held.id === fishId ? null : { kind: 'fish', id: fishId })
+      } else return
+      if (screen === 'bag') return openBag(bagTab)
+      return
+    }
+    case 'offerFish':
+      if (scene === 'boathouse' && screen === 'fishChest') return saleOffer(shoreActivity(), value)
+      return
+    case 'sellFish':
+      if (scene !== 'boathouse' || screen !== 'sale') return
+      await mutate(saleAction(value))
+      inspectBoathouse('fishChest', climate(), dialog, shoreActivity())
+      chime([784, 988])
+      return toast('Ikan terjual. Koin masuk ke dompetmu.')
+    case 'upgradeRod':
+      if (scene !== 'boathouse' || screen !== 'rodRack') return
+      await mutate({ type: 'upgradeRod', scene, tier: n })
+      inspectBoathouse('rodRack', climate(), dialog, shoreActivity())
+      return toast('Joran baru siap dipakai di dermaga.')
+    case 'upgradeCare':
+      if (scene !== 'florist' || sender() || screen !== 'toolShop') return
+      await mutate({ type: 'upgradeCare', scene, tier: n })
+      toolShop(shoreActivity())
+      return toast('Alat baru aktif saat kamu merawat bunga.')
+    case 'darmo':
+    case 'fishChest':
+    case 'rodRack':
+      if (scene === 'boathouse') return inspectBoathouse(key, climate(), dialog, shoreActivity())
+      return
     case 'strand':
-      if (scene !== 'town') return
+      if (!canTravel(scene, 'strand')) return
       scene = 'strand'
       return close()
     case 'fishDock':
       if (scene !== 'strand') return
-      stopFishing = fishing(shoreActivity())
+      if (screen === 'bag' || !atSpot(walking?.position?.p, 'strand', 'fishDock')) {
+        close()
+        return walking?.approach('fishDock')
+      }
+      return castAtDock()
+    case 'holdFish': {
+      if (!['fishing', 'journalFish', 'bag'].includes(screen) || !fishingBook(state, role).bag[n])
+        return
+      const next = held?.kind === 'fish' && held.id === n ? null : { kind: 'fish', id: n }
+      if (screen === 'fishing') endFishing(true)
+      hold(next)
+      if (screen === 'bag') return openBag(bagTab)
+      return close()
+    }
+    case 'feedMenu':
+      if (screen === 'pet' && ['room', 'strand', 'cottage'].includes(scene))
+        return feedMenu(shoreActivity())
       return
-    case 'landFish': {
-      if (screen !== 'fishing' || scene !== 'strand') return
-      if (fishingBook(state, role).total === n) await mutate({ type: 'fish', round: n })
-      if (fishingBook(state, role).total !== n + 1) return journal(shoreActivity())
-      chime([659, 784, 1047])
-      return landing(shoreActivity())
+    case 'feedFish': {
+      if (!['pet', 'feedMenu'].includes(screen) || !['room', 'strand', 'cottage'].includes(scene))
+        return
+      const [turn, fish] = value.split('-').map(Number)
+      await mutate({ type: 'feedFish', scene, turn, fish })
+      chime([659, 784])
+      return petRoom(shoreActivity())
     }
     case 'journalFish':
+      endFishing()
       if (scene === 'strand') return journal(shoreActivity())
-      return
+      return openBag('book')
     case 'pet':
+      if (!['strand', 'room', 'cottage'].includes(scene)) return
       return petRoom(shoreActivity())
     case 'catTask':
       if (screen === 'pet' && Object.hasOwn(care, value)) return playWithCat(shoreActivity(), value)
@@ -1751,8 +1902,7 @@ async function act(key, value) {
     case 'weather':
       return chooseWeather(dialog)
     case 'coast':
-      if (scene !== 'strand') scene = 'town'
-      drawScene()
+      if (scene !== 'strand') return
       return beach(activity())
     case 'collect': {
       if (screen !== 'coast' || sender()) return
@@ -1797,8 +1947,10 @@ async function act(key, value) {
       if (sound) chime()
       return
     case 'job':
+      if (!sender() || !['town', 'cottage'].includes(scene)) return
       return job()
     case 'start':
+      if (!sender() || !['town', 'cottage'].includes(scene)) return
       return startRide()
     case 'pay':
       return finishRide()
@@ -1812,7 +1964,7 @@ async function act(key, value) {
     case 'buds':
       if (scene !== 'florist') return
       if (!sender())
-        return key === 'counter' ? frames(activity()) : browse(key === 'blooms' ? 0 : 2)
+        return key === 'counter' ? toolShop(shoreActivity()) : browse(key === 'blooms' ? 0 : 2)
       if (!stems.length && key !== 'counter') draftKind = key === 'blooms' ? 0 : 1
       return shop()
     case 'format':
@@ -1913,9 +2065,15 @@ async function act(key, value) {
     case 'drain':
       if (!sender()) return startCare(currentGift(), key === 'drain', activity())
       return
+    case 'quickCare':
     case 'savecare':
-      if (screen !== 'ritual' || !['care', 'drain'].includes(value)) return
-      await mutate({ type: value, id: current })
+      if (key === 'quickCare') {
+        if (screen !== 'care' || sender()) return
+        await mutate({ type: 'care', id: current, quick: true })
+      } else {
+        if (screen !== 'ritual' || !['care', 'drain'].includes(value)) return
+        await mutate({ type: value, id: current })
+      }
       drawScene()
       inspect()
       chime([523, 659, 784, 1047])
@@ -1925,7 +2083,9 @@ async function act(key, value) {
           : currentGift().kind === 2
             ? currentGift().water > 90
               ? 'Tanah tergenang. Buka Rawat untuk meniriskan.'
-              : 'Tanah disiram.'
+              : state.careTool === 2
+                ? 'Kelembapan tanah terjaga.'
+                : 'Tanah disiram.'
             : 'Bunga sudah di vas dengan air bersih.',
       )
     case 'dew':
@@ -1991,6 +2151,20 @@ function refresh() {
     if (screen === 'shop') shop()
     if (screen === 'pair' && paired) pairDialog()
     if (screen === 'pet') petRoom(shoreActivity())
+    if (screen === 'feedMenu') feedMenu(shoreActivity())
+    if (screen === 'journalFish') journal(shoreActivity())
+    if (screen === 'bag') openBag(bagTab)
+    if (screen === 'toolShop') toolShop(shoreActivity())
+    if (screen === 'rodRack' || screen === 'fishChest')
+      inspectBoathouse(screen, climate(), dialog, shoreActivity())
+    // A sale on another tab or device must not silently change this quote.
+    if (
+      screen === 'sale' &&
+      $('.sale-item').dataset.stock !== fishingBook(state, role).bag.join(',')
+    ) {
+      inspectBoathouse('fishChest', climate(), dialog, shoreActivity())
+      toast('Isi kantong berubah. Periksa lagi sebelum menjual.')
+    }
   }
 }
 let polling = false,
@@ -2066,7 +2240,7 @@ async function sharePosition(urgent = false) {
     const data = await api({
       type: 'presence',
       token,
-      position: here ? { ...player.position, emote: expression } : null,
+      position: here ? { ...player.position, emote: expression, held } : null,
     })
     visitingToken = here ? token : null
     if (here && player === walking) player.partner(data.partner)
