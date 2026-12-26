@@ -1,6 +1,6 @@
 // Bake the existing Liora score once at build time. All tails wrap around the
 // bar boundary, so looping needs neither JavaScript timers nor a new decoder.
-import { arrangement, scoreStep, makeSample } from '../public/music.js'
+import { arrangement, scoreStep, makeSample, musicPlaces } from '../public/music.js'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -127,18 +127,7 @@ for (let j = 0; j < bell.length; j++) {
 encode('chime', bell)
 encode('drizzle', rain(true))
 encode('shower', rain(false))
-for (const place of [
-  'town',
-  'plaza',
-  'room',
-  'cottage',
-  'shop',
-  'bakery',
-  'hall',
-  'desk',
-  'ride',
-  'coast',
-]) {
+for (const place of musicPlaces) {
   for (const variant of ['day', 'dawn', 'dusk', 'night', 'rain', 'rainnight', 'cloud']) {
     const rain = variant.startsWith('rain')
     const phase = variant.endsWith('night') ? 'night' : rain || variant === 'cloud' ? 'day' : variant

@@ -7,6 +7,7 @@ const locations = [
   ['town', '', 'town', false],
   ['florist', '', 'shop', true],
   ['plaza', '', 'plaza', false],
+  ['boathouse', '', 'boathouse', true],
   ['bakery', '', 'bakery', true],
   ['cottage', '', 'cottage', true],
   ['hall', '', 'hall', true],
