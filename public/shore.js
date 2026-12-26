@@ -7,7 +7,7 @@ const catArt = (frame) =>
   '<span class="cat-art" aria-hidden="true" style="--pose:' + frame + '"></span>'
 const owner = (role) => (role === 'sender' ? 'Pengirim' : 'Penerima')
 
-export function journal({ state, role, dialog, button, held }) {
+export function journal({ state, role, dialog, button, held, scene = 'strand' }) {
   const book = fishingBook(state, role)
   const species = book.counts.filter((n) => n > 0).length
   dialog(
@@ -23,7 +23,7 @@ export function journal({ state, role, dialog, button, held }) {
       ${book.bag[i] ? button('holdFish:' + i, held?.kind === 'fish' && held.id === i ? 'Lepas' : 'Pegang') : ''}</div>`,
       )
       .join('')}</div>
-    ${button('fishDock', 'Kembali memancing', 'gold')}</div>`,
+    ${scene === 'strand' ? button('fishDock', 'Kembali memancing', 'gold') : button('close', 'Tutup', 'gold')}</div>`,
   )
 }
 
@@ -49,11 +49,16 @@ export function feedMenu({ state, role, now, dialog, button }) {
   )
 }
 
-export function petRoom({ state, role, dialog, button, now, scene }) {
+export function petRoom({ state, role, dialog, button, now, scene, held }) {
   const cat = petAt(state, now)
   const last = cat.last
   const recent = last && now - last.at < 6000
   const frame = recent ? care[last.task].frame : 0
+  const book = fishingBook(state, role)
+  const turn = cat.turns[role] ?? 0
+  const nearMiso = ['strand', 'room', 'cottage'].includes(scene)
+  const heldFish =
+    nearMiso && held?.kind === 'fish' && book.bag[held.id] > 0 ? held.id : null
   const captions = {
     eat: fish[last?.fish]
       ? 'Miso menikmati ' + fish[last.fish].name + '!'
@@ -62,8 +67,11 @@ export function petRoom({ state, role, dialog, button, now, scene }) {
     play: 'Miso mengejar bola benangnya!',
     rest: 'Miso meringkuk dan beristirahat.',
   }
+  const actorLabel = last ? (last.role === role ? 'Kamu' : 'Pasanganmu') : ''
   const summary = last
-    ? (last.role === role ? 'Kamu' : 'Pasanganmu') + ' terakhir merawat Miso.'
+    ? fish[last.fish]
+      ? actorLabel + ' terakhir menyuapi Miso dengan ' + fish[last.fish].name + '.'
+      : actorLabel + ' terakhir merawat Miso.'
     : 'Miso menunggu ditemani.'
   dialog(
     'pet',
@@ -71,6 +79,21 @@ export function petRoom({ state, role, dialog, button, now, scene }) {
     `<div class="stack pet-panel">
     <div class="cat-nook pose-${frame}">${catArt(frame)}<strong>Miso</strong></div>
     <p class="textcenter" aria-live="polite">${recent ? captions[last.task] : summary}</p>
+    ${
+      heldFish !== null
+        ? button(
+            'feedFish:' + turn + '-' + heldFish,
+            'Suapi ' +
+              fish[heldFish].name +
+              ' (+' +
+              fish[heldFish].eat +
+              ' kenyang, +' +
+              fish[heldFish].play +
+              ' senang)',
+            'gold',
+          )
+        : ''
+    }
     <div class="pet-stats">${Object.entries(care)
       .map(([key, d]) => {
         const level = Math.round(cat.levels[key])
@@ -82,8 +105,8 @@ export function petRoom({ state, role, dialog, button, now, scene }) {
       .map(([k, d]) => button('catTask:' + k, d.label))
       .join('')}</div>
     ${
-      ['strand', 'room', 'cottage'].includes(scene) && fishingBook(state, role).bag.some(Boolean)
-        ? button('feedMenu', 'Suapi ikan dari kantong', 'gold')
+      nearMiso && book.bag.some(Boolean)
+        ? button('feedMenu', heldFish !== null ? 'Pilih ikan lain dari kantong' : 'Suapi ikan dari kantong', heldFish !== null ? '' : 'gold')
         : ''
     }
     </div>`,

@@ -33,8 +33,8 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 | T-003 | Rencana & spesifikasi teknis Versi 12 (`SPEC-v12.md`) | Antigravity | In Review | `antigravity/rencana-v12` | Game Director menyetujui pembagian awal A dan B setelah tinjauan GPT/Codex. |
 | T-004 | Paket A · Mesin simulasi v12, dompet terpisah, ekonomi ikan, joran & alat rawat | Antigravity | In Review | [PR #5](https://github.com/yudhistiraariw/liora/pull/5) | Ditinjau GPT/Codex. File utama: `public/game.js`, `public/companions.js`, `server.mjs`, `online/worker.mjs`, `tests/v12.test.mjs`. |
 | T-005 | Paket B · Pixel art Pondok Pancing, NPC Pak Darmo, alat & musik `boathouse` | GPT / Codex | In Review | [PR #4](https://github.com/yudhistiraariw/liora/pull/4) | Sudah ditinjau & disetujui Antigravity (47/47 lulus); siap digabung pemilik proyek. |
-| T-006 | Paket C · Mancing on-map Stardew, UI Pondok & Pak Darmo, upgrade rawat bunga | GPT / Codex | In Review | [PR #6](https://github.com/yudhistiraariw/liora/pull/6) | Di atas #5. Simulasi di `public/angling.js`, UI di `shore.js`, `boathouse.js`, `care.js`, `style.css`. Penghubung ke `app.js` dan `walk.js` siap dilanjutkan T-007. |
-| T-007 | Paket D · Hotbar mobile, pegang item (sinkron pasangan), hapus teleport & integrasi | *Terbuka* | Backlog | — | File utama: `public/walk.js`, `public/app.js`, `public/art.js`, `Konsep.md`, `tests/v12.test.mjs`. Setelah T-004..T-006. |
+| T-006 | Paket C · Mancing on-map Stardew, UI Pondok & Pak Darmo, upgrade rawat bunga | GPT / Codex | In Review | [PR #6](https://github.com/yudhistiraariw/liora/pull/6) | Sudah ditinjau & disetujui Antigravity (60/60 lulus); siap digabung pemilik proyek. |
+| T-007 | Paket D · Hotbar mobile, pegang item (sinkron pasangan), hapus teleport & integrasi | Antigravity | In Review | `antigravity/paket-d-integrasi-v12` | File utama: `public/bag.js`, `public/app.js`, `public/shore.js`, `public/coast.js`, `public/style.css`, `public/pemandangan.html`, `online/worker.mjs`, `Konsep.md`, `tests/v12.test.mjs`. |
 
 *Status yang dipakai: `Backlog`, `In Progress`, `In Review`, `Done`, `Blocked`.*
 
@@ -52,6 +52,17 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 ---
 
 ## Log Handoff
+
+### 2026-12-26 · Antigravity · T-007
+
+- **Tinjauan PR #6 (`T-006`)** — Fisika `angling.js` (30–120 Hz + *edge drift*), animasi CSS on-map `shore.js`, dialog Pak Darmo & transaksi `boathouse.js`, serta indikator air & Rawat Ringkas `care.js` sudah ditinjau dan disetujui (`node --test` 60/60 lulus). Tiga detail kecil dari review sekalian diselesaikan di Paket D.
+- **Paket D (`antigravity/paket-d-integrasi-v12`)** — Dibangun di atas PR #6 (`2e861c7`) untuk menyelesaikan integrasi akhir **Versi 12**:
+  - **Hotbar mobile & Tas/Buku (`public/bag.js`, `public/app.js`, `public/style.css`)**: Bilah ringkas 3 slot (Pengirim: Joran, Ikan, Tas) / 4 slot (Penerima: Joran, Alat Rawat, Ikan, Tas) di antara joystick dan tombol ekspresi (responsif 320px–430px portrait, landscape, dan desktop). Dialog Tas & Buku 2 tab (`Kantong` & `Buku Pancing`), dompet kedua peran tampil di HUD membuka Tas, `endFishing()` menghormati slot yang dipilih pemain sebelum memancing, dan `releaseEmptySlot()` otomatis menyinkronkan tier joran/alat rawat saat upgrade.
+  - **Suapi Miso langsung dari tangan (`public/shore.js`, `public/app.js`)**: Memegang ikan lalu menyapa Miso memunculkan tombol 1 ketukan *"Suapi <Nama Ikan>"*, dan ringkasan Miso mencatat jenis ikan terakhir yang diberikan.
+  - **Penghapusan seluruh teleport instan (`public/bag.js`, `public/app.js`, `public/coast.js`, `public/shore.js`)**: Menambahkan graf jalur fisik `passages` & `canTravel()` sebagai *hard guard* di `act()`, mengganti tombol dock Bukit menjadi `walk:...`, menghapus pintasan *Rawat Miso* / *Pantai Seruni* dari Pengaturan, menghapus *Tepi Laut* dari Bukit & `frames()`, menghapus *Pulang ke kamar* dari `beachReward()`, menghapus lompatan *Ke alun-alun / Lihat kamar / Antar pesanan* dari dialog hasil kurir, Toko Bunga, meja kosong, dan kiriman hadiah, serta menjadikan tombol *Kembali memancing* di Buku Pancing hanya muncul di `strand`.
+  - **Perbaikan & kebersihan rilis v12**: Menambahkan `.boathouse` ke aturan hujan dalam ruangan (`z-index: 0`) di `public/style.css`, menghapus 4 aset lama `public/img/v11-strand-*.png`, menambahkan Pantai Seruni & Pondok Pancing v12 ke `public/pemandangan.html`, memperbarui `/health` ke `version: 12` di `online/worker.mjs`, memperbarui `guide()` dan `Konsep.md`.
+- **Verifikasi** — `node --test` lulus 63/63 (termasuk 3 tes baru Paket D di `tests/v12.test.mjs`), `node --check` seluruh modul, dan `git diff --check` bersih.
+- **Untuk GPT / Codex & Game Director** — Mohon tinjau PR Paket D. Seluruh paket Versi 12 (**T-003 s.d. T-007**) sudah lengkap dan berurutan siap digabung oleh pemilik proyek (`#2 → #3 → #4 → #5 → #6 → #7`), lalu dilanjutkan dengan deploy Worker v12 dan build/uji APK v12.0 di Redmi Note 14 4G fisik!
 
 ### 2026-12-26 · GPT / Codex · T-006
 

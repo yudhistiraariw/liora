@@ -10,7 +10,7 @@ export function frames({ dialog, state, button }) {
     'Bingkai bunga',
     `<div class="stack textcenter">
   <div class="center inset">${tool(4, 42)} ${total} kelopak ${tool(5, 32)} ${state.dew || 0}/5 embun</div>
-  <p class="small">Pilih bingkai untuk foto berikutnya. Kumpulkan kelopak di tepi laut untuk membuka motif baru.</p>
+  <p class="small">Pilih bingkai untuk foto berikutnya. Kumpulkan kelopak di sisi timur Pantai Seruni untuk membuka motif baru.</p>
   <div class="frame-grid">${frameNames
     .map(
       (
@@ -21,7 +21,7 @@ export function frames({ dialog, state, button }) {
    <b>${name}</b><small>${frameCosts[i] > total ? 'Butuh ' + (frameCosts[i] - total) + ' lagi' : i === (state.frame || 0) ? 'Terpasang' : 'Pakai'}</small></button>`,
     )
     .join('')}</div>
-  ${button('coast', 'Ke tepi laut', 'gold')}</div>`,
+  ${button('close', 'Kembali', 'gold')}</div>`,
   )
   const samples = document.querySelectorAll('.frame-grid canvas')
   Promise.all([loadPlants(), loadPicture('v6-desk-day').decode()])
@@ -204,7 +204,7 @@ export function beachReward({ dialog, state, button }, rain, bonus) {
   <h2>+${rain ? 12 : 6} kelopak${bonus ? ' · +1 embun' : ''}</h2>
   <p>${rain ? (bonus ? 'Buka Rawat di kamar dan gunakan embun untuk mengurangi penguapan selama 12 jam.' : 'Persediaan embun penuh. Gunakan embun di menu Rawat.') : 'Kelopakmu bisa membuka bingkai foto baru.'}</p>
   <div class="inset center">${tool(4, 38)} ${state.petals} kelopak ${tool(5, 32)} ${state.dew || 0}/5 embun</div>
-  ${button('frames', 'Lihat bingkai', 'gold')}${button('coast', 'Main lagi')}${button('visit', 'Pulang ke kamar')}
+  ${button('frames', 'Lihat bingkai', 'gold')}${button('coast', 'Main lagi')}${button('close', 'Kembali ke pantai')}
   </div>`,
   )
 }

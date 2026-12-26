@@ -1,8 +1,19 @@
 # Liora · Bunga untukmu
 
-Catatan desain game HP untuk pasangan LDR · Tahap 11
+Catatan desain game HP untuk pasangan LDR · Tahap 12
 
 Liora adalah nama kerja untuk kota kecil fiksi dan prototipe ini. Pengirim memilih bunga untuk menyampaikan perasaan. Penerima merawat hadiah dalam waktu nyata. Perawatan yang baik bisa memperpanjang kesegaran bunga. Bunga juga bisa menua secara alami. Kapan melepaskan atau menyimpan tangkai menjadi keputusan penerima.
+
+## Versi 12 · Pondok Pancing Seruni, Alat dan Perjalanan Tanpa Lompat
+
+*(Status rilis: kode web, server dan build uji Android selesai di cabang pengembangan; tautan unduhan APK resmi v12.0 dan pembaruan server produksi akan menggantikan tautan v11.0 setelah digabung dan dirilis pemilik proyek.)*
+
+- **Perjalanan tanpa teleport instan.** Seluruh perpindahan antarlokasi kini mengikuti pintu, gerbang dan jalan setapak secara fisik (termasuk menghapus pintasan langsung ke Miso, Pantai, Tepi Laut, kurir dari saldo koin/toko bunga, serta lompatan pasca-aksi). Ketuk tujuan dan **Peta Desa** tetap membantu mengarahkan langkah secara otomatis tanpa melompat lokasi.
+- **Bilah alat (Hotbar), Tas & karakter memegang benda.** Bilah ringkas di bawah layar memungkinkan pemain memegang joran, alat rawat bunga (khusus penerima), atau ikan dari kantong langsung di tangan karakter — dan pasangan di tempat yang sama dapat melihat benda yang sedang dipegang lewat sinkronisasi `presence.held`. Ketuk ikon Tas atau dompet koin di kanan atas untuk membuka **Kantong** (stok ikan & alat aktif) serta **Buku Pancing** (rekor abadi 6 spesies).
+- **Memancing on-map & tiga tingkat joran.** Memancing di dermaga Pantai Seruni kini berlangsung langsung di atas pemandangan laut dengan tabung vertikal orisinal Liora (tahan layar atau Spasi untuk menaikkan zona hijau, lepas untuk turun) memakai enam pola gerak ikan yang konsisten pada 30–120 Hz. Tiga tingkat joran (**Joran Bambu**, **Joran Kayu Halus** 40 koin, **Joran Bintang Seruni** 95 koin) memperlebar zona hijau, menghaluskan pantulan, memperlambat turunnya progres, dan meningkatkan peluang ikan langka.
+- **Pondok Pancing Seruni & Pak Darmo.** Bangunan kayu pesisir baru di barat Pantai Seruni dapat dimasuki seperti Toko Bunga dan Toko Roti (empat suasana cuaca, 16 panel kaca jendela, dan tema musik harpa 76 BPM orisinal — 77 variasi musik + 3 efek di Android). Di dalamnya ada **Pak Darmo** (NPC pertama Liora yang mengenali ikan di tangan, cuaca, joran, dan waktu), **Peti Jual Ikan**, serta **Rak Joran**.
+- **Dompet terpisah & peningkatan Alat Rawat Bunga.** Hasil jual ikan masuk ke dompet masing-masing peran (`coins` pengirim dan `receiverCoins` privat milik penerima). Pengirim dapat memakainya untuk membeli bunga maupun meningkatkan joran; penerima dapat memakainya di kasir **Toko Bunga** untuk meningkatkan **Alat Rawat Bunga** hingga tiga tingkat (**Sederhana**, **Tembaga** 45 koin — gerakan ritual lebih cepat & indikator batas aman air pot, dan **Embun Liora** 110 koin — membuka **Rawat Ringkas** satu ketukan untuk bunga yang sudah lepas bungkus serta penyiraman pot anti-tergenang) sekaligus memperlambat penguapan dan kekeruhan air tanpa menghilangkan penuaan alami.
+- **Ikan segar untuk Miso.** Pegang ikan lalu sapa Miso di teras Pantai Seruni atau di rumah untuk langsung menyuapinya dengan bonus kenyang dan senang lebih besar, sementara rekor di Buku Pancing tetap utuh.
 
 ## Versi 11 · Pantai Seruni
 

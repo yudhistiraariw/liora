@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import worker from '../online/worker.mjs'
 import {
   apply,
@@ -14,6 +14,8 @@ import {
   projectState,
 } from '../public/game.js'
 import { chooseFish, fish, fishingBook, petAt, rods, rollFish } from '../public/companions.js'
+import { bagDialog, canTravel, chosenFish, hotbarSlots, passages, renderHotbar } from '../public/bag.js'
+import { journal, petRoom } from '../public/shore.js'
 
 function workerFixture(t) {
   const db = new DatabaseSync(':memory:')
@@ -408,4 +410,112 @@ test('v12 · Server menyaring data privat penerima termasuk careTier dan memvali
   assert.equal(projected.gifts[0].careTier, undefined)
   assert.equal(projected.anglers.receiver, undefined)
   assert.ok(projected.gifts[0].water < 96)
+})
+
+test('v12 · Hotbar menampilkan slot alat per peran, jumlah stok ikan dan status pegang aktif', () => {
+  const state = emptyGame()
+  state.careTool = 2
+  apply(state, 'sender', { type: 'fish', round: 0, fish: 2, scene: 'strand' })
+  apply(state, 'sender', { type: 'fish', round: 1, fish: 2, scene: 'strand' })
+  apply(state, 'receiver', { type: 'fish', round: 0, fish: 5, scene: 'strand' })
+
+  assert.equal(chosenFish([0, 0, 2, 0, 0, 0], null, null), 2)
+  assert.equal(chosenFish([0, 1, 2, 0, 0, 0], null, 1), 1)
+  assert.equal(chosenFish([0, 1, 2, 0, 0, 0], { kind: 'fish', id: 2 }, 1), 2)
+  assert.equal(chosenFish([0, 0, 0, 0, 0, 0], null, 2), null)
+
+  // Pengirim: 3 slot (joran, ikan, tas); Penerima: 4 slot (joran, alat rawat, ikan, tas).
+  const senderSlots = hotbarSlots({ state, role: 'sender', held: { kind: 'fish', id: 2 } })
+  assert.deepEqual(
+    senderSlots.map((s) => s.key),
+    ['rod', 'fish', 'bag'],
+  )
+  assert.equal(senderSlots[1].active, true)
+  assert.equal(senderSlots[1].count, 2)
+
+  const receiverSlots = hotbarSlots({ state, role: 'receiver', held: { kind: 'care', tier: 2 } })
+  assert.deepEqual(
+    receiverSlots.map((s) => s.key),
+    ['rod', 'care', 'fish', 'bag'],
+  )
+  assert.equal(receiverSlots[1].active, true)
+  assert.match(renderHotbar({ state, role: 'receiver', held: { kind: 'care', tier: 2 } }), /data-act="slot:care"/)
+  assert.match(renderHotbar({ state, role: 'receiver', held: null }), /data-act="bag:pocket"/)
+})
+
+test('v12 · Dialog Tas & Buku serta petRoom sadar lokasi, bebas teleport dan mendukung suapi ikan di tangan', () => {
+  const state = emptyGame()
+  state.receiverCoins = 42
+  apply(state, 'receiver', { type: 'fish', round: 0, fish: 5, scene: 'strand' })
+
+  const ui = {
+    state,
+    role: 'receiver',
+    now: 50000,
+    held: { kind: 'fish', id: 5 },
+    scene: 'plaza',
+    button: (key, label) => '<button data-act="' + key + '">' + label + '</button>',
+    chip: (key, label) => '<button data-act="' + key + '">' + label + '</button>',
+    dialog: (id, title, html) => {
+      ui.id = id
+      ui.html = html
+    },
+  }
+
+  // Di Desa (bukan pantai), Buku Pancing tidak menampilkan tombol kembali memancing (no teleport).
+  bagDialog({ ...ui, tab: 'pocket' })
+  assert.match(ui.html, /42 koin/)
+  assert.match(ui.html, /Koi Bintang ×1/)
+  assert.match(ui.html, /holdFish:5">Lepas/)
+
+  bagDialog({ ...ui, tab: 'book' })
+  assert.doesNotMatch(ui.html, /data-act="fishDock"/)
+  journal(ui)
+  assert.doesNotMatch(ui.html, /data-act="fishDock"/)
+
+  // Di Pantai Seruni, tombol kembali memancing muncul kembali.
+  bagDialog({ ...ui, scene: 'strand', tab: 'book' })
+  assert.match(ui.html, /data-act="fishDock"/)
+
+  // Di dekat Miso sambil memegang ikan, tombol langsung suapi ikan muncul.
+  petRoom({ ...ui, scene: 'strand' })
+  assert.match(ui.html, /data-act="feedFish:0-5">Suapi Koi Bintang/)
+  apply(state, 'receiver', { type: 'feedFish', scene: 'strand', turn: 0, fish: 5 }, ui.now)
+  petRoom({ ...ui, scene: 'strand', held: null, now: ui.now + 20000 })
+  assert.match(ui.html, /Koi Bintang/)
+})
+
+test('v12 · Graf perpindahan fisik simetris dua arah dan melarang seluruh teleport lintas lokasi', () => {
+  for (const [from, targets] of Object.entries(passages)) {
+    for (const to of targets) {
+      assert.equal(canTravel(from, to), true, from + ' -> ' + to)
+      assert.equal(canTravel(to, from), true, to + ' -> ' + from)
+    }
+  }
+  for (const [from, to] of [
+    ['florist', 'room'],
+    ['desk', 'plaza'],
+    ['room', 'strand'],
+    ['town', 'boathouse'],
+    ['boathouse', 'town'],
+    ['bakery', 'town'],
+  ]) {
+    assert.equal(canTravel(from, to), false, 'Teleport harus ditolak: ' + from + ' -> ' + to)
+  }
+
+  // Audit sumber kode: tidak ada pintasan Rawat Miso di Pengaturan, hujan pondok di z-index 0, aset v11-strand lama dibersihkan.
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8')
+  const coast = readFileSync(new URL('../public/coast.js', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8')
+  assert.doesNotMatch(app, /textButton\('pet', 'Rawat Miso'\)/)
+  assert.doesNotMatch(app, /textButton\('strand', 'Pantai Seruni'\)/)
+  assert.doesNotMatch(coast, /button\('visit', 'Pulang ke kamar'\)/)
+  assert.doesNotMatch(coast, /button\('coast', 'Ke tepi laut'/)
+  assert.match(css, /\.boathouse\)\s+\.downpour/)
+  for (const mode of ['day', 'night', 'rain', 'storm']) {
+    assert.equal(
+      existsSync(new URL('../public/img/v11-strand-' + mode + '.png', import.meta.url)),
+      false,
+    )
+  }
 })
