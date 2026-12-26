@@ -126,7 +126,19 @@ function actor(role, p, partner = false) {
     phase = 0,
     last = '',
     emotion = null
-  let drawnX, drawnY
+  let drawnX, drawnY, item, itemKey
+  function hold(held) {
+    const next = held ? held.kind + (held.id ?? held.tier) : ''
+    if (itemKey === next) return
+    itemKey = next
+    item?.remove()
+    if (!held) return
+    item = document.createElement('span')
+    item.className = 'held-item ' + { fish: 'fish-art', rod: 'rod-art', care: 'can-art' }[held.kind]
+    item.setAttribute('aria-hidden', 'true')
+    item.style.setProperty(held.kind === 'fish' ? '--fish' : '--tier', held.id ?? held.tier)
+    el.append(item)
+  }
   const blinkOffset = role === 'sender' ? 0 : 1540
   function express(value) {
     const index = validMood(value) ? value : null
@@ -155,6 +167,7 @@ function actor(role, p, partner = false) {
     if (key !== last) {
       body.style.backgroundPosition = col * 20 + '% ' + row * 25 + '%'
       body.classList.toggle('express', row === 4)
+      el.dataset.look = row
       last = key
     }
     if (drawnX !== p[0] || drawnY !== p[1]) {
@@ -166,6 +179,7 @@ function actor(role, p, partner = false) {
   locate(p, 0)
   return {
     el,
+    hold,
     locate,
     get pos() {
       return p
@@ -252,7 +266,7 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
   const buttons = spots[scene]
     .filter((s) => role !== 'receiver' || s[0] !== 'job')
     .map(([action, label, x, y, tx, ty, w, h, marker]) => {
-      if (role === 'receiver' && action === 'counter') label = 'Pilih bingkai bunga'
+      if (role === 'receiver' && action === 'counter') label = 'Pilih alat rawat atau bingkai'
       if (role === 'receiver' && action === 'journal') label = 'Buku hadiah'
       if (role === 'receiver' && action === 'visit') label = 'Pulang ke kamar'
       const el = document.createElement('button')
@@ -456,6 +470,11 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
   return {
     map,
     reset,
+    hold: local.hold,
+    faceSea() {
+      local.face([2, false])
+      local.locate(p, 0)
+    },
     approach(action) {
       const destination = buttons.find((b) => b.action === action)
       if (destination) go(destination.goal, action)
@@ -478,6 +497,7 @@ export function walk(root, scene, role, night, trigger, onWalk, from) {
         peer = actor(role === 'sender' ? 'receiver' : 'sender', data.p, true)
         map.append(peer.el)
       }
+      peer?.hold(data?.held)
     },
     destroy() {
       controller.abort()
