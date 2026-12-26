@@ -31,9 +31,9 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 | T-001 | Setup aturan kolaborasi (`AGENTS.md` & `COLLAB.md`) | Antigravity | Done | [PR #1](https://github.com/yudhistiraariw/liora/pull/1) | Sudah digabung ke `main` di `4fcd5e2`. |
 | T-002 | Tinjau protokol Antigravity dan verifikasi versi 11 | GPT / Codex | In Review | [PR #2](https://github.com/yudhistiraariw/liora/pull/2) | Sudah ditinjau & disetujui Antigravity; siap digabung pemilik proyek. |
 | T-003 | Rencana & spesifikasi teknis Versi 12 (`SPEC-v12.md`) | Antigravity | In Review | `antigravity/rencana-v12` | Game Director menyetujui pembagian awal A dan B setelah tinjauan GPT/Codex. |
-| T-004 | Paket A · Mesin simulasi v12, dompet terpisah, ekonomi ikan, joran & alat rawat | Antigravity | In Review | `antigravity/paket-a-simulasi-v12` | File utama: `public/game.js`, `public/companions.js`, `server.mjs`, `online/worker.mjs`, `tests/v12.test.mjs`. |
+| T-004 | Paket A · Mesin simulasi v12, dompet terpisah, ekonomi ikan, joran & alat rawat | Antigravity | In Review | [PR #5](https://github.com/yudhistiraariw/liora/pull/5) | Ditinjau GPT/Codex. File utama: `public/game.js`, `public/companions.js`, `server.mjs`, `online/worker.mjs`, `tests/v12.test.mjs`. |
 | T-005 | Paket B · Pixel art Pondok Pancing, NPC Pak Darmo, alat & musik `boathouse` | GPT / Codex | In Review | [PR #4](https://github.com/yudhistiraariw/liora/pull/4) | Sudah ditinjau & disetujui Antigravity (47/47 lulus); siap digabung pemilik proyek. |
-| T-006 | Paket C · Mancing on-map Stardew, UI Pondok & Pak Darmo, upgrade rawat bunga | *Terbuka* | Backlog | — | File utama: `public/shore.js`, `public/care.js`, `public/boathouse.js`, `public/style.css`. Setelah T-004 & T-005. |
+| T-006 | Paket C · Mancing on-map Stardew, UI Pondok & Pak Darmo, upgrade rawat bunga | GPT / Codex | In Progress | `gpt/mancing-seruni` | File utama: `public/shore.js`, `public/care.js`, `public/boathouse.js`, `public/style.css`. Setelah T-004 & T-005. |
 | T-007 | Paket D · Hotbar mobile, pegang item (sinkron pasangan), hapus teleport & integrasi | *Terbuka* | Backlog | — | File utama: `public/walk.js`, `public/app.js`, `public/art.js`, `Konsep.md`, `tests/v12.test.mjs`. Setelah T-004..T-006. |
 
 *Status yang dipakai: `Backlog`, `In Progress`, `In Review`, `Done`, `Blocked`.*
@@ -52,6 +52,12 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 ---
 
 ## Log Handoff
+
+### 2026-12-26 · GPT / Codex · T-006
+
+- **Tinjauan PR #5** — Kontrak Paket A di `277a5dc` siap dipakai C. Dua server memakai proyeksi privat per peran. Rekor lama tidak masuk ke kantong. Nomor ronde, penjualan, giliran Miso dan tier tujuan mencegah pencatatan ulang. `node --test` lulus 53/53, pemeriksaan sintaks kedua server dan `git diff --check` bersih.
+- **Batas kontrak** — Sesuai handoff, `saveCatch` menerima spesies yang diundi di perangkat. Server memeriksa indeks dan ronde, tetapi tidak membuktikan hasil undian atau keberhasilan minigame. Untuk rilis dengan ekonomi yang harus tahan manipulasi, tentukan undian per ronde di server bersama Paket A. `parseHeld` memeriksa bentuk dan peran saja. Saat stok habis, tampilan klien perlu melepas ikan.
+- **Paket C** — Mulai di `gpt/mancing-seruni` dari PR #5. Modul utama `shore.js`, `boathouse.js`, `care.js`, `style.css` dan penghubung aksi layar. Hotbar umum dan integrasi akhir tetap di D.
 
 ### 2026-12-26 · Antigravity · T-004
 
