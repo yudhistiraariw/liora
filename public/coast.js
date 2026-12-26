@@ -59,7 +59,7 @@ export function beach({ dialog, state, button, chime, receiver, perform }) {
         ? `<p>${rain ? 'Tampung 6 tetes hujan' : 'Kumpulkan 6 kelopak'}. Geser keranjang atau ketuk langsung ${rain ? 'tetesnya' : 'kelopaknya'}.</p>
     <p class="small">${rain ? 'Hadiah hujan · 12 kelopak dan 1 embun untuk mengurangi penguapan selama 12 jam.' : 'Kumpulkan kelopak untuk menghias foto. Saat hujan, dapatkan dua kali lipat dan embun.'}</p>
     ${button('frames', tool(4, 33) + (state.petals || 0) + ' kelopak · Bingkai')}`
-        : '<p>Pemandangan dari dermaga Liora.</p>' + button('close', 'Kembali ke kota', 'gold')
+        : '<p>Pemandangan dari dermaga Liora.</p>' + button('close', 'Kembali ke pantai', 'gold')
     }
     </div></div>`,
     'close',

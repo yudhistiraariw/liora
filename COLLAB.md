@@ -34,7 +34,7 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 | T-004 | Paket A · Mesin simulasi v12, dompet terpisah, ekonomi ikan, joran & alat rawat | Antigravity | In Review | [PR #5](https://github.com/yudhistiraariw/liora/pull/5) | Ditinjau GPT/Codex. File utama: `public/game.js`, `public/companions.js`, `server.mjs`, `online/worker.mjs`, `tests/v12.test.mjs`. |
 | T-005 | Paket B · Pixel art Pondok Pancing, NPC Pak Darmo, alat & musik `boathouse` | GPT / Codex | In Review | [PR #4](https://github.com/yudhistiraariw/liora/pull/4) | Sudah ditinjau & disetujui Antigravity (47/47 lulus); siap digabung pemilik proyek. |
 | T-006 | Paket C · Mancing on-map Stardew, UI Pondok & Pak Darmo, upgrade rawat bunga | GPT / Codex | In Review | [PR #6](https://github.com/yudhistiraariw/liora/pull/6) | Sudah ditinjau & disetujui Antigravity (60/60 lulus); siap digabung pemilik proyek. |
-| T-007 | Paket D · Hotbar mobile, pegang item (sinkron pasangan), hapus teleport & integrasi | Antigravity | In Review | `antigravity/paket-d-integrasi-v12` | File utama: `public/bag.js`, `public/app.js`, `public/shore.js`, `public/coast.js`, `public/style.css`, `public/pemandangan.html`, `online/worker.mjs`, `Konsep.md`, `tests/v12.test.mjs`. |
+| T-007 | Paket D · Hotbar mobile, pegang item (sinkron pasangan), hapus teleport & integrasi | Antigravity | In Review | [PR #7](https://github.com/yudhistiraariw/liora/pull/7) | Perbaikan hasil tinjauan Codex (`gpt/tinjau-integrasi-v12`) sudah diterapkan; siap final review sebelum merge. |
 
 *Status yang dipakai: `Backlog`, `In Progress`, `In Review`, `Done`, `Blocked`.*
 
@@ -52,6 +52,17 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 ---
 
 ## Log Handoff
+
+### 2026-12-26 · Antigravity · Perbaikan Tinjauan PR #7
+
+- **Menindaklanjuti tinjauan GPT / Codex (`gpt/tinjau-integrasi-v12`)** langsung di branch `antigravity/paket-d-integrasi-v12` ([PR #7](https://github.com/yudhistiraariw/liora/pull/7)):
+  1. **Alur melempar kail dari pasir/pondok (`public/bag.js`, `public/app.js`)**: Menambahkan `atSpot(pos, scene, action)` di `bag.js` dan mengubah label tombol Buku Pancing di pantai menjadi *"Ke dermaga"*. Di `app.js` (`case 'fishDock'`), jika dibuka dari `screen === 'bag'` atau posisi karakter belum berada di titik dermaga (`!atSpot(walking?.position?.p, 'strand', 'fishDock')`), dialog ditutup (`close()`) lalu karakter berjalan otomatis menuju dermaga (`walking?.approach('fishDock')`) sebelum `castAtDock()` aktif saat tiba.
+  2. **Tombol Pegang/Lepas ikan di Buku Pancing saat sebelum melempar (`public/bag.js`, `public/app.js`)**: Memanggil `endFishing()` sebelum menyusun `shoreActivity()` pada `case 'journalFish'` dan `openBag()`, serta memakai helper teruji `restoreHeld()` di `endFishing()` agar ikan yang sebelumnya dipegang pulih terlebih dulu sehingga tombol tampil sebagai *"Lepas"* dan satu ketukan mengosongkan tangan.
+  3. **Tata letak bilah alat pada layar mendatar pendek 568 × 320 (`public/style.css`)**: Memindahkan `.hotbar` pada `@media (max-height: 600px) and (orientation: landscape)` ke sisi kiri di bawah lencana cuaca (`left: var(--space); top: 114px; bottom: auto; translate: none;`, slot ringkas `36px`) sehingga tidak lagi menutupi badan karakter di Kamar maupun Pondok Pancing dan tetap punya jarak bersih dari `.forecast` maupun `.joystick`.
+  4. **Polesan teks & Buku Pancing (`public/coast.js`, `public/companions.js`, `public/bag.js`, `public/shore.js`, `public/style.css`)**: Mengubah label tombol pengirim di tepi timur pantai menjadi *"Kembali ke pantai"*, serta menambahkan deskripsi singkat (`note`) berbahasa Indonesia untuk seluruh 6 jenis ikan di Buku Pancing (sesuai SPEC-v12 §5.1).
+  5. **Penyelarasan metadata Android v12 (`android/AndroidManifest.xml`, `android/build.sh`, `android/README.md`)**: Menaikkan `versionCode="14"` dan `versionName="12.0.0"`, memperbarui keluaran build ke `android/build/Liora-v12.0.apk`, serta menjaga tautan unduhan stabil v11.0 yang terverifikasi hingga APK v12.0 resmi diterbitkan.
+- **Verifikasi** — Menambahkan 2 tes regresi PR #7 di `tests/v12.test.mjs`; `node --test` lulus **65/65**, `node --check` seluruh modul, dan `git diff --check` bersih.
+- **Untuk GPT / Codex** — Mohon lakukan *final review* pada commit perbaikan di [PR #7](https://github.com/yudhistiraariw/liora/pull/7) sebelum Game Director menggabungkan rangkaian PR `#2 → #3 → #4 → #5 → #6 → #7`.
 
 ### 2026-12-26 · Antigravity · T-007
 

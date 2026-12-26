@@ -1,4 +1,4 @@
-import { bagDialog, canTravel, chosenFish, renderHotbar } from './bag.js'
+import { atSpot, bagDialog, canTravel, chosenFish, renderHotbar, restoreHeld } from './bag.js'
 import { inspectBoathouse, saleAction, saleOffer, toolShop } from './boathouse.js'
 import { fishing, journal, feedMenu, petRoom, playWithCat } from './shore.js'
 import { care, fishingBook, petAt } from './companions.js'
@@ -265,6 +265,7 @@ const shoreActivity = () => ({
   chime,
 })
 function openBag(tab = bagTab) {
+  endFishing()
   bagTab = tab === 'book' ? 'book' : 'pocket'
   return bagDialog({ ...shoreActivity(), tab: bagTab })
 }
@@ -276,15 +277,7 @@ function endFishing(keepHeld = false) {
   const restore = beforeCastHeld
   beforeCastHeld = null
   if (!keepHeld && held?.kind === 'rod') {
-    if (restore?.kind === 'rod') {
-      hold({ kind: 'rod', tier: fishingBook(state, role).rod }, false)
-    } else if (restore?.kind === 'fish' && fishingBook(state, role).bag[restore.id]) {
-      hold(restore, false)
-    } else if (restore?.kind === 'care' && role === 'receiver') {
-      hold({ kind: 'care', tier: state.careTool ?? 0 }, false)
-    } else {
-      hold(null, false)
-    }
+    hold(restoreHeld(restore, state, role), false)
   }
 }
 async function saveFish(action) {
@@ -1827,6 +1820,10 @@ async function act(key, value) {
       return close()
     case 'fishDock':
       if (scene !== 'strand') return
+      if (screen === 'bag' || !atSpot(walking?.position?.p, 'strand', 'fishDock')) {
+        close()
+        return walking?.approach('fishDock')
+      }
       return castAtDock()
     case 'holdFish': {
       if (!['fishing', 'journalFish', 'bag'].includes(screen) || !fishingBook(state, role).bag[n])
@@ -1850,6 +1847,7 @@ async function act(key, value) {
       return petRoom(shoreActivity())
     }
     case 'journalFish':
+      endFishing()
       if (scene === 'strand') return journal(shoreActivity())
       return openBag('book')
     case 'pet':

@@ -20,6 +20,7 @@ export function journal({ state, role, dialog, button, held, scene = 'strand' })
         (f, i) => `<div class="fish-entry ${book.counts[i] ? '' : 'undiscovered'}">
       ${fishArt(i)}<b>${f.name}</b><small>${f.rarity} · Rekor ${book.counts[i]}</small>
       <small>Kantong ${book.bag[i]} · ${f.price} koin/ekor</small>
+      <small class="fish-note">${book.counts[i] ? f.note : 'Belum tertangkap di dermaga.'}</small>
       ${book.bag[i] ? button('holdFish:' + i, held?.kind === 'fish' && held.id === i ? 'Lepas' : 'Pegang') : ''}</div>`,
       )
       .join('')}</div>

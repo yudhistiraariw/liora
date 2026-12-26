@@ -3339,18 +3339,28 @@ button.count-row:hover,
     height: 28px;
   }
 }
+.fish-note {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.2;
+}
 @media (max-height: 600px) and (orientation: landscape) {
   .hotbar {
-    bottom: 66px;
-    gap: 4px;
-    padding: 3px 5px;
+    left: var(--space);
+    top: 114px;
+    bottom: auto;
+    translate: none;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 11px;
   }
   .slot-btn {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
   }
   .slot-btn :is(.rod-art, .can-art, .fish-art) {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
   }
 }

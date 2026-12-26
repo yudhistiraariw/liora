@@ -1,5 +1,6 @@
 import { fish, fishingBook, rods } from './companions.js'
 import { careTools, coinsOf } from './game.js'
+import { spots } from './layout.js'
 import { fishArt } from './shore.js'
 import { bagSummary } from './boathouse.js'
 
@@ -20,6 +21,22 @@ export const passages = {
 }
 
 export const canTravel = (from, to) => !!passages[from]?.includes(to)
+
+export function atSpot(pos, scene, action, limit = 44) {
+  const spot = spots[scene]?.find(([key]) => key === action)
+  if (!spot || !Array.isArray(pos) || pos.length !== 2) return false
+  return Math.hypot(pos[0] - spot[4], pos[1] - spot[5]) <= limit
+}
+
+export function restoreHeld(previous, state, role) {
+  if (!previous) return null
+  const book = fishingBook(state, role)
+  if (previous.kind === 'rod') return { kind: 'rod', tier: book.rod }
+  if (previous.kind === 'fish' && book.bag[previous.id] > 0) return { kind: 'fish', id: previous.id }
+  if (previous.kind === 'care' && role === 'receiver')
+    return { kind: 'care', tier: state.careTool ?? 0 }
+  return null
+}
 
 export function chosenFish(bag, held, pinned = null) {
   if (held?.kind === 'fish' && bag[held.id] > 0) return held.id
@@ -122,6 +139,7 @@ export function bagDialog({
         (f, i) => `<div class="fish-entry ${book.counts[i] ? '' : 'undiscovered'}">
       ${fishArt(i)}<b>${f.name}</b><small>${f.rarity} · Rekor ${book.counts[i]}</small>
       <small>Kantong ${book.bag[i]} · ${f.price} koin/ekor</small>
+      <small class="fish-note">${book.counts[i] ? f.note : 'Belum tertangkap di dermaga.'}</small>
       ${
         book.bag[i]
           ? button('holdFish:' + i, held?.kind === 'fish' && held.id === i ? 'Lepas' : 'Pegang')
@@ -131,7 +149,7 @@ export function bagDialog({
       .join('')
     const footer =
       scene === 'strand'
-        ? button('fishDock', 'Kembali memancing', 'gold')
+        ? button('fishDock', 'Ke dermaga', 'gold')
         : button('close', 'Tutup', 'gold')
     return dialog(
       'bag',

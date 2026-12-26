@@ -14,7 +14,17 @@ import {
   projectState,
 } from '../public/game.js'
 import { chooseFish, fish, fishingBook, petAt, rods, rollFish } from '../public/companions.js'
-import { bagDialog, canTravel, chosenFish, hotbarSlots, passages, renderHotbar } from '../public/bag.js'
+import {
+  atSpot,
+  bagDialog,
+  canTravel,
+  chosenFish,
+  hotbarSlots,
+  passages,
+  renderHotbar,
+  restoreHeld,
+} from '../public/bag.js'
+import { arrival, spots } from '../public/layout.js'
 import { journal, petRoom } from '../public/shore.js'
 
 function workerFixture(t) {
@@ -518,4 +528,103 @@ test('v12 · Graf perpindahan fisik simetris dua arah dan melarang seluruh telep
       false,
     )
   }
+})
+
+test('v12 · Regresi PR #7: melempar dari pasir/pondok wajib jalan ke dermaga dan Buku Pancing pulihkan pegangan', () => {
+  const state = emptyGame()
+  state.careTool = 2
+  apply(state, 'sender', { type: 'fish', round: 0, fish: 2, scene: 'strand' })
+  apply(state, 'receiver', { type: 'fish', round: 0, fish: 5, scene: 'strand' })
+
+  // Bug 1: Posisi tiba dari Bukit maupun Pondok jauh dari titik dermaga; hanya titik dermaga yang valid.
+  for (const from of ['town', 'boathouse']) {
+    for (const role of ['sender', 'receiver']) {
+      assert.equal(
+        atSpot(arrival('strand', from, role), 'strand', 'fishDock'),
+        false,
+        from + ':' + role,
+      )
+    }
+  }
+  const dock = spots.strand.find(([k]) => k === 'fishDock')
+  assert.equal(atSpot([dock[4], dock[5]], 'strand', 'fishDock'), true)
+
+  // Bug 2: restoreHeld memulihkan ikan yang masih ada di kantong, melepas bila kosong, dan menghormati peran.
+  assert.deepEqual(restoreHeld({ kind: 'fish', id: 2 }, state, 'sender'), { kind: 'fish', id: 2 })
+  assert.equal(restoreHeld({ kind: 'fish', id: 0 }, state, 'sender'), null)
+  assert.equal(restoreHeld({ kind: 'care', tier: 0 }, state, 'sender'), null)
+  assert.deepEqual(restoreHeld({ kind: 'care', tier: 0 }, state, 'receiver'), { kind: 'care', tier: 2 })
+  assert.deepEqual(restoreHeld({ kind: 'rod', tier: 0 }, state, 'sender'), { kind: 'rod', tier: 0 })
+
+  // Setelah endFishing() memulihkan ikan di tangan, journal() menampilkan tombol Lepas (bukan Pegang).
+  const restored = restoreHeld({ kind: 'fish', id: 2 }, state, 'sender')
+  let rendered = ''
+  journal({
+    state,
+    role: 'sender',
+    held: restored,
+    scene: 'strand',
+    button: (key, label) => '<button data-act="' + key + '">' + label + '</button>',
+    dialog: (_, __, html) => {
+      rendered = html
+    },
+  })
+  assert.match(rendered, /data-act="holdFish:2">Lepas/)
+
+  // Audit urutan di app.js: fishDock wajib mendekati dermaga dulu; journalFish & openBag memanggil endFishing() dulu.
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8')
+  assert.match(
+    app,
+    /case 'fishDock':[\s\S]*screen === 'bag' \|\| !atSpot\(walking\?\.position\?\.p, 'strand', 'fishDock'\)[\s\S]*close\(\)[\s\S]*walking\?\.approach\('fishDock'\)[\s\S]*return castAtDock\(\)/,
+  )
+  assert.match(
+    app,
+    /case 'journalFish':\s*endFishing\(\)\s*if \(scene === 'strand'\) return journal\(shoreActivity\(\)\)/,
+  )
+  assert.match(app, /function openBag\([^)]*\)\s*\{\s*endFishing\(\)/)
+})
+
+test('v12 · Polesan PR #7: deskripsi ikan di Buku Pancing, tombol pantai, hotbar mendatar & metadata Android v12', () => {
+  const state = emptyGame()
+  apply(state, 'receiver', { type: 'fish', round: 0, fish: 5, scene: 'strand' })
+
+  for (const species of fish) {
+    assert.equal(typeof species.note, 'string')
+    assert.ok(species.note.length >= 20, species.name)
+  }
+
+  let bagHtml = ''
+  bagDialog({
+    state,
+    role: 'receiver',
+    held: null,
+    scene: 'strand',
+    tab: 'book',
+    button: (key, label) => '<button data-act="' + key + '">' + label + '</button>',
+    chip: (key, label) => '<button data-act="' + key + '">' + label + '</button>',
+    dialog: (_, __, html) => {
+      bagHtml = html
+    },
+  })
+  assert.match(bagHtml, /Pembawa harapan bagi dua hati yang terpisah jarak/)
+  assert.match(bagHtml, /Belum tertangkap di dermaga/)
+  assert.match(bagHtml, /data-act="fishDock">Ke dermaga/)
+
+  const coast = readFileSync(new URL('../public/coast.js', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8')
+  const manifest = readFileSync(new URL('../android/AndroidManifest.xml', import.meta.url), 'utf8')
+  const buildSh = readFileSync(new URL('../android/build.sh', import.meta.url), 'utf8')
+  const androidReadme = readFileSync(new URL('../android/README.md', import.meta.url), 'utf8')
+
+  assert.doesNotMatch(coast, /Kembali ke kota/)
+  assert.match(coast, /Kembali ke pantai/)
+  assert.match(
+    css,
+    /@media \(max-height: 600px\) and \(orientation: landscape\)\s*\{\s*\.hotbar\s*\{[\s\S]*left: var\(--space\);[\s\S]*top: 114px;[\s\S]*bottom: auto;/,
+  )
+  assert.match(manifest, /android:versionCode="14"/)
+  assert.match(manifest, /android:versionName="12\.0\.0"/)
+  assert.match(buildSh, /file=android\/build\/Liora-v12\.0\.apk/)
+  assert.match(androidReadme, /kode versi 14/)
+  assert.match(androidReadme, /Liora-v12\.0\.apk/)
 })
