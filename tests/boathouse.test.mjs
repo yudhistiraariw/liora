@@ -5,11 +5,12 @@ import { inflateSync } from 'node:zlib'
 import { strand } from '../art/strand.mjs'
 import { boathouse } from '../art/boathouse.mjs'
 import { darmo, darmoPortrait } from '../art/npc.mjs'
-import { equipment } from '../art/strand-sprites.mjs'
+import { chestIcon, equipment } from '../art/strand-sprites.mjs'
 import { musicPlaces, arrangement, trackName } from '../public/music.js'
 import { arrival, floors, passage, spots } from '../public/layout.js'
 import { onFloor, route } from '../public/walk.js'
 import { unit, glassPanes } from '../public/views.js'
+import { inspectBoathouse } from '../public/boathouse.js'
 
 // Compare the raw pixels from ink.mjs rather than relying on the local zlib version.
 function checkAsset(name, source) {
@@ -39,6 +40,7 @@ test('Pak Darmo berkedip, enam ikon alat utuh dan setiap pose punya sel tersendi
     ['darmo', darmo(), 32, 48, 3],
     ['darmo-portrait', darmoPortrait(), 88, 88, 1],
     ['tools', equipment(), 48, 48, 6],
+    ['chest', chestIcon(), 32, 32, 1],
   ]) {
     checkAsset(name, art)
     const cells = new Set()
@@ -114,4 +116,38 @@ test('Musik pondok memakai harpa 76 BPM dan ketujuh variasi Android tersedia', (
   }
   assert.equal(variants.size, 7)
   assert.equal(musicPlaces.length * variants.size + 3, 80)
+})
+
+test('Latar pondok dan pantai baru dipakai di game, termasuk untuk malam berhujan', () => {
+  const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8')
+  for (const mode of ['day', 'night', 'rain', 'storm']) {
+    for (const scene of ['strand', 'boathouse']) {
+      assert(css.includes('--' + scene + '-art: url(img/v12-' + scene + '-' + mode + '.png)'))
+    }
+  }
+  for (const sprite of ['darmo', 'chest', 'tools']) assert(css.includes('img/v12-' + sprite + '.png'))
+})
+
+test('Sapaan Pak Darmo mengikuti waktu dan cuaca. Rak memperlihatkan ketiga joran.', () => {
+  const open = (action, sky) =>
+    inspectBoathouse(action, sky, (id, title, html) => {
+      assert.equal(id, action)
+      return html
+    })
+  const lines = new Set()
+  for (const sky of [
+    { phase: 'dawn' },
+    { phase: 'day' },
+    { phase: 'dusk' },
+    { night: true },
+    { rain: true },
+    { rain: true, weather: 'storm' },
+  ]) {
+    const line = open('darmo', sky)
+    assert(line.includes('v12-darmo-portrait.png'))
+    lines.add(line)
+  }
+  assert.equal(lines.size, 6)
+  assert.match(open('fishChest', {}), /menimbang/)
+  assert.equal(open('rodRack', {}).match(/rod-art/g).length, 3)
 })

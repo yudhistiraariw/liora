@@ -728,3 +728,38 @@ export function equipment() {
   }
   return g
 }
+
+// Pocket-sized version of the ice box with the same brass coin as the front panel.
+export function chestIcon() {
+  const g = sheet(32, 32)
+  const { r, stamp, ellipse: oval } = g
+  stamp(2, 3, [
+    '..kkkkkkkkkkkkkkkkkkkkkkkk..',
+    '.kfuuuuuuuuuuuuuuuuuuuuuufk.',
+    'kfeddddddddddddddddddddddefk',
+    'kfoGTGTTTTTTTTTTTTTTTTTTTofk',
+    'kfoTTTTTTTTTTTTTTTTTTTTTtofk',
+    'kfoTtttttttttttttttttttttofk',
+    'kdbbbbbbbbbbbbbbbbbbbbbbbbdk',
+    'koIIIIICCCCIIIIIICCCIIIIIIok',
+    'kofCCCCIIBIIICICXCIIIIICCaok',
+    'kowwwIwBTIGGICXXzRXICIGCiwok',
+    'koiCwCBGjwwwCXwwwiBICwwwCiok',
+    'kdbbbbbbbbbbbbbbbbbbbbbbbbdk',
+    'kfuuuuuuuuuuuuuuuuuuuuuuuufk',
+    'keeejjheeeeeeeeeeeeeehjjeeek',
+    'kdddjhnddddddddddddddhhjdddk',
+    'kboonmnoooooooooooooonmnoobk',
+    'kfeeYiheeeeeeeeeeeeeehYieeek',
+    'keeejhheeeeeeeeeeeeeehhjeeek',
+    'kdddjhnddddddddddddddnhjdddk',
+    'kboonmnoooooooooooooonmnoobk',
+    'kdedjhnddddddddddddddnhjdedk',
+    'kboonmnoooooooooooooonmnoobk',
+    '.kkkkkkkkkkkkkkkkkkkkkkkkkk.',
+  ])
+  for (const [radius, ink] of [[6, 'k'], [5, 'Y'], [4, 'o'], [3, 'Y']]) oval(ink, 15, 20, radius, radius)
+  r('F', 13, 16, 4)
+  r('o', 15, 18, 1, 5)
+  return g
+}

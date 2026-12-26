@@ -16,7 +16,10 @@ if [ -z "${LIORA_AUDIO_DIR:-}" ]; then
 else
   cp -R "$LIORA_AUDIO_DIR" "$build/assets/sound"
 fi
-test "$(find "$build/assets/sound" -name '*.ogg' | wc -l)" -eq 80
+test "$(find "$build/assets/sound" -name '*.ogg' | wc -l)" -eq 80 || {
+  echo 'Audio Android belum lengkap. Buat ulang cache 77 variasi musik dan 3 efek dengan android/render-audio.mjs.' >&2
+  exit 1
+}
 "$tools/aapt2" compile --dir android/res -o "$build/res.zip"
 "$tools/aapt2" link -I "$platform" --manifest android/AndroidManifest.xml \
   --min-sdk-version 26 --target-sdk-version 35 -0 ogg -A "$build/assets" -o "$build/unsigned.apk" "$build/res.zip"

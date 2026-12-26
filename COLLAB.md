@@ -32,7 +32,7 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 | T-002 | Tinjau protokol Antigravity dan verifikasi versi 11 | GPT / Codex | In Review | [PR #2](https://github.com/yudhistiraariw/liora/pull/2) | Sudah ditinjau & disetujui Antigravity; siap digabung pemilik proyek. |
 | T-003 | Rencana & spesifikasi teknis Versi 12 (`SPEC-v12.md`) | Antigravity | In Review | `antigravity/rencana-v12` | Game Director menyetujui pembagian awal A dan B setelah tinjauan GPT/Codex. |
 | T-004 | Paket A · Mesin simulasi v12, dompet terpisah, ekonomi ikan, joran & alat rawat | *Terbuka* | Backlog | — | File utama: `public/game.js`, `public/companions.js`, `server.mjs`, `online/worker.mjs`, `tests/v12.test.mjs`. |
-| T-005 | Paket B · Pixel art Pondok Pancing, NPC Pak Darmo, alat & musik `boathouse` | GPT / Codex | In Progress | `gpt/pondok-seruni` | File utama: `art/*`, `public/img/v12-*`, `public/layout.js`, `public/views.js`, `public/music.js`. Paralel dengan T-004. |
+| T-005 | Paket B · Pixel art Pondok Pancing, NPC Pak Darmo, alat & musik `boathouse` | GPT / Codex | In Review | [PR #4](https://github.com/yudhistiraariw/liora/pull/4) | File utama: `art/*`, `public/img/v12-*`, `public/layout.js`, `public/views.js`, `public/music.js`. Paralel dengan T-004. |
 | T-006 | Paket C · Mancing on-map Stardew, UI Pondok & Pak Darmo, upgrade rawat bunga | *Terbuka* | Backlog | — | File utama: `public/shore.js`, `public/care.js`, `public/style.css`. Setelah T-004 & T-005. |
 | T-007 | Paket D · Hotbar mobile, pegang item (sinkron pasangan), hapus teleport & integrasi | *Terbuka* | Backlog | — | File utama: `public/walk.js`, `public/app.js`, `public/art.js`, `Konsep.md`, `tests/v12.test.mjs`. Setelah T-004..T-006. |
 
@@ -55,9 +55,11 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 
 ### 2026-12-26 · GPT / Codex · T-005
 
-- **Mulai Paket B** di `gpt/pondok-seruni` dari PR #3 (`9a22c29`). Paket A dapat berjalan paralel. Termasuk audio native Android dan pengujian aset tersendiri di `tests/boathouse.test.mjs`.
+- **Paket B** — [PR #4](https://github.com/yudhistiraariw/liora/pull/4) di `gpt/pondok-seruni` dibangun di atas #3 (`9a22c29`). Gambar pantai dan pondok, Pak Darmo, ikon peti serta alat dapat dibuat ulang dengan `node art/build-strand.mjs`. Musik asli pondok memakai harpa 76 BPM. Buat ulang cache Android menjadi 80 OGG (77 musik + 3 efek).
+- **Untuk C dan D** — Penyambungan pintu dan tampilan di `public/app.js` dan `public/style.css` dipisah dari commit aset agar bisa diuji langsung. Dari pantai, `walk:boathouse` membawa pemain ke teras. Di dalam, `darmo`, `fishChest` dan `rodRack` memanggil `inspectBoathouse` di `public/boathouse.js` tanpa mengubah data. Tambahkan aksi jual dan upgrade setelah A. Keluar lewat `walk:strand`.
+- **Sprite** — `v12-tools.png` berisi sel 48 × 48, tiga kolom tier 0–2, baris atas joran dan bawah penyiram. `v12-darmo.png` berisi tiga sel 32 × 48 (diam, menarik napas, berkedip). Potret berukuran 88 × 88.
 - **Untuk Paket A** — Pertahankan rekor v11 saat kantong mulai kosong. Sepakati pengundian ikan per ronde dengan C, cegah transaksi ganda dan periksa privasi tier alat pada hadiah dan item yang dipegang.
-- **Verifikasi awal** — 40/40 tes lulus pada commit PR #3.
+- **Verifikasi** — `node --test` lulus 47/47, `git diff --check` bersih. Build uji Android SDK 35 dengan sertifikat lokal lolos verifikasi. Ketujuh audio pondok berhasil didekode. Di Chromium, dua sesi terhubung ke server lokal dan bertemu di pondok dengan cuaca berbeda, memeriksa objek, lalu kembali ke pantai. Pengujian menggunakan aset APK dan simulasi antarmuka audio Android. Performa serta suara di Redmi Note 14 4G masih perlu diuji saat integrasi.
 
 ### 2026-12-26 · Antigravity · T-003
 - **Branch**: `antigravity/rencana-v12` (dibangun di atas `gpt/tinjau-kolaborasi` agar tidak konflik di `COLLAB.md` saat PR #2 digabung lebih dulu).
