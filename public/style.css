@@ -1268,7 +1268,7 @@ hr {
   pointer-events: none;
   will-change: transform;
 }
-.actor i {
+.actor > i {
   position: absolute;
   left: -37px;
   top: -15px;
@@ -2728,7 +2728,7 @@ button.count-row:hover,
   width: min(125px,24dvh);
 }
 .beach-cat { position:absolute; width:52px; left:50%; top:30%; translate:-50% -50%; }
-.cat-nook, .fishing-water {
+.cat-nook {
   position:relative; overflow:hidden; isolation:isolate; border:3px solid var(--rim); border-radius:10px;
   min-height:95px; height:clamp(104px,23dvh,182px); image-rendering:pixelated;
 }
@@ -2736,7 +2736,7 @@ button.count-row:hover,
   background: var(--room-art) center 80% / 160% auto;
   display:grid; place-content:center; justify-items:center;
 }
-.cat-nook strong,.catch-card span {
+.cat-nook strong {
   padding:2px 12px; background:#fff2cf; border:2px solid #694333; border-radius:8px;
   font:800 18px var(--pixel); line-height:1.3;
 }
@@ -2748,32 +2748,13 @@ button.count-row:hover,
 .pet-stats label { display:flex; justify-content:space-between; gap:5px; }
 .pet-stats progress { width:100%; height:12px; accent-color:#638845; }
 .pet-choices button { min-height:44px; }
-.fish-entry,.catch-card {
+.fish-entry {
   background:#faf0d3; border:2px solid #ac805a; border-radius:8px; display:grid;
   justify-items:center; text-align:center; padding:5px 6px; align-content:center;
 }
 .fish-entry small { color:#704839; }
 .fish-entry.undiscovered .fish-art { filter:grayscale(1); opacity:.5; }
-.catch-card { padding:12px; gap:4px; background:linear-gradient(140deg,#d7ebd9,#fff2cf); }
-.catch-card .fish-art { width:min(140px,26vh); }
-.catch-card b { font:900 25px var(--pixel); }
-.catch-card.rarity-4,.catch-card.rarity-5 { background:linear-gradient(140deg,#e4cded,#ffedbb); }
-.fishing-water { background:var(--strand-art) 65% 25% / 190% auto; }
-.bobber {
-  position:absolute; width:9px; height:15px; left:38%; top:48%;
-  border:2px solid #503849; background:linear-gradient(#e56445 55%,#fff3ca 55%); opacity:0;
-}
-.bobber:after { content:''; position:absolute; left:-8px; top:9px; width:20px; height:4px; border:1px solid #fff6; border-radius:50%; }
-[data-phase="waiting"] .bobber,[data-phase="bite"] .bobber,[data-phase="reel"] .bobber { opacity:1; }
-[data-phase="waiting"] .bobber { animation:bob-float 1s steps(4,end) infinite; }
-[data-phase="bite"] .bobber { animation:bob-float .27s steps(2,end) infinite; }
-[data-phase="reel"] .bobber { rotate:22deg; }
-@keyframes bob-float { 50% { transform:translate(1px,4px); } }
-.fish-instruction { min-height:2.6em; align-content:center; }
-.reel-track { position:relative; height:23px; margin:2px 8px; background:#a86d54; border:3px solid #5b3e35; border-radius:5px; }
-.reel-zone { position:absolute; inset-block:0; width:32%; background:repeating-linear-gradient(115deg,#b3d284 0 6px,#94b76e 6px 10px); }
-.reel-needle { position:absolute; top:-5px; height:27px; width:5px; background:#fff9dc; border:1px solid #492e3e; transform:translateX(-50%); }
-@media(prefers-reduced-motion:reduce) { .cat-nook .cat-art,.fishing-water .bobber { animation:none; } }
+@media(prefers-reduced-motion:reduce) { .cat-nook .cat-art { animation:none; } }
 
 
 .care-stage { min-height:155px; height:clamp(155px,31dvh,245px); }
@@ -2827,7 +2808,7 @@ button.count-row:hover,
   25%, 78% { background-position-x: 50%; }
   64% { background-position-x: 100%; }
 }
-.darmo-line, .display-rods {
+.darmo-line {
   display: flex;
   align-items: center;
   justify-content: space-evenly;
@@ -2841,13 +2822,6 @@ button.count-row:hover,
   width: min(25vw, 125px);
   image-rendering: pixelated;
 }
-.display-rods {
-  align-items: start;
-  text-align: center;
-}
-.display-rods > div {
-  flex: 1;
-}
 .map .fishDock .tool, .rod-art, .dock .way-icon.rod-icon {
   display: block;
   background: url(img/v12-tools.png) calc(var(--tier, 0) * 50%) 0 / 300% 200% no-repeat;
@@ -2858,7 +2832,7 @@ button.count-row:hover,
   aspect-ratio: 1;
   margin: 0 auto 6px;
 }
-.dock .way-icon.chest-icon {
+.dock .way-icon.chest-icon, .sale-item .chest-icon {
   background: url(img/v12-chest.png) center/contain no-repeat;
 }
 @media (max-width: 412px) and (orientation: portrait) {
@@ -2875,3 +2849,347 @@ button.count-row:hover,
     display: none;
   }
 }
+
+/* Fishing at the jetty. The map remains visible underneath the entire cast. */
+.casting #hud, #world[inert] > .joystick, .casting .landmark, .casting .target,
+.casting .actor:not(.partner) > .held-item { visibility: hidden; }
+.angling {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.angling header {
+  position: absolute;
+  inset: var(--top) var(--space) auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.rod-name {
+  padding: 2px 12px 7px 6px;
+  gap: 7px;
+  display: flex;
+  align-items: center;
+  font-size: clamp(16px, 2.2vw, 22px);
+}
+.rod-name .rod-art { width: 39px; margin: 0; }
+.angling .close { width: 44px; height: 44px; }
+.cast-hud {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, var(--bottom));
+  translate: -50% 0;
+  width: min(94%, 428px);
+  text-align: center;
+}
+.fish-instruction {
+  display: inline-block;
+  max-width: 100%;
+  color: #fff9de;
+  background: #432633f2;
+  border: 2px solid #ffe3a8;
+  box-shadow: 0 3px #572f39;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: clamp(14px, 2.1dvh, 18px);
+  line-height: 1.25;
+}
+.cast-actions { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.cast-actions .btn { font-size: clamp(16px, 3dvh, 20px); padding: 6px 9px 9px; min-height: 50px; }
+.cast-button { flex: 1; max-width: 305px; touch-action: none; }
+[data-cast='waiting'] .cast-button, [data-cast='saving'] .cast-button {
+  filter: none;
+  opacity: 1;
+  background: #f3d9ad;
+}
+.angling:not([data-cast='ready']):not([data-cast='landed']):not([data-cast='retry']) [data-act='journalFish'],
+.angling:not([data-cast='reel']) .reel-gauge { display: none; }
+[data-cast='bite'] .cast-button, .pulling .cast-button { background: #9dde9a; }
+[data-cast='reel'] .cast-button { pointer-events: auto; }
+[data-cast='landed'] .fish-instruction {
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 3px #efb277, 0 4px var(--rim);
+}
+.caught { display: flex; align-items: center; gap: 10px; text-align: left; }
+.caught > div { display: grid; gap: 2px; }
+.caught strong { font: 900 21px var(--pixel); }
+.caught .fish-art { width: clamp(54px, 10dvh, 86px); }
+.caught :is(small,span) { color: #81513d; }
+.caught:is(.rarity-3,.rarity-4,.rarity-5) strong { color: #894178; }
+@media (max-width: 385px) {
+  .cast-actions .btn { font-size: 15px; padding-inline: 6px; }
+  .cast-actions { gap: 6px; }
+}
+
+/* The rig follows the actor through camera pans without polling layout. */
+.cast-rig {
+  --shaft: #ffbe57;
+  position: absolute;
+  left: -235px;
+  top: -220px;
+  width: 224px;
+  height: 208px;
+  pointer-events: none;
+  transform-origin: 100% 76%;
+}
+.cast-rig[data-tier='1'] { --shaft: #eb8957; }
+.cast-rig[data-tier='2'] { --shaft: #8ce5ed; }
+.cast-float {
+  position: absolute;
+  left: 16px;
+  top: 99px;
+  width: 25px;
+  height: 38px;
+  border: 4px solid #442739;
+  border-radius: 50%;
+  background: linear-gradient(#fff8df 0 46%,#ec5446 46% 78%,#a24140 78%);
+  box-shadow: inset 4px 0 #ffda9177;
+}
+.cast-float::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  left: -18px;
+  width: 48px;
+  height: 12px;
+  border: 3px solid #cafff0;
+  border-radius: 50%;
+}
+.cast-float b {
+  display: none;
+  position: absolute;
+  left: -16px;
+  bottom: 56px;
+  width: 50px;
+  text-align: center;
+  font: 900 69px/1 var(--pixel);
+  color: #ffdd69;
+  text-shadow: 4px 0 #673230, -4px 0 #673230, 0 -5px #673230, 0 6px #673230;
+}
+.cast-rig:is([data-cast='ready'],[data-cast='saving'],[data-cast='landed'],[data-cast='retry']) :is(.cast-line,.cast-float) { display: none; }
+[data-cast='bite'] .cast-float b { display: block; }
+[data-cast='bite'] .cast-float { translate: 0 12px; }
+.fish-jump { position: absolute; top: 80px; left: -12px; }
+.fish-jump .fish-art { width: 83px; }
+@media (orientation: portrait) {
+  .cast-rig { transform: scale(0.81); }
+}
+@media (max-aspect-ratio: 2/5) {
+  .cast-rig { transform: scale(0.69); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cast-float { animation: float-bob 1.4s steps(6,end) infinite; }
+  [data-cast='bite'] .cast-float { animation-duration: .36s; }
+  .fish-jump { animation: fish-leap .65s ease-in-out both; }
+  .pulling .spool { animation: wind .56s steps(8,end) infinite; }
+}
+@keyframes float-bob { 50% { transform: translate3d(1px,7px,0); } }
+@keyframes fish-leap {
+  0% { transform: translate3d(0,0,0) rotate(-16deg); }
+  46% { transform: translate3d(78px,-116px,0) rotate(26deg); }
+  100% { transform: translate3d(158px,-4px,0) rotate(15deg); opacity: 0; }
+}
+@keyframes wind { to { transform: rotate(1turn); } }
+
+/* Brass-framed gauge. Both travelling elements use a full-height wrapper,
+   so translate percentages stay relative to the tube at all orientations. */
+.reel-gauge {
+  position: absolute;
+  top: 44%;
+  right: max(var(--space), env(safe-area-inset-right));
+  translate: 0 -50%;
+  height: clamp(196px, 45dvh, 356px);
+  display: grid;
+  grid-template-columns: 32px 42px 15px;
+  gap: 4px;
+  background: repeating-linear-gradient(0deg,#984e38 0 8px,#ab613d 8px 10px);
+  border: 3px solid #4b2930;
+  border-radius: 18px;
+  padding: 10px 9px 12px 5px;
+  box-shadow: inset 0 0 0 3px #ecaa5d, inset 0 0 0 5px #713338, 0 4px #482433;
+  pointer-events: none;
+}
+.rod-side { display: grid; align-content: center; justify-items: center; gap: 7px; }
+.rod-side .rod-art { width: 36px; margin: 0; }
+.spool {
+  width: 27px;
+  height: 27px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle,#663e42 18%,#ffc450 20% 34%,#863c27 38% 55%,#ffd98b 58%);
+  position: relative;
+}
+.spool::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: -2px;
+  width: 5px;
+  height: 13px;
+  background: #ffedb1;
+  border: 1px solid var(--ink);
+}
+.fish-tube, .catch-depth {
+  position: relative;
+  border: 2px solid #402432;
+  border-radius: 13px;
+  background: linear-gradient(#7ed8dd,#498cae 42%,#28547b);
+  box-shadow: inset 3px 0 #cefff55c, inset -4px 0 #151d503d;
+  overflow: hidden;
+}
+.fish-tube::before {
+  content: '';
+  position: absolute;
+  inset: 0 3px;
+  background: radial-gradient(circle at 10% 10%,#d2fcfdbb 1px,transparent 2px) 0 0/100% 21px;
+}
+.tube-depth { position: absolute; inset: 14px 0; }
+.reel-zone, .reel-fish, .catch-depth i { position: absolute; inset: 0; will-change: transform; }
+.reel-zone::after {
+  content: '';
+  position: absolute;
+  height: var(--height);
+  bottom: 0;
+  left: 1px;
+  right: 1px;
+  border: 2px solid #c4f28b;
+  border-radius: 6px;
+  box-sizing: border-box;
+  background: #74c959ba;
+}
+.tracking .reel-zone::after { background: #abed62; border-color: #faffbe; }
+.reel-fish .fish-art { position: absolute; bottom: -16px; left: 3px; width: 32px; }
+.catch-depth { background: #44232f; box-shadow: none; }
+.catch-depth i {
+  background: #f58445;
+  transform-origin: bottom;
+  box-shadow: inset 3px 0 #ffefaa77;
+}
+[data-grade='mid'] .catch-depth i { background: #ffda56; }
+[data-grade='high'] .catch-depth i { background: #a8e36d; }
+.reel-percent {
+  position: absolute;
+  left: 5px;
+  bottom: 19px;
+  width: 34px;
+  text-align: center;
+  font: 900 13px var(--pixel);
+  color: #fff6c9;
+  text-shadow: 1px 2px #602e29;
+}
+@media (orientation: landscape) {
+  .reel-gauge {
+    top: 50%;
+    right: max(3.5vw, env(safe-area-inset-right));
+    height: min(72dvh, 372px);
+  }
+  .cast-hud { width: min(50%, 435px); }
+  .angling[data-cast='reel'] .close { right: 135px; position: absolute; }
+}
+@media (orientation: landscape) and (max-height: 474px) {
+  .cast-hud { left: var(--space); translate: none; width: 46vw; text-align: left; }
+  .fish-instruction { font-size: 14px; }
+  .cast-actions { justify-content: start; }
+  .cast-actions .btn { min-height: 43px; font-size: 15px; padding-inline: 6px; }
+}
+@media (max-width: 424px) and (orientation: portrait) {
+  .reel-gauge { right: 7px; grid-template-columns: 30px 37px 14px; }
+  .reel-fish .fish-art { left: 1px; }
+}
+
+/* Tools, fish and the player's own wallet. */
+.can-art {
+  display: block;
+  aspect-ratio: 1;
+  background: url(img/v12-tools.png) calc(var(--tier, 0) * 50%) 100% / 300% 200% no-repeat;
+  image-rendering: pixelated;
+}
+.tool-list {
+  display: grid;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  gap: 8px;
+}
+.tool-list li, .care-equipment, .sale-item {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  background: #ffefd0;
+  border: 2px solid #ba8b60;
+  border-radius: 9px;
+  padding: 7px;
+}
+.tool-list li.equipped {
+  background: #e4efc0;
+  border-color: #799050;
+}
+.tool-list small, .soil-level small {
+  display: block;
+  color: #684233;
+  line-height: 1.25;
+}
+.tool-list :is(.rod-art,.can-art,.fish-art), .care-equipment .can-art, .sale-item i {
+  width: clamp(43px, 12vw, 66px);
+  margin: 0;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+.tool-list .btn, .fish-entry .btn { min-height: 44px; padding: 5px 10px 9px; font-size: 16px; }
+.fish-entry .btn { margin-top: 6px; width: 100%; }
+.tool-list li > b, .wallet {
+  background: #ffe3a0;
+  padding: 4px 7px;
+  border-radius: 7px;
+  color: #653820;
+  text-align: center;
+  font-size: 14px;
+}
+.tool-list .equipped > b { color: #3b5c35; background: #f2f7cf; }
+.shop-more { margin-top: 12px; display: grid; }
+.sale-item, .care-equipment { grid-template-columns: auto 1fr; }
+.sale input { width: 6em; text-align: center; }
+.soil-level > div {
+  height: 12px;
+  margin: 6px;
+  position: relative;
+  border: 2px solid var(--rim);
+  border-radius: 4px;
+  background: linear-gradient(to right,#e89254 20%,#87bf71 20% 90%,#e89254 90%);
+}
+.soil-level i {
+  position: absolute;
+  top: -6px;
+  width: 8px;
+  height: 20px;
+  margin-left: -4px;
+  border: 2px solid var(--rim);
+  background: #fff;
+  border-radius: 3px;
+}
+@media (max-width: 389px) {
+  .tool-list li { gap: 5px; font-size: 14px; padding: 5px; }
+  .tool-list li > b { max-width: 67px; padding: 4px; font-size: 13px; }
+  .tool-list small, .soil-level small { font-size: 13px; }
+  .fish-library { column-gap: 6px; }
+}
+.actor .held-item {
+  position: absolute;
+  width: 63px;
+  height: 63px;
+  top: -108px;
+  left: 13px;
+  margin: 0;
+}
+.actor[data-look='3'] .held-item { left: -77px; scale: -1 1; }
+.actor[data-look='2'] .held-item { z-index: -1; left: 18px; }
+@media (prefers-reduced-motion: no-preference) {
+  .map.moving .actor:not(.partner) .held-item { animation: carry .32s steps(2,end) infinite; }
+}
+@keyframes carry { 50% { transform: translateY(-7px); } }

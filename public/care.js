@@ -1,5 +1,5 @@
-import { paint, glass, wrapping, drawTool } from './art.js'
-import { active, clamp } from './game.js'
+import { paint, glass, wrapping, drawTool, loadPicture } from './art.js'
+import { active, clamp, careTools } from './game.js'
 import { places, flowers } from './flowers.js'
 
 const tips = {
@@ -22,7 +22,11 @@ const tips = {
     'Tahan di sisi tanah yang bertanda, lalu pindah ke sisi lainnya.',
     'Siram sisi ini',
   ],
-  drain: ['Tiriskan pot', 'Geser ke samping untuk memiringkan pot dan meniriskan air.', 'Miringkan pot'],
+  drain: [
+    'Tiriskan pot',
+    'Geser ke samping untuk memiringkan pot dan meniriskan air.',
+    'Miringkan pot',
+  ],
 }
 function shine(c, x, y, t) {
   for (let i = 0; i < 8; i++) {
@@ -106,7 +110,34 @@ function bareStems(c, g, progress) {
     }
   })
 }
-export function startCare(g, drain, { dialog, button, chime }) {
+// Project the next watering without changing the save or counting time twice.
+export function wateringLevel(water, tier) {
+  if (tier < 2) return Math.min(water + 32, 100)
+  return water > 82 ? water : clamp(water + 32, 78, 82)
+}
+
+export function careOptions(g, tier, button) {
+  if (g.packed || !tier) return ''
+  const preview = g.kind === 2 ? wateringLevel(g.water, tier) : null
+  const indicator =
+    preview === null
+      ? ''
+      : `<div class="soil-level">
+    <span>Air ${Math.round(g.water)}% → ${Math.round(preview)}%</span>
+    <div><i style="left:${preview}%"></i></div>
+    <small>Zona aman 20–90%${preview > 90 ? ' · Risiko tergenang' : tier === 2 ? ' · Batas otomatis 82%' : ''}</small></div>`
+  return (
+    `<div class="care-equipment"><i class="can-art" style="--tier:${tier}"></i>
+    <div><b>${careTools[tier].name}</b>${indicator}</div></div>` +
+    (tier >= 2 ? button('quickCare', 'Rawat Ringkas', 'gold') : '')
+  )
+}
+
+export function startCare(g, drain, { dialog, button, chime, state }) {
+  const tier = state.careTool ?? 0
+  const speed = careTools[tier].speed
+  const can = tier > 0 ? loadPicture('v12-tools') : null
+  const after = wateringLevel(g.water, tier)
   const pot = g.kind === 2
   const steps = drain
     ? ['drain']
@@ -169,14 +200,16 @@ export function startCare(g, drain, { dialog, button, chime }) {
     { passive: false },
   )
   const thirsty = g.water < 25
-  const wet = g.water > 58
+  const wet = after > 90
   const preferred = places[flowers[g.stems.find(active).f].light].toLowerCase()
   const advice = pot
     ? drain
       ? 'Air berlebih sudah keluar.'
-      : g.water + 32 > 90
-        ? 'Awas, tanah akan tergenang. Kamu bisa batal dan menyiram nanti.'
-        : 'Letakkan pot di area ' + preferred + '.'
+      : tier === 2 && wet
+        ? 'Penyiram tidak menambah air. Tiriskan pot yang tergenang.'
+        : wet
+          ? 'Awas, tanah akan tergenang. Kamu bisa batal dan menyiram nanti.'
+          : 'Letakkan pot di area ' + preferred + '.'
     : 'Ganti air setiap hari dan jauhkan vas dari sinar matahari langsung.'
   function describe() {
     const [title, instruction, label] = tips[step] || ['Siap disimpan', advice, 'Simpan perawatan']
@@ -186,11 +219,15 @@ export function startCare(g, drain, { dialog, button, chime }) {
     el.querySelector('h2').textContent = title
     el.querySelector('p').textContent =
       (step === 'water'
-        ? wet
-          ? 'Tanah masih basah. Menyiram lagi bisa membuatnya tergenang. '
-          : thirsty
-            ? 'Tanah kering. '
-            : 'Tanah masih lembap. '
+        ? tier === 2
+          ? wet
+            ? 'Tiriskan dulu. '
+            : 'Air berhenti otomatis di batas aman. '
+          : wet
+            ? 'Tanah masih basah. Menyiram lagi bisa membuatnya tergenang. '
+            : thirsty
+              ? 'Tanah kering. '
+              : 'Tanah masih lembap. '
         : '') + instruction
     controls.innerHTML = step
       ? '<button class="btn gold step-go">' + label + '</button>'
@@ -208,14 +245,18 @@ export function startCare(g, drain, { dialog, button, chime }) {
   describe()
   function locate(e) {
     const rect = canvas.getBoundingClientRect()
-    return [((e.clientX - rect.left) * 360) / rect.width, ((e.clientY - rect.top) * 360) / rect.height]
+    return [
+      ((e.clientX - rect.left) * 360) / rect.width,
+      ((e.clientY - rect.top) * 360) / rect.height,
+    ]
   }
   canvas.onpointerdown = (e) => {
     if (transition || auto || !step || !e.isPrimary) return
     canvas.setPointerCapture(e.pointerId)
     mouse = locate(e)
     pressed = { point: mouse, progress: p }
-    if (step === 'soil' && mouse[1] >= 120 && mouse[1] < 265 && Math.abs(mouse[0] - 180) < 110) p = 1
+    if (step === 'soil' && mouse[1] >= 120 && mouse[1] < 265 && Math.abs(mouse[0] - 180) < 110)
+      p = 1
   }
   canvas.onpointermove = (e) => {
     if (!pressed || !canvas.hasPointerCapture(e.pointerId) || transition) return
@@ -223,22 +264,37 @@ export function startCare(g, drain, { dialog, button, chime }) {
       [x, y] = next,
       [ox, oy] = pressed.point
     const initial = pressed.progress
-    if (step === 'trim' && Math.abs(oy - 294) < 74) p = Math.max(p, initial + (ox - x) / 103)
-    if (step === 'drain') p = Math.max(p, initial + Math.abs(x - ox) / 86)
-    if (step === 'unwrap' || step === 'lower') p = Math.max(p, initial + (y - oy) / 92)
+    if (step === 'trim' && Math.abs(oy - 294) < 74)
+      p = Math.max(p, initial + ((ox - x) * speed) / 103)
+    if (step === 'drain') p = Math.max(p, initial + (Math.abs(x - ox) * speed) / 86)
+    if (step === 'unwrap' || step === 'lower') p = Math.max(p, initial + ((y - oy) * speed) / 92)
     if (step === 'wipe' && Math.abs(x - 180) < 116 && y > 72)
-      p += Math.hypot(x - mouse[0], y - mouse[1]) / 350
+      p += (Math.hypot(x - mouse[0], y - mouse[1]) * speed) / 350
     mouse = next
     p = clamp(p, 0, 1)
   }
   canvas.onlostpointercapture = () => {
     pressed = null
   }
+  function gauge(level) {
+    ctx.fillStyle = '#583638'
+    ctx.fillRect(26, 329, 308, 19)
+    ctx.fillStyle = '#df935f'
+    ctx.fillRect(29, 332, 302, 13)
+    ctx.fillStyle = '#79c883'
+    ctx.fillRect(29 + 60, 332, 211, 13)
+    ctx.fillStyle = '#6e2f31'
+    const pos = 29 + level * 3
+    ctx.fillRect(pos - 3, 325, 8, 27)
+    ctx.fillStyle = '#fff5cf'
+    ctx.fillRect(pos - 1, 327, 4, 23)
+  }
   function draw(t) {
     const u = reduce ? 0 : t
     ctx.clearRect(0, 0, 360, 360)
     if (!step) {
       ctx.drawImage(plant, 0, 0, 360, 360)
+      if (pot && tier && !drain) gauge(after)
       shine(ctx, 180, 142, u)
       return
     }
@@ -303,7 +359,8 @@ export function startCare(g, drain, { dialog, button, chime }) {
         if (p > 0) stream(ctx, 230, 309, 269, 356, u, true)
         if (!p) hint(ctx, 281, 178, 0, u)
       } else if (step === 'soil') {
-        for (const x of [132, 228]) circle(ctx, x, 195, 12 + 2 * Math.sin(u * 5), '#fff8c463', '#fff5ac')
+        for (const x of [132, 228])
+          circle(ctx, x, 195, 12 + 2 * Math.sin(u * 5), '#fff8c463', '#fff5ac')
         hint(ctx, 125, 147, Math.PI / 2, u)
       } else if (step === 'water') {
         const side = p >= 0.5 ? 1 : -1,
@@ -312,9 +369,16 @@ export function startCare(g, drain, { dialog, button, chime }) {
         ctx.save()
         ctx.translate(180, 0)
         ctx.scale(side, 1)
-        drawTool(ctx, 3, 115, 106, 116, -0.53)
+        if (can?.naturalWidth) {
+          ctx.save()
+          ctx.translate(111, 95)
+          ctx.rotate(-0.65)
+          ctx.imageSmoothingEnabled = false
+          ctx.drawImage(can, tier * 48, 48, 48, 48, -57, -57, 114, 114)
+          ctx.restore()
+        } else drawTool(ctx, 3, 115, 106, 116, -0.53)
         ctx.restore()
-        if (auto || pressed) stream(ctx, 180 + side * 65, 136, x, 194, u, true)
+        if ((auto || pressed) && after > g.water) stream(ctx, 180 + side * 65, 136, x, 194, u, true)
         if (p >= 0.5) shine(ctx, 128, 192, u)
       } else shine(ctx, 180, 158, u)
     } else {
@@ -334,6 +398,7 @@ export function startCare(g, drain, { dialog, button, chime }) {
       if (!p && step) hint(ctx, 290, 135, Math.PI / 2, u)
       if (!step) shine(ctx, 180, 180, u)
     }
+    if (pot && tier && !drain) gauge(step === 'water' ? g.water + (after - g.water) * p : g.water)
     if (transition) shine(ctx, 180, 243, u)
   }
   function tick(time) {
@@ -348,9 +413,10 @@ export function startCare(g, drain, { dialog, button, chime }) {
       const old = p
       const split = step === 'water'
       const side = old >= 0.5 ? 1 : -1
-      const aim = pressed && Math.abs(mouse[0] - 180 - 47 * side) < 47 && Math.abs(mouse[1] - 196) < 70
+      const aim =
+        pressed && Math.abs(mouse[0] - 180 - 47 * side) < 47 && Math.abs(mouse[1] - 196) < 70
       if (auto || (pressed && step === 'fill') || (aim && split)) {
-        p = Math.min(1, p + dt * (split ? 0.67 : step === 'fill' ? 0.72 : 1.55))
+        p = Math.min(1, p + dt * speed * (split ? 0.67 : step === 'fill' ? 0.72 : 1.55))
       }
       if (split && old < 0.5 && p >= 0.5) {
         p = 0.5
@@ -360,7 +426,7 @@ export function startCare(g, drain, { dialog, button, chime }) {
       }
       if (old !== p) el.querySelector('.here')?.style.setProperty('--progress', 100 * p + '%')
       if (p >= 1) {
-        transition = time + (reduce ? 60 : 370)
+        transition = time + (reduce ? 60 : 370 / speed)
         chime([659, 880])
         auto = false
         pressed = null
@@ -373,7 +439,7 @@ export function startCare(g, drain, { dialog, button, chime }) {
           ...g,
           packed: false,
           stale: 0,
-          water: drain ? Math.min(74, g.water) : pot ? Math.min(g.water + 32, 100) : 96,
+          water: drain ? Math.min(74, g.water) : pot ? after : 96,
         })
       transition = 0
       p = 0

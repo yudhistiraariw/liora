@@ -1,5 +1,5 @@
-import { inspectBoathouse } from './boathouse.js'
-import { fishing, journal, landing, petRoom, playWithCat } from './shore.js'
+import { inspectBoathouse, saleAction, saleOffer, toolShop } from './boathouse.js'
+import { fishing, journal, feedMenu, petRoom, playWithCat } from './shore.js'
 import { care, fishingBook, petAt } from './companions.js'
 import { villagePlaces, district, homes, worldSize } from './district.js'
 import { face, moods } from './faces.js'
@@ -7,7 +7,7 @@ import { Music, arrangement } from './music.js'
 import { visitor } from './visitor.js'
 import { walk } from './walk.js'
 import { climate, watchWeather, chooseWeather, renderWeatherStatus } from './climate.js'
-import { startCare } from './care.js'
+import { careOptions, startCare } from './care.js'
 import { beach, frames, beachReward } from './coast.js'
 import { tool, frameNames } from './art.js'
 import { animateScenery, rainLayer } from './weather.js'
@@ -229,20 +229,60 @@ async function mutate(action) {
   drawHUD()
 }
 
-let stopFishing
+let castSession
+let held = null
+function hold(item) {
+  held = item
+  walking?.hold(held)
+  if (paired) sharePosition(true)
+}
+function releaseEmptySlot() {
+  if (held?.kind === 'fish' && !fishingBook(state, role).bag[held.id]) hold(null)
+}
 const shoreActivity = () => ({
   state,
   role,
   dialog,
   button: textButton,
   now: now(),
+  held,
+  scene,
   perform,
   chime,
 })
 function endFishing() {
-  stopFishing?.()
-  stopFishing = null
+  if (!castSession) return
+  castSession.stop()
+  castSession = null
+  $('#game').classList.remove('casting')
+  if (held?.kind === 'rod') hold(null)
 }
+async function saveFish(action) {
+  busy = true
+  try {
+    if (fishingBook(state, role).total === action.round) await mutate(action)
+    const book = fishingBook(state, role)
+    if (book.total !== action.round + 1 || book.last !== action.fish)
+      throw Error('Ronde sudah berubah. Periksa Buku Pancing.')
+    return book
+  } finally {
+    busy = false
+  }
+}
+
+function castAtDock() {
+  endFishing()
+  walking.reset()
+  express(null)
+  screen = 'fishing'
+  world.inert = hud.inert = true
+  $('#game').classList.add('casting')
+  walking.faceSea()
+  hold({ kind: 'rod', tier: fishingBook(state, role).rod })
+  castSession = fishing({ ...shoreActivity(), overlay, save: saveFish })
+  castSession.attach(walking.map)
+}
+
 function dialog(id, title, content, back = 'close', cls = '') {
   endFishing()
   if (screen !== id) $('#toast').classList.remove('show')
@@ -288,6 +328,7 @@ function clock() {
   )
 }
 function drawHUD() {
+  releaseEmptySlot()
   const town = scene === 'town'
   const sky = climate()
   const game = $('#game')
@@ -372,7 +413,7 @@ function drawHUD() {
     title = 'Toko Bunga'
     actions =
       villageExit +
-      walkTo('counter', 7, sender() ? 'Pilih Bunga' : 'Bingkai', 'gold') +
+      walkTo('counter', 7, sender() ? 'Pilih Bunga' : 'Alat & Bingkai', 'gold') +
       box('browse', 'book', 'Arti Bunga')
   } else if (scene === 'bakery') {
     title = 'Toko Roti'
@@ -444,7 +485,12 @@ function drawScene() {
         () => express(null),
         from,
       )
+      walking.hold(held)
       if (scene === 'strand') {
+        if (castSession) {
+          walking.faceSea()
+          castSession.attach(walking.map)
+        }
         const basket = walking.map.querySelector('.landmark.pet')
         basket.innerHTML = '<span class="cat-art beach-cat" aria-hidden="true"></span>'
       }
@@ -682,6 +728,7 @@ async function connect(type) {
   else if (type === 'join') toast('Kalian sudah terhubung!')
 }
 function changeRole() {
+  held = null
   clearTimeout(expiry)
   expression = null
   scene = sender() ? 'town' : 'room'
@@ -1443,6 +1490,7 @@ function careMenu() {
             : 'Air sebaiknya diganti setiap hari. ') +
           'Cuci vas dan potong sedikit ujung batang. Jauhkan dari panas langsung.') +
       '</p>' +
+      careOptions(g, state.careTool, textButton) +
       textButton(
         'care',
         pot ? tool(3) + 'Cek & siram tanah' : tool(2) + 'Cuci vas & ganti air',
@@ -1697,10 +1745,29 @@ async function act(key, value) {
       if (scene !== 'strand') return
       scene = 'boathouse'
       return close()
+    case 'offerFish':
+      if (scene === 'boathouse' && screen === 'fishChest') return saleOffer(shoreActivity(), value)
+      return
+    case 'sellFish':
+      if (scene !== 'boathouse' || screen !== 'sale') return
+      await mutate(saleAction(value))
+      inspectBoathouse('fishChest', climate(), dialog, shoreActivity())
+      chime([784, 988])
+      return toast('Ikan terjual. Koin masuk ke dompetmu.')
+    case 'upgradeRod':
+      if (scene !== 'boathouse' || screen !== 'rodRack') return
+      await mutate({ type: 'upgradeRod', scene, tier: n })
+      inspectBoathouse('rodRack', climate(), dialog, shoreActivity())
+      return toast('Joran baru siap dipakai di dermaga.')
+    case 'upgradeCare':
+      if (scene !== 'florist' || sender() || screen !== 'toolShop') return
+      await mutate({ type: 'upgradeCare', scene, tier: n })
+      toolShop(shoreActivity())
+      return toast('Alat baru aktif saat kamu merawat bunga.')
     case 'darmo':
     case 'fishChest':
     case 'rodRack':
-      if (scene === 'boathouse') return inspectBoathouse(key, climate(), dialog)
+      if (scene === 'boathouse') return inspectBoathouse(key, climate(), dialog, shoreActivity())
       return
     case 'strand':
       if (scene !== 'town' && scene !== 'boathouse') return
@@ -1708,14 +1775,21 @@ async function act(key, value) {
       return close()
     case 'fishDock':
       if (scene !== 'strand') return
-      stopFishing = fishing(shoreActivity())
+      return castAtDock()
+    case 'holdFish':
+      if (!['fishing', 'journalFish'].includes(screen) || !fishingBook(state, role).bag[n]) return
+      hold(held?.kind === 'fish' && held.id === n ? null : { kind: 'fish', id: n })
+      return close()
+    case 'feedMenu':
+      if (screen === 'pet' && ['room', 'strand', 'cottage'].includes(scene))
+        return feedMenu(shoreActivity())
       return
-    case 'landFish': {
-      if (screen !== 'fishing' || scene !== 'strand') return
-      if (fishingBook(state, role).total === n) await mutate({ type: 'fish', round: n })
-      if (fishingBook(state, role).total !== n + 1) return journal(shoreActivity())
-      chime([659, 784, 1047])
-      return landing(shoreActivity())
+    case 'feedFish': {
+      if (screen !== 'feedMenu') return
+      const [turn, fish] = value.split('-').map(Number)
+      await mutate({ type: 'feedFish', scene, turn, fish })
+      chime([659, 784])
+      return petRoom(shoreActivity())
     }
     case 'journalFish':
       if (scene === 'strand') return journal(shoreActivity())
@@ -1832,7 +1906,7 @@ async function act(key, value) {
     case 'buds':
       if (scene !== 'florist') return
       if (!sender())
-        return key === 'counter' ? frames(activity()) : browse(key === 'blooms' ? 0 : 2)
+        return key === 'counter' ? toolShop(shoreActivity()) : browse(key === 'blooms' ? 0 : 2)
       if (!stems.length && key !== 'counter') draftKind = key === 'blooms' ? 0 : 1
       return shop()
     case 'format':
@@ -1933,9 +2007,15 @@ async function act(key, value) {
     case 'drain':
       if (!sender()) return startCare(currentGift(), key === 'drain', activity())
       return
+    case 'quickCare':
     case 'savecare':
-      if (screen !== 'ritual' || !['care', 'drain'].includes(value)) return
-      await mutate({ type: value, id: current })
+      if (key === 'quickCare') {
+        if (screen !== 'care' || sender()) return
+        await mutate({ type: 'care', id: current, quick: true })
+      } else {
+        if (screen !== 'ritual' || !['care', 'drain'].includes(value)) return
+        await mutate({ type: value, id: current })
+      }
       drawScene()
       inspect()
       chime([523, 659, 784, 1047])
@@ -1945,7 +2025,9 @@ async function act(key, value) {
           : currentGift().kind === 2
             ? currentGift().water > 90
               ? 'Tanah tergenang. Buka Rawat untuk meniriskan.'
-              : 'Tanah disiram.'
+              : state.careTool === 2
+                ? 'Kelembapan tanah terjaga.'
+                : 'Tanah disiram.'
             : 'Bunga sudah di vas dengan air bersih.',
       )
     case 'dew':
@@ -2011,6 +2093,19 @@ function refresh() {
     if (screen === 'shop') shop()
     if (screen === 'pair' && paired) pairDialog()
     if (screen === 'pet') petRoom(shoreActivity())
+    if (screen === 'feedMenu') feedMenu(shoreActivity())
+    if (screen === 'journalFish') journal(shoreActivity())
+    if (screen === 'toolShop') toolShop(shoreActivity())
+    if (screen === 'rodRack' || screen === 'fishChest')
+      inspectBoathouse(screen, climate(), dialog, shoreActivity())
+    // A sale on another tab or device must not silently change this quote.
+    if (
+      screen === 'sale' &&
+      $('.sale-item').dataset.stock !== fishingBook(state, role).bag.join(',')
+    ) {
+      inspectBoathouse('fishChest', climate(), dialog, shoreActivity())
+      toast('Isi kantong berubah. Periksa lagi sebelum menjual.')
+    }
   }
 }
 let polling = false,
@@ -2086,7 +2181,7 @@ async function sharePosition(urgent = false) {
     const data = await api({
       type: 'presence',
       token,
-      position: here ? { ...player.position, emote: expression } : null,
+      position: here ? { ...player.position, emote: expression, held } : null,
     })
     visitingToken = here ? token : null
     if (here && player === walking) player.partner(data.partner)
