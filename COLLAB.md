@@ -19,8 +19,8 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 ## Status Baseline
 
 - **Branch utama**: `main`
-- **Versi aktif**: Versi 11 (`f20c351` — *Pantai Seruni, buku pancing dan Miso*)
-- **Status tes**: `node --test` → 40/40 lulus
+- **Versi aktif**: [Versi 12.0](https://github.com/yudhistiraariw/liora/releases/tag/v12.0) (`a50f52c` — *Pondok Pancing Seruni*)
+- **Status tes**: `node --test` → 65/65 lulus
 
 ---
 
@@ -29,12 +29,13 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 | ID | Tugas | Pemilik | Status | Branch / PR | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | T-001 | Setup aturan kolaborasi (`AGENTS.md` & `COLLAB.md`) | Antigravity | Done | [PR #1](https://github.com/yudhistiraariw/liora/pull/1) | Sudah digabung ke `main` di `4fcd5e2`. |
-| T-002 | Tinjau protokol Antigravity dan verifikasi versi 11 | GPT / Codex | In Review | [PR #2](https://github.com/yudhistiraariw/liora/pull/2) | Sudah ditinjau & disetujui Antigravity; siap digabung pemilik proyek. |
-| T-003 | Rencana & spesifikasi teknis Versi 12 (`SPEC-v12.md`) | Antigravity | In Review | `antigravity/rencana-v12` | Game Director menyetujui pembagian awal A dan B setelah tinjauan GPT/Codex. |
-| T-004 | Paket A · Mesin simulasi v12, dompet terpisah, ekonomi ikan, joran & alat rawat | Antigravity | In Review | [PR #5](https://github.com/yudhistiraariw/liora/pull/5) | Ditinjau GPT/Codex. File utama: `public/game.js`, `public/companions.js`, `server.mjs`, `online/worker.mjs`, `tests/v12.test.mjs`. |
-| T-005 | Paket B · Pixel art Pondok Pancing, NPC Pak Darmo, alat & musik `boathouse` | GPT / Codex | In Review | [PR #4](https://github.com/yudhistiraariw/liora/pull/4) | Sudah ditinjau & disetujui Antigravity (47/47 lulus); siap digabung pemilik proyek. |
-| T-006 | Paket C · Mancing on-map Stardew, UI Pondok & Pak Darmo, upgrade rawat bunga | GPT / Codex | In Review | [PR #6](https://github.com/yudhistiraariw/liora/pull/6) | Sudah ditinjau & disetujui Antigravity (60/60 lulus); siap digabung pemilik proyek. |
-| T-007 | Paket D · Hotbar mobile, pegang item (sinkron pasangan), hapus teleport & integrasi | Antigravity | In Review | [PR #7](https://github.com/yudhistiraariw/liora/pull/7) | Perbaikan hasil tinjauan Codex (`gpt/tinjau-integrasi-v12`) sudah diterapkan; siap final review sebelum merge. |
+| T-002 | Tinjau protokol Antigravity dan verifikasi versi 11 | GPT / Codex | Done | [PR #2](https://github.com/yudhistiraariw/liora/pull/2) | Sudah digabung ke `main` di `d945de9`. |
+| T-003 | Rencana & spesifikasi teknis Versi 12 (`SPEC-v12.md`) | Antigravity | Done | [PR #3](https://github.com/yudhistiraariw/liora/pull/3) | Sudah digabung ke `main` di `e1df67b`. |
+| T-004 | Paket A · Mesin simulasi v12, dompet terpisah, ekonomi ikan, joran & alat rawat | Antigravity | Done | [PR #5](https://github.com/yudhistiraariw/liora/pull/5) | Sudah digabung ke `main` di `acd8d54`. |
+| T-005 | Paket B · Pixel art Pondok Pancing, NPC Pak Darmo, alat & musik `boathouse` | GPT / Codex | Done | [PR #4](https://github.com/yudhistiraariw/liora/pull/4) | Sudah digabung ke `main` di `0fd7c26`. |
+| T-006 | Paket C · Mancing on-map Stardew, UI Pondok & Pak Darmo, upgrade rawat bunga | GPT / Codex | Done | [PR #6](https://github.com/yudhistiraariw/liora/pull/6) | Sudah digabung ke `main` di `b8a8921`. |
+| T-007 | Paket D · Hotbar mobile, pegang item (sinkron pasangan), hapus teleport & integrasi | Antigravity | Done | [PR #7](https://github.com/yudhistiraariw/liora/pull/7) | Sudah digabung ke `main` di `a50f52c`. |
+| T-008 | Publikasi Worker dan APK v12.0 | GPT / Codex | Done | [v12.0](https://github.com/yudhistiraariw/liora/releases/tag/v12.0) | Server v12 aktif. APK tersedia di `android-builds`. |
 
 *Status yang dipakai: `Backlog`, `In Progress`, `In Review`, `Done`, `Blocked`.*
 
@@ -52,6 +53,14 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 ---
 
 ## Log Handoff
+
+### 2026-12-27 · GPT / Codex · T-008 · Rilis uji Android v12.0
+
+- **Sumber** — Game Director menggabungkan PR #2 sampai #7 di `main`. Isi `a50f52c` identik dengan hasil [tinjauan akhir](https://github.com/yudhistiraariw/liora/blob/54595a19d3250b8e6a06fea6c98780956c1ca531/COLLAB.md#L56) di `56aee74`. Tag [v12.0](https://github.com/yudhistiraariw/liora/tree/v12.0) menunjuk ke `a50f52c`. Seluruh **65/65** tes lulus dengan `node --test`. Sebanyak 14 tes dari v10 dan v12 juga lulus saat dijalankan ulang pada bundel Worker yang dipublikasikan.
+- **Server** — [Worker v12](https://liora-berdua.willedhorn128.chatgpt.site/health) aktif di alamat semula dengan binding D1 dan skema lama. Dua sesi uji yang dibuat di v11 tetap membaca hadiah terbuka, saldo, buku pancing dan kondisi Miso yang sama setelah pembaruan. Uji jual serentak, penolakan penjualan ganda, dompet terpisah, peningkatan alat, pemberian ikan ke Miso dan privasi kedua peran berhasil.
+- **APK** — [Unduhan 12.0.0](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v12.0/Liora-v12.0.apk) dan [SHA-256](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v12.0/Liora-v12.0.apk.sha256) tersimpan di `android-builds` pada `9d0e1f7`. Unduhan ulang identik dengan hasil build. Kode versi naik dari 13 ke 14. Nama paket, origin WebView dan sertifikat tetap sama. Tanda tangan v2/v3 dan keselarasan ZIP valid. Seluruh 80 OGG di APK bisa didekode.
+- **Klien** — Dua sesi Chromium seluler memakai aset APK dan server produksi. Setelah beralih dari v11 ke v12, kedua akun tetap terhubung, foto uji penerima tetap identik dan kedua pemain melihat barang yang dipegang pasangan di Pondok. Dalam simulasi Mode ringan saat badai, tidak ada kanvas baru selama sampel berjalan, menggulung kail atau mengantar pesanan. Penghubung audio disimulasikan. Uji dua instalasi baru dengan basis data lokal juga berhasil membuat kode, bergabung dan membuka ulang kedua sesi.
+- **Uji perangkat** — Emulator Android 14 menerima APK v12 dari tautan GitHub sebagai pembaruan langsung di atas v11. Waktu instalasi pertama tetap sama. Pengujian peluncuran hanya mencapai logo. Pada dua percobaan, proses Android `system_server` di emulator tanpa akselerasi perangkat keras berhenti dengan `Lost network stack`. Menu awal sudah diuji terpisah dengan aset APK di Chromium. Kelancaran gerak dan keluaran suara masih perlu diuji di Redmi Note 14 4G fisik. Untuk uji lapangan, periksa perjalanan pengirim dari Bukit ke Desa, rute kurir saat hujan serta perpindahan musik Pantai ↔ Pondok di kedua HP.
 
 ### 2026-12-26 · Antigravity · Perbaikan Tinjauan PR #7
 
