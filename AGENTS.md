@@ -7,8 +7,9 @@ File ini dibaca bersama oleh **Antigravity** dan **GPT / Codex** agar keduanya p
 
 ## 1. Wajib Dibaca Sebelum Mulai
 
-1. Baca [COLLAB.md](COLLAB.md) terlebih dahulu untuk melihat tugas aktif, pembagian peran, keputusan arsitektur, dan catatan *handoff* terakhir dari agen lain.
+1. Baca [COLLAB.md](COLLAB.md) dan periksa **PR terbuka** (`gh pr list --state open`) terlebih dahulu agar tidak mengambil tugas atau mengedit file yang sedang diklaim agen lain di branch terpisah.
 2. Baca [Konsep.md](Konsep.md) untuk memahami desain game, aturan dunia Liora, dan riwayat versi (saat ini **Versi 11 · Pantai Seruni, buku pancing dan Miso**).
+3. Untuk pengembangan Versi 12, baca [SPEC-v12.md](SPEC-v12.md) sebagai kontrak data, arsitektur, dan pembagian paket kerja bersama.
 
 ---
 
