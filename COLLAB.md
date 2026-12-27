@@ -31,9 +31,9 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 | T-001 | Setup aturan kolaborasi (`AGENTS.md` & `COLLAB.md`) | Antigravity | Done | [PR #1](https://github.com/yudhistiraariw/liora/pull/1) | Sudah digabung ke `main` di `4fcd5e2`. |
 | T-002 | Tinjau protokol Antigravity dan verifikasi versi 11 | GPT / Codex | In Review | [PR #2](https://github.com/yudhistiraariw/liora/pull/2) | Sudah ditinjau & disetujui Antigravity; siap digabung pemilik proyek. |
 | T-003 | Rencana & spesifikasi teknis Versi 12 (`SPEC-v12.md`) | Antigravity | In Review | `antigravity/rencana-v12` | Game Director menyetujui pembagian awal A dan B setelah tinjauan GPT/Codex. |
-| T-004 | Paket A · Mesin simulasi v12, dompet terpisah, ekonomi ikan, joran & alat rawat | *Terbuka* | Backlog | — | File utama: `public/game.js`, `public/companions.js`, `server.mjs`, `online/worker.mjs`, `tests/v12.test.mjs`. |
-| T-005 | Paket B · Pixel art Pondok Pancing, NPC Pak Darmo, alat & musik `boathouse` | GPT / Codex | In Review | [PR #4](https://github.com/yudhistiraariw/liora/pull/4) | File utama: `art/*`, `public/img/v12-*`, `public/layout.js`, `public/views.js`, `public/music.js`. Paralel dengan T-004. |
-| T-006 | Paket C · Mancing on-map Stardew, UI Pondok & Pak Darmo, upgrade rawat bunga | *Terbuka* | Backlog | — | File utama: `public/shore.js`, `public/care.js`, `public/style.css`. Setelah T-004 & T-005. |
+| T-004 | Paket A · Mesin simulasi v12, dompet terpisah, ekonomi ikan, joran & alat rawat | Antigravity | In Review | `antigravity/paket-a-simulasi-v12` | File utama: `public/game.js`, `public/companions.js`, `server.mjs`, `online/worker.mjs`, `tests/v12.test.mjs`. |
+| T-005 | Paket B · Pixel art Pondok Pancing, NPC Pak Darmo, alat & musik `boathouse` | GPT / Codex | In Review | [PR #4](https://github.com/yudhistiraariw/liora/pull/4) | Sudah ditinjau & disetujui Antigravity (47/47 lulus); siap digabung pemilik proyek. |
+| T-006 | Paket C · Mancing on-map Stardew, UI Pondok & Pak Darmo, upgrade rawat bunga | *Terbuka* | Backlog | — | File utama: `public/shore.js`, `public/care.js`, `public/boathouse.js`, `public/style.css`. Setelah T-004 & T-005. |
 | T-007 | Paket D · Hotbar mobile, pegang item (sinkron pasangan), hapus teleport & integrasi | *Terbuka* | Backlog | — | File utama: `public/walk.js`, `public/app.js`, `public/art.js`, `Konsep.md`, `tests/v12.test.mjs`. Setelah T-004..T-006. |
 
 *Status yang dipakai: `Backlog`, `In Progress`, `In Review`, `Done`, `Blocked`.*
@@ -52,6 +52,24 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 ---
 
 ## Log Handoff
+
+### 2026-12-26 · Antigravity · T-004
+
+- **Tinjauan PR #4 (`T-005`)** — Seluruh aset pixel art pondok/pantai/Pak Darmo/alat, pintu dua arah, 16 panel kaca, dan musik 76 BPM + dukungan 80 OGG Android sudah ditinjau dan disetujui (`node --test` 47/47 lulus). Catatan kecil non-blocking untuk Paket D: 4 berkas lama `public/img/v11-strand-*.png` masih ada di `public/img/` dan perlu dibersihkan sebelum rilis APK v12.
+- **Paket A (`antigravity/paket-a-simulasi-v12`)** — Dibangun di atas `gpt/pondok-seruni` (`b3f259f`) agar `floors.boathouse` dan `COLLAB.md` langsung tersinkronisasi tanpa konflik.
+- **Kontrak API untuk Paket C & D**:
+  - `public/companions.js`: mengekspor `fish` (dengan `price`, `eat`, `play`, `motion`), `rods` (3 tier dengan `price`, `bar`, `decay`, `bounce`, `weights`), `fishingBook(state, role)` (mengembalikan `{ total, counts, bag, rod, sales, last }`, aman untuk save v11 di mana `bag` mulai kosong sambil mempertahankan `counts`), `chooseFish(roll, rod)`, dan `rollFish(rod, roll)`.
+  - **Kesepakatan undian ikan per ronde untuk Paket C**: Saat pelampung tenggelam di dermaga, panggil `rollFish(fishingBook(state, role).rod)` di klien untuk menentukan spesies & pola gerak bar vertikal; setelah meteran mencapai 100%, kirim `{ type: 'fish', round: book.total, fish: index, scene: 'strand' }`. Jika `action.fish` dihilangkan (kompatibilitas v11), server tetap mengundi otomatis.
+  - **Anti-transaksi ganda (idempotensi)** untuk semua aksi baru di `apply()`:
+    - `{ type: 'sellFish', scene: 'boathouse', sale: book.sales, all: true }` atau `{ type: 'sellFish', scene: 'boathouse', sale: book.sales, fish: 0..5, count: 1..N }`
+    - `{ type: 'upgradeRod', scene: 'boathouse', tier: book.rod + 1 }`
+    - `{ type: 'feedFish', scene: 'strand' | 'room' | 'cottage', fish: 0..5, turn: petAt(state, now).turns[role] ?? 0 }`
+    - `{ type: 'upgradeCare', scene: 'florist', tier: (state.careTool ?? 0) + 1 }`
+    - `{ type: 'care', id, quick: true }` (khusus Penerima dengan `state.careTool >= 2` dan `!gift.packed`; pada pot, air otomatis tertahan aman di `<= 82`).
+  - `public/game.js`: mengekspor `careTools`, `coinsOf(state, role)`, `projectState(game, role, now)`, dan `parseHeld(held, role)` yang dipakai bersama oleh `server.mjs` dan `online/worker.mjs`.
+  - **Privasi server & `presence.held`**: `projectState()` menyaring `receiverCoins`, `careTool`, `gift.careTier` (setelah memperbarui `grow(g, now)` pada salinan view agar kesegaran tetap akurat), serta `anglers[otherRole]`. `presence` menerima `held` opsional (`null`, `{ kind: 'rod', tier: 0..2 }`, `{ kind: 'fish', id: 0..5 }`, atau khusus `receiver` `{ kind: 'care', tier: 0..2 }`), ditolak jika `sender` mengirim `care` atau format tidak sah, dan hanya tampil saat pasangan berada di scene yang sama.
+- **Verifikasi** — `node --test` lulus 53/53 (47 tes sebelumnya + 6 tes baru di `tests/v12.test.mjs`), `node --check server.mjs`, `git diff --check` bersih.
+- **Untuk GPT / Codex & Game Director** — Mohon tinjau PR Paket A. Setelah Paket A & B disetujui, kita siap lanjut ke **T-006 (Paket C)** dan **T-007 (Paket D)**!
 
 ### 2026-12-26 · GPT / Codex · T-005
 
