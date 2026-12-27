@@ -35,6 +35,7 @@ function casement(x, y, columns) {
   ]).flat()
 }
 export const glassPanes = {
+  boathouse: [...casement(48, 33, 4), ...casement(351, 33, 4)],
   bakery: [...casement(54, 33, 3), ...casement(366, 33, 3)],
   florist: [...casement(65, 33, 3), ...casement(355, 33, 3)],
   cottage: casement(68, 33, 4),

@@ -2700,16 +2700,27 @@ button.count-row:hover,
 }
 
 /* Pantai Seruni */
-#game { --strand-art: url(img/v11-strand-day.png); }
-#game[data-phase='night'] { --strand-art: url(img/v11-strand-night.png); }
-#game[data-overcast='yes'] { --strand-art: url(img/v11-strand-rain.png); }
-#game[data-phase='night'][data-overcast='yes'] { --strand-art: url(img/v11-strand-storm.png); }
+#game {
+  --strand-art: url(img/v12-strand-day.png);
+  --boathouse-art: url(img/v12-boathouse-day.png);
+}
+#game[data-phase='night'] {
+  --strand-art: url(img/v12-strand-night.png);
+  --boathouse-art: url(img/v12-boathouse-night.png);
+}
+#game[data-overcast='yes'] {
+  --strand-art: url(img/v12-strand-rain.png);
+  --boathouse-art: url(img/v12-boathouse-rain.png);
+}
+#game[data-phase='night'][data-overcast='yes'] {
+  --strand-art: url(img/v12-strand-storm.png);
+  --boathouse-art: url(img/v12-boathouse-storm.png);
+}
 .map.strand { background-image: var(--strand-art); }
-.way-icon.coast-rod, .fish-art {
+.fish-art {
   background: url(img/v11-fish.png) calc(var(--fish, 2) * 20%) center / 600% 100% no-repeat;
   image-rendering: pixelated;
 }
-.dock .way-icon.coast-rod { background-image: url(img/v11-fish.png); background-size: 600% 100%; }
 .fish-art,.cat-art { display:inline-block; aspect-ratio:1; flex:none; image-rendering:pixelated; }
 .fish-art { width:60px; }
 .cat-art {
@@ -2779,11 +2790,88 @@ button.count-row:hover,
 .care-rest .cat-target:before { background:#e7b54b; border:2px solid #945635; clip-path:polygon(24% 0,76% 0,96% 60%,56% 60%,56% 88%,76% 88%,76% 100%,24% 100%,24% 88%,44% 88%,44% 60%,4% 60%); }
 .sleeping .cat-target:before { border-radius:6px; clip-path:none; height:16px; background:repeating-linear-gradient(45deg,#8dada6 0 4px,#a4c1b7 4px 7px); }
 .map.strand:after {
-  content:''; position:absolute; pointer-events:none; left:8%; top:34%; width:21%; height:2px;
+  content:''; position:absolute; pointer-events:none; left:40%; top:32%; width:15%; height:2px;
   background:linear-gradient(90deg,transparent,#fff4c7aa,transparent);
-  box-shadow:290px -38px 1px #e2fff56b,510px -110px 1px #effff454,810px 12px 1px #fff8de73;
+  box-shadow:-200px -205px 1px #e2fff56b,264px -110px 1px #effff454,560px 12px 1px #fff8de73;
   animation:strand-tide 3.5s ease-in-out infinite alternate;
 }
 @keyframes strand-tide { to { opacity:.18; transform:translate(9px,-3px) scaleX(.8); } }
 @media(prefers-reduced-motion:reduce) { .map.strand:after { animation:none; } }
 
+/* Pondok Pancing Seruni. Crop the 32 × 48 idle sprite behind the counter. */
+.map.boathouse {
+  background-image: var(--boathouse-art);
+}
+.landmark.darmo::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: 12px;
+  width: 104px;
+  height: 107px;
+  background: url(img/v12-darmo.png) left top / 300% auto no-repeat;
+  image-rendering: pixelated;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landmark.darmo::before {
+    animation: darmo-idle 5.4s steps(1, end) infinite;
+  }
+  .light-mode .moving .landmark.darmo::before,
+  #world[inert] .landmark.darmo::before {
+    animation-play-state: paused;
+  }
+}
+@keyframes darmo-idle {
+  0%, 41%, 67%, 95% { background-position-x: 0; }
+  25%, 78% { background-position-x: 50%; }
+  64% { background-position-x: 100%; }
+}
+.darmo-line, .display-rods {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 14px;
+}
+.dock .way-icon.darmo-icon {
+  image-rendering: pixelated;
+  background: url(img/v12-darmo-portrait.png) center/contain no-repeat;
+}
+.darmo-line img {
+  width: min(25vw, 125px);
+  image-rendering: pixelated;
+}
+.display-rods {
+  align-items: start;
+  text-align: center;
+}
+.display-rods > div {
+  flex: 1;
+}
+.map .fishDock .tool, .rod-art, .dock .way-icon.rod-icon {
+  display: block;
+  background: url(img/v12-tools.png) calc(var(--tier, 0) * 50%) 0 / 300% 200% no-repeat;
+  image-rendering: pixelated;
+}
+.rod-art {
+  width: min(20vw, 104px);
+  aspect-ratio: 1;
+  margin: 0 auto 6px;
+}
+.dock .way-icon.chest-icon {
+  background: url(img/v12-chest.png) center/contain no-repeat;
+}
+@media (max-width: 412px) and (orientation: portrait) {
+  #world:is([data-scene='strand'], [data-scene='boathouse']) ~ #hud .forecast {
+    max-width: calc(50vw - 74px);
+    overflow-wrap: anywhere;
+  }
+  #world:is([data-scene='strand'], [data-scene='boathouse']) ~ #hud .sign {
+    font-size: clamp(13px, 4vw, 16px);
+    padding-inline: 6px;
+  }
+  #world:is([data-scene='strand'], [data-scene='boathouse']) ~ #hud .sign::before,
+  #world:is([data-scene='strand'], [data-scene='boathouse']) ~ #hud .sign::after {
+    display: none;
+  }
+}

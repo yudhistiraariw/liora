@@ -528,7 +528,7 @@ export function desk(mode) {
 // Shared cutaway frontage and glazed windows for public interiors.
 const maple = palette('482b33 653939 854a39 a86146 c47f54 d69965 e7b477 ffd89c')
 const parquet = palette('332335 51303a 683c3b 8c5041 aa6a4b c88559 e5ac74 ffc889')
-function inside(mode, name, floor = seafoam) {
+export function inside(mode, name, floor = seafoam) {
   const g = stage(480, 320, mode, true)
   const { r, rect, plank, beam, night, rain, lit, l, shine } = g
   boards(g, 104, floor)

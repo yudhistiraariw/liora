@@ -1,6 +1,7 @@
 // Original Liora score. A digit is a scale degree (0 = tonic), each cell an eighth note.
 // Dashes sustain the previous note. Dots leave space between phrases.
 const pieces = {
+  boathouse: [76, 'harp', '0-4.2--4 6--2.4-2 3-5.7-53 4---.12- 1-5.3-57 9--7.5-2 3-21.4-2 0----...'],
   bakery: [86, 'harp', '2-4-52-0 1--0.124 5-64.2-1 0---..24 6-52-4-5 3-21.2-- 4--5.421 0----...'],
   plaza: [92, 'reed', '4-6-74-2 3--2.012 3-5-64-2 1---..12 4-6-789- 7-5-432- 3-2-1-21 0----...'],
   hall: [74, 'harp', '0---247- 5---4-2- 1-24-542 3---..1- 0-2-7-54 6--4-2-- 3---21-2 0----...'],
@@ -12,6 +13,7 @@ const pieces = {
   coast: [77, 'reed', '4---7-9- 8--7642- .3575--2 4-----.. 3--57-89 7---4--2 3--2101- 0-----..'],
   ride: [106, 'harp', '024.7-4. 216.4.2. 357-5-3. 4--6.8-6 579-8-7. 42.4.1-2 35.34-1. 0---.12.'],
 }
+export const musicPlaces = Object.keys(pieces)
 const chords = [0, 2, 3, 4, 1, 5, 3, 0, 5, 2, 3, 0, 1, 5, 4, 0]
 const answer = '5-427--4 2---.12- 3--579-7 4-----.. 5--2310- 2--457-4 1---.21- 0-----..'.split(' ')
 const drizzle = '2--47--- 4---2--1 0---.32- 1-----.. 3--52--- 4---2-4- .3210-1- 0-----..'.split(' ')
@@ -44,7 +46,7 @@ export function arrangement(scene, screen, sky) {
     hazy,
     lead,
     tune: line.split(' '),
-    inside: ['desk', 'room', 'shop', 'hall', 'cottage', 'bakery'].includes(place),
+    inside: ['desk', 'room', 'shop', 'hall', 'cottage', 'bakery', 'boathouse'].includes(place),
     storm: sky.weather === 'storm',
     phase: sky.phase,
   }

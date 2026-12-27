@@ -1,3 +1,4 @@
+import { inspectBoathouse } from './boathouse.js'
 import { fishing, journal, landing, petRoom, playWithCat } from './shore.js'
 import { care, fishingBook, petAt } from './companions.js'
 import { villagePlaces, district, homes, worldSize } from './district.js'
@@ -302,7 +303,7 @@ function drawHUD() {
     '"><span class="sky-icon"></span>' +
     sky.label +
     '</button>'
-  const outside =
+  let outside =
     !sender() && scene === 'room'
       ? '<button class="tile outside" data-act="walk:town">' + sprite(2, 32) + 'Keluar</button>'
       : ''
@@ -355,10 +356,18 @@ function drawHUD() {
       walkTo('town', 2, 'Ke Bukit')
   } else if (scene === 'strand') {
     title = 'Pantai Seruni'
+    outside = '<button class="tile outside" data-act="walk:boathouse">Pondok</button>'
     actions =
-      walkTo('fishDock', 'coast-rod', 'Mancing', 'gold') +
+      walkTo('fishDock', 'rod', 'Mancing', 'gold') +
       walkTo('pet', 'kitty', 'Miso') +
       walkTo('town', 2, 'Ke Bukit')
+  } else if (scene === 'boathouse') {
+    title = 'Pondok Pancing'
+    outside = '<button class="tile outside" data-act="walk:strand">Ke Pantai</button>'
+    actions =
+      walkTo('fishChest', 'chest', 'Peti') +
+      walkTo('darmo', 'darmo', 'Sapa', 'gold') +
+      walkTo('rodRack', 'rod', 'Joran')
   } else if (scene === 'florist') {
     title = 'Toko Bunga'
     actions =
@@ -1576,6 +1585,8 @@ async function act(key, value) {
       'start',
       'plaza',
       'bakery',
+      'strand',
+      'boathouse',
       'hall',
       'florist',
       'cottage',
@@ -1682,8 +1693,17 @@ async function act(key, value) {
     case 'town':
       scene = 'town'
       return close()
+    case 'boathouse':
+      if (scene !== 'strand') return
+      scene = 'boathouse'
+      return close()
+    case 'darmo':
+    case 'fishChest':
+    case 'rodRack':
+      if (scene === 'boathouse') return inspectBoathouse(key, climate(), dialog)
+      return
     case 'strand':
-      if (scene !== 'town') return
+      if (scene !== 'town' && scene !== 'boathouse') return
       scene = 'strand'
       return close()
     case 'fishDock':
