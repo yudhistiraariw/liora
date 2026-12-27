@@ -1,7 +1,11 @@
 # Liora untuk Android
 
-[Unduh APK v11.0](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v11.0/Liora-v11.0.apk) · [Panduan](https://github.com/yudhistiraariw/liora/blob/main/Konsep.md) · [Kode sumber v11.0](https://github.com/yudhistiraariw/liora/tree/v11.0)
+**[Unduh Liora v12.0 · 34,5 MB](https://raw.githubusercontent.com/yudhistiraariw/liora/android-builds/v12.0/Liora-v12.0.apk)** · [SHA-256](./v12.0/Liora-v12.0.apk.sha256) · [Panduan](https://github.com/yudhistiraariw/liora/blob/main/Konsep.md) · [Kode sumber v12.0](https://github.com/yudhistiraariw/liora/tree/v12.0)
 
-Jika versi sebelumnya sudah terpasang, buka APK dan pilih **Perbarui**. Jangan hapus aplikasi atau datanya.
+Versi uji untuk Android 8.0 atau lebih baru. Pasang versi yang sama di kedua HP.
 
-Untuk pasangan baru, pasang berkas APK yang sama di kedua HP. Pilih **Buat kode sebagai pengirim** di HP pertama. Masukkan kodenya di HP kedua lalu pilih **Gabung sebagai penerima**. Sesi tersimpan di perangkat. Jangan hapus data aplikasi jika ingin mempertahankan akses dan galeri.
+- **Sudah bermain sebelumnya?** Buka APK dan pilih **Perbarui**. Jangan copot aplikasi atau hapus datanya agar sesi pasangan dan galeri tetap tersimpan. Rekor pancing v11 tetap tercatat. Kantong berisi tangkapan baru sejak server v12 aktif.
+- **Baru bermain?** Pilih **Buat kode sebagai pengirim** di HP pertama. Masukkan kode itu di HP kedua lalu pilih **Gabung sebagai penerima**. Simpan kode hanya untuk pasanganmu.
+- **Menuju Pondok Pancing** — Dari Bukit Liora, pilih **Pantai**. Ketuk **Mancing** untuk berjalan ke dermaga. Tahan untuk menaikkan zona hijau dan lepaskan untuk menurunkannya. Bawa hasil tangkapan ke **Pondok** untuk dijual atau berikan kepada Miso.
+
+APK sebelumnya tetap tersedia di [arsip v11.0](./v11.0). Android umumnya menolak pemasangan versi yang lebih rendah di atas versi baru.
