@@ -29,7 +29,7 @@ java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -source 8 -target 
 "$tools/d8" --release --min-api 26 --lib "$platform" --output "$build/bundle" "$build"/classes/id/liora/bunga/*.class
 (cd "$build/bundle" && zip -q -0 "$build/unsigned.apk" classes.dex)
 "$tools/zipalign" -f 4 "$build/unsigned.apk" "$build/aligned.apk"
-file=android/build/Liora-v11.0.apk
+file=android/build/Liora-v12.0.apk
 "$tools/apksigner" sign --ks "$LIORA_KEYSTORE" --ks-key-alias "${LIORA_ALIAS:-liora}" \
   --ks-pass env:LIORA_STORE_PASS --v4-signing-enabled false --out "$file" "$build/aligned.apk"
 "$tools/apksigner" verify --verbose --print-certs "$file"
