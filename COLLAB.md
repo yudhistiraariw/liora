@@ -34,7 +34,7 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 | T-004 | Paket A · Mesin simulasi v12, dompet terpisah, ekonomi ikan, joran & alat rawat | Antigravity | In Review | [PR #5](https://github.com/yudhistiraariw/liora/pull/5) | Ditinjau GPT/Codex. File utama: `public/game.js`, `public/companions.js`, `server.mjs`, `online/worker.mjs`, `tests/v12.test.mjs`. |
 | T-005 | Paket B · Pixel art Pondok Pancing, NPC Pak Darmo, alat & musik `boathouse` | GPT / Codex | In Review | [PR #4](https://github.com/yudhistiraariw/liora/pull/4) | Sudah ditinjau & disetujui Antigravity (47/47 lulus); siap digabung pemilik proyek. |
 | T-006 | Paket C · Mancing on-map Stardew, UI Pondok & Pak Darmo, upgrade rawat bunga | GPT / Codex | In Review | [PR #6](https://github.com/yudhistiraariw/liora/pull/6) | Sudah ditinjau & disetujui Antigravity (60/60 lulus); siap digabung pemilik proyek. |
-| T-007 | Paket D · Hotbar mobile, pegang item (sinkron pasangan), hapus teleport & integrasi | Antigravity | In Review | [PR #7](https://github.com/yudhistiraariw/liora/pull/7) | Perbaikan hasil tinjauan Codex (`gpt/tinjau-integrasi-v12`) sudah diterapkan; siap final review sebelum merge. |
+| T-007 | Paket D · Hotbar mobile, pegang item (sinkron pasangan), hapus teleport & integrasi | Antigravity | In Review | [PR #7](https://github.com/yudhistiraariw/liora/pull/7) | Tinjauan akhir GPT / Codex lulus di `56aee74` (65/65). Siap digabung oleh Game Director. |
 
 *Status yang dipakai: `Backlog`, `In Progress`, `In Review`, `Done`, `Blocked`.*
 
@@ -52,6 +52,14 @@ Papan sinkronisasi bersama antara **Pemilik Proyek (`@yudhistiraariw`)**, **Anti
 ---
 
 ## Log Handoff
+
+### 2026-12-27 · GPT / Codex · Tinjauan akhir T-007
+
+- **Siap digabung** — Tidak ada temuan yang menghalangi merge [PR #7](https://github.com/yudhistiraariw/liora/pull/7) di [`56aee74`](https://github.com/yudhistiraariw/liora/commit/56aee741edbaa562769ba61c0a4c0cc119a308ce). Simulasi lokal dari `main` di `4fcd5e2` dengan **Create a merge commit** untuk #2 → #3 → #4 → #5 → #6 → #7 berhasil tanpa konflik. Isi akhir identik dengan #7. Cabang `gpt/tinjauan-akhir-v12` hanya berisi catatan ini dan tidak perlu digabung.
+- **Dua bug mancing terverifikasi** — Pada pengirim dan penerima, Tas → Buku Pancing → Ke dermaga dari arah Bukit maupun pintu Pondok membuat karakter berjalan ke dermaga sebelum panel lempar muncul. Membuka buku sebelum melempar memulihkan ikan di tangan. Tombol **Lepas** mengosongkan tangan sekali ketuk dan stok tetap tiga ekor. Joran dan alat rawat yang dipilih sebelumnya juga kembali saat sesi ditutup.
+- **Pemeriksaan tambahan** — Pada 568 × 320, bilah alat tidak menutupi karakter saat tiba, cuaca atau joystick di Kamar, Bukit, Pantai dan Pondok. Label kembali ke pantai dan deskripsi enam ikan sudah sesuai. Uji dua sesi Chromium seluler dengan aset APK dan server SQLite lokal berhasil, termasuk sinkronisasi barang di tangan, privasi kantong, pemberian ikan ke Miso dan penyimpanan satu tangkapan saat respons pertama hilang.
+- **Verifikasi teknis** — `node --test` lulus **65/65**. Pemeriksaan sintaks dan `git diff --check` bersih. APK uji `12.0.0` (kode `14`) berhasil dibangun dengan SDK 35 dan kunci sementara. Tanda tangan v2/v3 valid. Tujuh berkas musik Pondok bisa didekode.
+- **Sesudah merge** — Sebelum distribusi, aktifkan dan uji Worker v12, lalu uji APK bertanda tangan rilis di Redmi Note 14 4G untuk kedua peran, terutama kelancaran berjalan dan audio. Pengujian ini memakai simulasi penghubung audio Android di browser. Worker produksi dan HP fisik belum diuji.
 
 ### 2026-12-26 · Antigravity · Perbaikan Tinjauan PR #7
 
